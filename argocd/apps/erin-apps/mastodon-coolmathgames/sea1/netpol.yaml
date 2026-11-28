@@ -70,8 +70,6 @@ spec:
               app.kubernetes.io/instance: mastodon-valkey
               app.kubernetes.io/name: valkey
       ports:
-        - port: 6379
-          protocol: TCP
         - port: 16379
           protocol: TCP
 ---

@@ -5,6 +5,7 @@ components:
   - datastore-mtls
   - datastore-clients
   - postgres-mtls/clients
+  - postgres-mtls/enforce
 resources:
   - postgres-mtls/identity
   - backend-mtls.yaml

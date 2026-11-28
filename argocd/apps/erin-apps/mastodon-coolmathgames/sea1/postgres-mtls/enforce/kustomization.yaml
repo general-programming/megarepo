@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Cluster
+      group: postgresql.cnpg.io
+      name: mastodon-db
+    patch: |-
+      # Preserve the webhook-defaulted value already on the live cluster. The
+      # historical bootstrap manifest predates the CRD's required source field.
+      - op: add
+        path: /spec/bootstrap/initdb/import/source
+        value:
+          externalCluster: ""
+      - op: add
+        path: /spec/postgresql/pg_hba
+        value:
+          # CNPG prepends its local-admin, streaming_replica and pooler rules.
+          # Scope these rules to the application login on every database.
+          - hostssl all mastodon all scram-sha-256 clientcert=verify-full
+          - hostnossl all mastodon all reject

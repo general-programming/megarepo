@@ -14,3 +14,29 @@ patches:
     kind: StatefulSet
     name: mastodon-elasticsearch-master
   path: search-listener.yaml
+# NetworkPolicy allows are additive. Replace the chart's original client
+# allowances; the authenticated listeners have their own role-specific policies.
+- target:
+    kind: NetworkPolicy
+    name: mastodon-elasticsearch-(master|data)
+  patch: |-
+    - op: replace
+      path: /spec/ingress
+      value:
+        - ports: [{port: 9300, protocol: TCP}]
+          from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: elasticsearch
+                  app.kubernetes.io/instance: mastodon
+                matchExpressions:
+                  - key: app.kubernetes.io/component
+                    operator: In
+                    values: [master, data]
+- target:
+    kind: NetworkPolicy
+    name: mastodon-valkey
+  patch: |-
+    - op: replace
+      path: /spec/ingress
+      value: []
