@@ -1,0 +1,84 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-valkey-ha-ca
+spec:
+  secretName: mastodon-valkey-ha-ca
+  commonName: mastodon-valkey-ha root
+  isCA: true
+  duration: 87600h
+  renewBefore: 8760h
+  usages: [cert sign, crl sign]
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Never}
+  issuerRef: {kind: Issuer, name: service-mtls-bootstrap}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: mastodon-valkey-ha
+spec:
+  ca:
+    secretName: mastodon-valkey-ha-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-valkey-ha-node
+spec:
+  secretName: mastodon-valkey-ha-node
+  issuerRef: {kind: Issuer, name: mastodon-valkey-ha}
+  usages: [digital signature, server auth, client auth]
+  duration: 720h
+  renewBefore: 240h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  dnsNames:
+    - mastodon-valkey-ha-haproxy.mastodon-coolmathgames.svc.cluster.local
+    - mastodon-valkey-ha-0.mastodon-valkey-ha-headless.mastodon-coolmathgames.svc.cluster.local
+    - mastodon-valkey-ha-1.mastodon-valkey-ha-headless.mastodon-coolmathgames.svc.cluster.local
+    - mastodon-valkey-ha-2.mastodon-valkey-ha-headless.mastodon-coolmathgames.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-valkey-ha-sentinel
+spec:
+  secretName: mastodon-valkey-ha-sentinel
+  issuerRef: {kind: Issuer, name: mastodon-valkey-ha}
+  usages: [digital signature, server auth, client auth]
+  duration: 720h
+  renewBefore: 240h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  dnsNames:
+    - mastodon-valkey-ha-sentinel-0.mastodon-valkey-ha-sentinel-hl.mastodon-coolmathgames.svc.cluster.local
+    - mastodon-valkey-ha-sentinel-1.mastodon-valkey-ha-sentinel-hl.mastodon-coolmathgames.svc.cluster.local
+    - mastodon-valkey-ha-sentinel-2.mastodon-valkey-ha-sentinel-hl.mastodon-coolmathgames.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-valkey-ha-check
+spec:
+  secretName: mastodon-valkey-ha-check
+  issuerRef: {kind: Issuer, name: mastodon-valkey-ha}
+  usages: [digital signature, client auth]
+  duration: 720h
+  renewBefore: 240h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  dnsNames:
+    - mastodon-valkey-ha-check.mastodon-coolmathgames.svc.cluster.local
+  additionalOutputFormats:
+    - type: CombinedPEM
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-valkey-ha-client
+spec:
+  secretName: mastodon-valkey-ha-client
+  issuerRef: {kind: Issuer, name: mastodon-valkey-ha}
+  usages: [digital signature, client auth]
+  duration: 720h
+  renewBefore: 240h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  dnsNames:
+    - mastodon-valkey-ha-client.mastodon-coolmathgames.svc.cluster.local

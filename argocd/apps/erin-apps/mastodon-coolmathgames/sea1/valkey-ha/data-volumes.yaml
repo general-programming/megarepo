@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mastodon-valkey-ha
+  annotations:
+    secret.reloader.stakater.com/reload: mastodon-valkey-ha-node,mastodon-valkey-ha-auth,mastodon-valkey
+spec:
+  template:
+    spec:
+      containers:
+        - name: valkey
+          env:
+            - name: VALKEY_PROBE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: mastodon-valkey, key: password}
+      volumes:
+        - name: valkey-users-secret
+          secret: null
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: mastodon-valkey
+                  items:
+                    - {key: password, path: password}
+              - secret:
+                  name: mastodon-valkey-ha-auth
+                  items:
+                    - {key: replica, path: replica}
+                    - {key: monitor, path: monitor}
+                    - {key: check, path: check}

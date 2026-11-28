@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mastodon-valkey-ha-sentinel
+  annotations:
+    secret.reloader.stakater.com/reload: mastodon-valkey-ha-sentinel,mastodon-valkey-ha-auth
+spec:
+  template:
+    spec:
+      volumes:
+        - name: valkey-users-secret
+          secret: null
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: mastodon-valkey-ha-auth
+                  items:
+                    - {key: monitor, path: monitor}
+        - name: mastodon-valkey-ha-tls
+          secret:
+            secretName: mastodon-valkey-ha-sentinel
+            items:
+              - {key: ca.crt, path: ca.crt}
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}

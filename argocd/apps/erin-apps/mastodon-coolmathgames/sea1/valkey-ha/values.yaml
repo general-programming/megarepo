@@ -1,0 +1,109 @@
+fullnameOverride: mastodon-valkey-ha
+image:
+  tag: 9.1.3
+service:
+  port: 6380
+auth:
+  enabled: true
+  usersExistingSecret: mastodon-valkey-ha-auth
+  aclUsers:
+    # Keep Mastodon's existing login. Project its password from the original
+    # Vault-managed Secret separately from the HA operational credentials.
+    default:
+      passwordKey: password
+      permissions: "~* &* +@all"
+    replica:
+      passwordKey: replica
+      permissions: "+ping +psync +replconf"
+    monitor:
+      passwordKey: monitor
+      permissions: "~* &* +multi +exec +ping +info +role +subscribe +publish +slaveof +replicaof +config|rewrite +client +failover +script|kill +psync +replconf"
+    check:
+      passwordKey: check
+      permissions: "+ping +info +quit"
+tls:
+  enabled: true
+  requireClientCertificate: true
+  existingSecret: mastodon-valkey-ha-node
+  serverPublicKey: tls.crt
+  serverKey: tls.key
+  caPublicKey: ca.crt
+replica:
+  enabled: true
+  replicas: 3
+  replicationUser: replica
+  minReplicasToWrite: 1
+  minReplicasMaxLag: 5
+  service:
+    enabled: false
+persistence:
+  enabled: true
+  storageClass: ceph-rbd-xfs
+  size: 2Gi
+extraConfig: |
+  maxmemory-policy noeviction
+  appendonly yes
+  appendfsync everysec
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 1Gi}
+podLabels:
+  mastodon.coolmathgam.es/ha-role: data
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, mastodon.coolmathgam.es/ha-role: data}
+sentinel:
+  enabled: true
+  replicas: 3
+  quorum: 2
+  port: 26379
+  monitorUser: monitor
+  masterSet: mastodon
+  existingSecret: mastodon-valkey-ha-auth
+  passwordKey: sentinel
+  persistence:
+    enabled: true
+    storageClass: ceph-rbd-xfs
+    size: 1Gi
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, app.kubernetes.io/component: sentinel}
+haproxy:
+  enabled: true
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  checkUser: check
+  service:
+    port: 6380
+  tls:
+    verify: required
+    clientCertFile: tls-combined.pem
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, app.kubernetes.io/component: haproxy}

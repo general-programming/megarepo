@@ -1,0 +1,58 @@
+# Only the HA release can address the data and Sentinel ports directly.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-valkey-ha-data
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, mastodon.coolmathgam.es/ha-role: data}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha}}
+      ports: [{protocol: TCP, port: 6380}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-valkey-ha-sentinel
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, app.kubernetes.io/component: sentinel}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha}}
+      ports: [{protocol: TCP, port: 26379}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-valkey-ha-writer
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, app.kubernetes.io/component: haproxy}
+  policyTypes: [Ingress]
+  # The queue is staged empty. Admit the migration pod and intended
+  # application clients only during the coordinated production cutover.
+  ingress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-valkey-ha-egress
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, mastodon.coolmathgam.es/ha-role: data}}
+      ports: [{protocol: TCP, port: 6380}]
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/instance: mastodon-valkey-ha, app.kubernetes.io/component: sentinel}}
+      ports: [{protocol: TCP, port: 26379}]

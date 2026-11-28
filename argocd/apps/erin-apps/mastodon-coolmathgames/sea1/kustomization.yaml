@@ -8,6 +8,7 @@ components:
   - postgres-mtls/enforce
 resources:
   - postgres-mtls/identity
+  - valkey-ha
   - backend-mtls.yaml
   - workloads
   - secrets.yaml

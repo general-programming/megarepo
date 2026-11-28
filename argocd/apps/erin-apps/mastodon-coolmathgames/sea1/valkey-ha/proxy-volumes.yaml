@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mastodon-valkey-ha-haproxy
+  annotations:
+    secret.reloader.stakater.com/reload: mastodon-valkey-ha-check,mastodon-valkey-ha-auth
+spec:
+  template:
+    spec:
+      volumes:
+        - name: mastodon-valkey-ha-tls
+          secret:
+            secretName: mastodon-valkey-ha-check
+            items:
+              - {key: ca.crt, path: ca.crt}
+              - {key: tls-combined.pem, path: tls-combined.pem}

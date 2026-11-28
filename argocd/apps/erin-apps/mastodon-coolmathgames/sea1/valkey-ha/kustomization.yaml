@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mastodon-coolmathgames
+resources:
+  - identities.yaml
+  - network.yaml
+  - operational-credentials.yaml
+helmCharts:
+  - name: valkey
+    repo: oci://ghcr.io/valkey-io/valkey-helm
+    version: 1.0.0
+    releaseName: mastodon-valkey-ha
+    namespace: mastodon-coolmathgames
+    valuesFile: values.yaml
+    skipTests: true
+patches:
+  - target: {kind: StatefulSet, name: mastodon-valkey-ha}
+    path: data-volumes.yaml
+  - target: {kind: StatefulSet, name: mastodon-valkey-ha-sentinel}
+    path: sentinel-volumes.yaml
+  - target: {kind: Deployment, name: mastodon-valkey-ha-haproxy}
+    path: proxy-volumes.yaml
