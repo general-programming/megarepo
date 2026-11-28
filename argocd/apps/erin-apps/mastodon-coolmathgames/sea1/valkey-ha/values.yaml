@@ -7,11 +7,12 @@ auth:
   enabled: true
   usersExistingSecret: mastodon-valkey-ha-auth
   aclUsers:
-    # Keep Mastodon's existing login. Project its password from the original
-    # Vault-managed Secret separately from the HA operational credentials.
+    # The chart's data-node probes authenticate as default and execute PING.
+    # Its credential comes from the existing HA check account. Reset built-in
+    # default privileges explicitly before granting the one required command.
     default:
-      passwordKey: password
-      permissions: "~* &* +@all"
+      passwordKey: check
+      permissions: "-@all resetkeys resetchannels +ping"
     # Mastodon owns this database. Sidekiq uses dynamic per-process keys,
     # Rails caches digest-based keys, and timelines include dynamic IDs.
     # Streaming channels and the unique-job changelog have stable names.
