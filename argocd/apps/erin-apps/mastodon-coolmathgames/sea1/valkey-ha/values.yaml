@@ -12,6 +12,29 @@ auth:
     default:
       passwordKey: password
       permissions: "~* &* +@all"
+    # Mastodon owns this database. Sidekiq uses dynamic per-process keys,
+    # Rails caches digest-based keys, and timelines include dynamic IDs.
+    # Streaming channels and the unique-job changelog have stable names.
+    mastodon:
+      passwordKey: app-password
+      permissions: >-
+        ~* &timeline:* &uniquejobs:changelog
+        +hello +ping +quit +select +info +time +client|setname +client|setinfo
+        +multi +exec +discard +watch +unwatch
+        +get +getset +mget +set +setex +setnx +mset +incr +incrby +decr
+        +del +unlink +exists +expire +pexpire +expireat +pexpireat +ttl +pttl +type +scan +keys
+        +hget +hmget +hset +hmset +hsetnx +hincrby +hdel +hexists +hlen +hgetall
+        +bitfield +bitfield_ro +pfadd +pfcount
+        +llen +lindex +lrange +lrem +lmove +lpush +lpop +rpush +rpop +brpop
+        +sadd +scard +sismember +smembers +spop +srem +sscan
+        +zadd +zcard +zcount +zincrby +zrange +zrangebyscore +zrem
+        +zremrangebyrank +zremrangebyscore +zrevrange +zrevrangebyscore
+        +zrevrank +zpopmin +zscan +zscore
+        +eval +evalsha +script|load +script|exists +publish +subscribe +unsubscribe
+    # Operators use this separately stored credential for recovery and audits.
+    recovery:
+      passwordKey: recovery-password
+      permissions: "~* &* +@all"
     replica:
       passwordKey: replica
       permissions: "+ping +psync +replconf"

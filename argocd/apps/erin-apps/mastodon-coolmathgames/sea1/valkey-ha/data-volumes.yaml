@@ -3,7 +3,7 @@ kind: StatefulSet
 metadata:
   name: mastodon-valkey-ha
   annotations:
-    secret.reloader.stakater.com/reload: mastodon-valkey-ha-node,mastodon-valkey-ha-auth,mastodon-valkey
+    secret.reloader.stakater.com/reload: mastodon-valkey-ha-node,mastodon-valkey-ha-auth,mastodon-valkey,mastodon-valkey-app,mastodon-valkey-recovery
 spec:
   template:
     spec:
@@ -29,3 +29,11 @@ spec:
                     - {key: replica, path: replica}
                     - {key: monitor, path: monitor}
                     - {key: check, path: check}
+              - secret:
+                  name: mastodon-valkey-app
+                  items:
+                    - {key: password, path: app-password}
+              - secret:
+                  name: mastodon-valkey-recovery
+                  items:
+                    - {key: password, path: recovery-password}

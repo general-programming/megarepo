@@ -5,6 +5,7 @@ resources:
   - identities.yaml
   - network.yaml
   - operational-credentials.yaml
+  - app-credentials.yaml
 helmCharts:
   - name: valkey
     repo: oci://ghcr.io/valkey-io/valkey-helm
