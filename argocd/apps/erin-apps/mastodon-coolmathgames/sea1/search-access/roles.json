@@ -1,0 +1,49 @@
+{
+  "mastodon_runtime": {
+    "cluster": [],
+    "indices": [
+      {
+        "names": [
+          "accounts",
+          "instances",
+          "tags",
+          "statuses",
+          "public_statuses",
+          "/(accounts|instances|tags|statuses|public_statuses)_[0-9]+/"
+        ],
+        "privileges": [
+          "read",
+          "write",
+          "view_index_metadata"
+        ]
+      }
+    ]
+  },
+  "mastodon_search_maintenance": {
+    "cluster": [],
+    "indices": [
+      {
+        "names": [
+          "accounts",
+          "instances",
+          "tags",
+          "statuses",
+          "public_statuses",
+          "/(accounts|instances|tags|statuses|public_statuses)_[0-9]+/",
+          "chewy_specifications"
+        ],
+        "privileges": [
+          "manage",
+          "read",
+          "write"
+        ]
+      }
+    ]
+  },
+  "mastodon_metrics": {
+    "cluster": [
+      "monitor"
+    ],
+    "indices": []
+  }
+}

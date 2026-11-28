@@ -11,6 +11,7 @@ resources:
   - valkey-ha
   - valkey-recovery-pvc.yaml
   - search-exporter-policy.yaml
+  - search-access
   - backend-mtls.yaml
   - workloads
   - secrets.yaml
