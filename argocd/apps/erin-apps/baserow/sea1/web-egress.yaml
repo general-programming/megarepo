@@ -1,0 +1,70 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baserow-frontend-egress
+  namespace: baserow
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: baserow
+      app.kubernetes.io/name: baserow-frontend
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    # PRIVATE_BACKEND_URL drives server-side rendering. Browsers reach the
+    # public API and object host directly.
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: baserow
+              app.kubernetes.io/name: baserow-backend-wsgi
+      ports: [{port: 8000, protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: baserow-backend-egress
+  namespace: baserow
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: baserow
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [baserow-backend-wsgi, baserow-backend-asgi]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules:
+            dns: [{matchPattern: "*"}]
+    - toEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: baserow-db
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports: [{port: "5432", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: baserow
+            app.kubernetes.io/name: redis
+            app.kubernetes.io/component: master
+      toPorts:
+        - ports: [{port: "6379", protocol: TCP}]
+    # Add destinations here when enabling a server-side integration.
+    - toFQDNs:
+        - matchName: 6bf403c1bd9a90269d9b160ed2f1f3c8.r2.cloudflarestorage.com
+        - matchName: base-objects.owo.me
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

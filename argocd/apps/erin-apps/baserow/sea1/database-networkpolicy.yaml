@@ -1,0 +1,54 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baserow-db-ingress
+  namespace: baserow
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: baserow-db
+      cnpg.io/podRole: instance
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: baserow
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - baserow-backend-asgi
+                  - baserow-backend-wsgi
+                  - baserow-celery-beat-worker
+                  - baserow-celery-export-worker
+                  - baserow-celery-worker
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: baserow-db
+      ports:
+        - port: 5432
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: baserow-db
+      ports:
+        - port: 8000
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: victoriametrics
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
+      ports:
+        - port: 9187
+          protocol: TCP
