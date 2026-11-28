@@ -207,9 +207,8 @@ elasticsearch:
   #
   # What is still free vs paid, because it constrains the follow-ups: native
   # realm users, RBAC, API keys and TLS are Basic. SSO (OIDC/SAML), LDAP,
-  # field/document-level security and audit logging are not -- so ES logins
-  # cannot go through authentik the way everything else here does, and cerebro
-  # will hold a local ES credential.
+  # field/document-level security and audit logging are not. ES uses native
+  # credentials.
   security:
     enabled: true
     # Key `elasticsearch-password`, templated from `password` -- see
@@ -234,13 +233,12 @@ elasticsearch:
       data:
         existingSecret: mastodon-elasticsearch-data-crt
       # REST deliberately stays plain HTTP, which is what keeps this change to
-      # one moving part. Turning it on would force every client -- mastodon,
-      # cerebro, the hourly cronjob -- onto https with a CA they must trust, and
-      # that is a second failure surface landing at the same moment as the first.
+      # one moving part. Turning it on would require the Mastodon services and
+      # the hourly cronjob to use HTTPS and trust its CA at the same time.
       #
       # The tradeoff, stated plainly: the password crosses the pod network in
-      # cleartext. Reaching 9200 is already restricted to the mastodon namespace
-      # and cerebro by the netpol, so the exposure is a compromised pod inside
+      # cleartext. The network policy restricts port 9200 to the Mastodon
+      # namespace, so the exposure is a compromised pod inside
       # that boundary -- which is the same actor the password was protecting
       # against. Worth following up with restEncryption once this is stable.
       restEncryption: false
@@ -334,19 +332,6 @@ elasticsearch:
               protocol: TCP
           from:
             - podSelector: {}
-        # cerebro is the ES admin UI. Its image ships an empty host list, so
-        # operators type the cluster URL at runtime — without this rule that
-        # workflow silently breaks. It sits behind Cloudflare Access at the
-        # edge, and since xpack security went on, connecting also requires ES
-        # credentials. Drop this rule and use port-forward if you would rather
-        # not keep it.
-        - ports:
-            - port: 9200
-              protocol: TCP
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: cerebro
 
   data:
     replicaCount: 3

@@ -8,6 +8,9 @@ metadata:
 stringData:
   datasources.yaml: |-
    apiVersion: 1
+   deleteDatasources:
+    - name: Tempo-FMT2
+      orgId: 1
    datasources:
     - name: VM-FMT2
       type: prometheus
@@ -32,10 +35,4 @@ stringData:
       access: proxy
       orgId: 1
       url: http://loki-gateway.loki.svc.cluster.local
-      editable: false
-    - name: Tempo-FMT2
-      type: tempo
-      access: proxy
-      orgId: 1
-      url: http://tempo-gateway.tempo.svc.cluster.local
       editable: false

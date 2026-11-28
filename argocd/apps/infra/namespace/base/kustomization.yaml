@@ -12,7 +12,6 @@ resources:
   - external-dns.yaml
   - reloader.yaml
   - tailscale.yaml
-  - tempo.yaml
   - kube-state-metrics.yaml
   - monitoring.yaml
   - local-path-storage.yaml
@@ -40,7 +39,6 @@ resources:
   - harbor.yaml
   - librenms.yaml
   - docspell.yaml
-  - cerebro.yaml
   - coder.yaml
   - coder-workspaces.yaml
   - deluge.yaml
