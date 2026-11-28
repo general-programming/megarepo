@@ -34,23 +34,11 @@ mastodon:
       value: "https://blob.jortage.com"
     - name: EXPERIMENTAL_FEATURES
       value: wrapstodon
-    # ES_PASS has to be injected here rather than through a chart value, because
-    # the chart only wires it into the media-remove cronjob -- web, sidekiq and
-    # the hourly search-index cronjob get their environment from `envFrom` on the
-    # env ConfigMap and the main Secret, neither of which carries an ES
-    # credential. Enabling ES security without this would leave search broken
-    # everywhere except media-remove.
-    #
-    # `mastodon.extraEnvVars` is rendered with `toYaml` straight into `env:` on
-    # deployment-web, deployment-sidekiq and cronjob-elastic-search-index, so a
-    # valueFrom works and all three are covered by this one entry.
-    # job-deploy-search is NOT covered -- it does not render extraEnvVars -- but
-    # `mastodon.hooks.deploySearch.enabled` is false, so it does not render at
-    # all. Turning that hook on later needs this revisited.
+    # The chart does not inject search credentials into web or Sidekiq.
     - name: ES_PASS
       valueFrom:
         secretKeyRef:
-          name: mastodon-elasticsearch
+          name: mastodon-search-runtime
           key: password
 
   # add SECRET_KEY_BASE, OTP_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY to vault
@@ -232,28 +220,13 @@ elasticsearch:
         existingSecret: mastodon-elasticsearch-master-crt
       data:
         existingSecret: mastodon-elasticsearch-data-crt
-      # REST deliberately stays plain HTTP, which is what keeps this change to
-      # one moving part. Turning it on would require the Mastodon services and
-      # the hourly cronjob to use HTTPS and trust its CA at the same time.
-      #
-      # The tradeoff, stated plainly: the password crosses the pod network in
-      # cleartext. The network policy restricts port 9200 to the Mastodon
-      # namespace, so the exposure is a compromised pod inside
-      # that boundary -- which is the same actor the password was protecting
-      # against. Worth following up with restEncryption once this is stable.
+      # SEA1 accepts application traffic through the authenticated REST sidecars.
       restEncryption: false
 
-  # Parent-chart values (NOT the bitnami subchart's). `user` becomes ES_USER in
-  # the env ConfigMap; `existingSecret` is read only by the media-remove cronjob,
-  # which expects the key `password`.
-  #
-  # This connects as `elastic`, the superuser, because that is the account the
-  # chart bootstraps. A dedicated mastodon user scoped to its own indices would
-  # be better and is free on Basic, but it needs provisioning against the
-  # security API after the cluster is up -- a separate change, once this one has
-  # proven stable.
-  user: elastic
-  existingSecret: mastodon-elasticsearch
+  # These parent-chart settings configure Mastodon clients. The Elasticsearch
+  # nodes use security.existingSecret above for their own administrative user.
+  user: mastodon_runtime
+  existingSecret: mastodon-search-runtime
   # Not an ES setting: 15.0.1's mastodon.postgres.host reads
   # elasticsearch.hostname instead of externalDatabase.hostname. With the ES
   # subchart enabled nothing else reads it, so it only lands in DB_HOST.

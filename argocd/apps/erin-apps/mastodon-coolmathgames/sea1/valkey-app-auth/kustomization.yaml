@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# The username and its password reference must travel in the same PodTemplate.
+# PreSync migration hooks can start before an updated shared ConfigMap exists.
+replacements:
+  - sourceValue: mastodon
+    targets:
+      - select:
+          kind: Deployment|Job
+          name: mastodon-(web|sidekiq-(scheduler|all-queues)|streaming|db-(pre-)?migrate|chewy-upgrade)
+        fieldPaths:
+          - spec.template.spec.containers.[name=^mastodon(-.*)?$].env.[name=REDIS_USER].value
+        options: {create: true}
+      - select:
+          kind: CronJob
+          name: mastodon-(media-remove|update-search-index-mappings)
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.containers.[name=^mastodon(-.*)?$].env.[name=REDIS_USER].value
+        options: {create: true}
+  - source:
+      kind: VaultStaticSecret
+      name: mastodon-valkey-app
+      fieldPath: spec.destination.name
+    targets:
+      - select:
+          kind: Deployment|Job
+          name: mastodon-(web|sidekiq-(scheduler|all-queues)|streaming|db-(pre-)?migrate|chewy-upgrade)
+        fieldPaths:
+          - spec.template.spec.containers.[name=^mastodon(-.*)?$].env.[name=REDIS_PASSWORD].valueFrom.secretKeyRef.name
+      - select:
+          kind: CronJob
+          name: mastodon-(media-remove|update-search-index-mappings)
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.containers.[name=^mastodon(-.*)?$].env.[name=REDIS_PASSWORD].valueFrom.secretKeyRef.name

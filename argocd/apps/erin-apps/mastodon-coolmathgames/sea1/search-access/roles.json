@@ -1,6 +1,8 @@
 {
   "mastodon_runtime": {
-    "cluster": [],
+    "cluster": [
+      "cluster:monitor/main"
+    ],
     "indices": [
       {
         "names": [
@@ -13,14 +15,19 @@
         ],
         "privileges": [
           "read",
-          "write",
-          "view_index_metadata"
+          "view_index_metadata",
+          "indices:data/write/bulk*",
+          "indices:data/write/index*",
+          "indices:data/write/update*",
+          "indices:data/write/delete*"
         ]
       }
     ]
   },
   "mastodon_search_maintenance": {
-    "cluster": [],
+    "cluster": [
+      "cluster:monitor/main"
+    ],
     "indices": [
       {
         "names": [

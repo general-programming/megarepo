@@ -1,4 +1,49 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
 resources:
   - credentials.yaml
+patches:
+  - target:
+      kind: CronJob
+      name: mastodon-update-search-index-mappings
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-update-search-index-mappings
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: mastodon-update-search-index-mappings
+                    env:
+                      - name: ES_USER
+                        value: mastodon_search_maintenance
+                      - name: ES_PASS
+                        valueFrom:
+                          secretKeyRef:
+                            name: mastodon-search-maintenance
+                            key: password
+  - target:
+      kind: Deployment
+      name: mastodon-elasticsearch-metrics
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mastodon-elasticsearch-metrics
+      spec:
+        template:
+          spec:
+            containers:
+              - name: metrics
+                env:
+                  - name: ES_USERNAME
+                    value: mastodon_metrics
+                  - name: ES_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: mastodon-search-metrics
+                        key: password
