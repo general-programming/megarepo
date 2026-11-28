@@ -50,6 +50,18 @@ monitoring:
       installOperator: false
 
 gateway:
+  nginxConfig:
+    httpSnippet: |
+      split_clients "$request_id" $sample_loki_push {
+        1% 1;
+        * 0;
+      }
+      map "$request_method:$uri:$status" $log_loki_request {
+        default 1;
+        "POST:/loki/api/v1/push:204" $sample_loki_push;
+      }
+    serverSnippet: |
+      access_log /dev/stderr main if=$log_loki_request;
   service:
     type: LoadBalancer
     annotations:

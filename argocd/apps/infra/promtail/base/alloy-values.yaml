@@ -99,6 +99,49 @@ alloy:
           drop_counter_reason = "excluded_namespaces"
         }
 
+        // Keep sparse samples of routine Loki logs before they enter the WAL.
+        stage.match {
+          selector = `{namespace="loki",app="loki",component="read",container="loki"} |~ "^level=info ts=[^ ]+ caller=metrics[.]go:[0-9]+ "`
+
+          stage.logfmt {
+            mapping = {
+              loki_query_latency = "latency",
+              loki_query_status  = "status",
+            }
+          }
+
+          stage.labels {
+            values = {
+              loki_query_latency = "",
+              loki_query_status  = "",
+            }
+          }
+
+          stage.match {
+            selector = `{loki_query_latency="fast",loki_query_status="200"}`
+
+            stage.limit {
+              rate  = 0.016
+              burst = 1
+              drop  = true
+            }
+          }
+
+          stage.label_drop {
+            values = ["loki_query_latency", "loki_query_status"]
+          }
+        }
+
+        stage.match {
+          selector = `{namespace="loki",app="loki",component="gateway"} |~ "^[^ ]+ - [^ ]+ \\[[^]]+\\] +204 \"POST /loki/api/v1/push(\\?[^ ]*)? HTTP/"`
+
+          stage.limit {
+            rate  = 0.016
+            burst = 1
+            drop  = true
+          }
+        }
+
         stage.structured_metadata {
           values = {
             pod = "",
