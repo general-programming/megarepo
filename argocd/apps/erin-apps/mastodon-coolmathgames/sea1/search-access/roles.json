@@ -44,6 +44,14 @@
           "read",
           "write"
         ]
+      },
+      {
+        "names": [
+          "chewy_journal"
+        ],
+        "privileges": [
+          "view_index_metadata"
+        ]
       }
     ]
   },
