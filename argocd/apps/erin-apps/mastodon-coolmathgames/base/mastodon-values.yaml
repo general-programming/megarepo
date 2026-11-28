@@ -158,7 +158,7 @@ valkey:
 externalValkey:
   hostname: 127.0.0.1
   port: "6379"
-  existingSecret: mastodon-valkey
+  existingSecret: mastodon-valkey-app
   existingSecretKey: password
 
 # 15.0.1 still dereferences .Values.redis.{sidekiq,cache} although it no longer
