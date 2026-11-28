@@ -64,24 +64,9 @@ spec:
         io.kubernetes.pod.namespace: baserow
         app.kubernetes.io/instance: baserow
         app.kubernetes.io/name: baserow-frontend
-    - matchLabels:
-        io.kubernetes.pod.namespace: mastodon-coolmathgames
-        app.kubernetes.io/component: web
-        app.kubernetes.io/instance: mastodon
-        app.kubernetes.io/name: mastodon
     toPorts:
     - ports:
       - port: '3000'
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
-        io.kubernetes.pod.namespace: mastodon-coolmathgames
-        app.kubernetes.io/component: streaming
-        app.kubernetes.io/instance: mastodon
-        app.kubernetes.io/name: mastodon
-    toPorts:
-    - ports:
-      - port: '4000'
         protocol: TCP
   - toEndpoints:
     - matchLabels:

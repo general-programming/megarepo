@@ -4,7 +4,7 @@ components:
   - ../../../../components/traefik-mtls-backend
 resources:
   - backend-mtls.yaml
-  - ../base
+  - workloads
   - secrets.yaml
   - netpol.yaml
   - rails-egress.yaml
@@ -89,3 +89,13 @@ patches:
       - op: replace
         path: /spec/ports/0/targetPort
         value: backend-mtls
+  - target:
+      kind: Ingress
+      name: mastodon
+    patch: |-
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: mastodon
+        annotations:
+          traefik.ingress.kubernetes.io/router.tls.options: traefik-mastodon-origin@kubernetescrd
