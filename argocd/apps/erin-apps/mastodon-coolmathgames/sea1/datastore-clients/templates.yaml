@@ -12,7 +12,7 @@ template:
       args:
       - client
       - --listen=127.0.0.1:6379
-      - --target=mastodon-valkey-mtls.mastodon-coolmathgames.svc.cluster.local:16379
+      - --target=mastodon-valkey-ha-haproxy.mastodon-coolmathgames.svc.cluster.local:6380
       - --cacert=/identity/ca.crt
       - --cert=/identity/tls.crt
       - --key=/identity/tls.key
@@ -50,7 +50,7 @@ template:
     volumes:
     - name: valkey-client
       secret:
-        secretName: mastodon-valkey-client
+        secretName: mastodon-valkey-ha-client
         defaultMode: 288
 ---
 apiVersion: v1

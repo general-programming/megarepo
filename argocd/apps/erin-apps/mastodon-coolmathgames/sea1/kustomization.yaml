@@ -105,18 +105,3 @@ patches:
         name: mastodon
         annotations:
           traefik.ingress.kubernetes.io/router.tls.options: traefik-mastodon-origin@kubernetescrd
-  # Queue migration window. Existing queue and search data remain on their PVCs.
-  - target:
-      kind: Deployment
-      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler))
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 0
-  - target:
-      kind: CronJob
-      name: mastodon-(media-remove|update-search-index-mappings)
-    patch: |-
-      - op: add
-        path: /spec/suspend
-        value: true

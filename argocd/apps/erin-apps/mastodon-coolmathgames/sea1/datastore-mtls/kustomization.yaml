@@ -40,3 +40,10 @@ patches:
     - op: replace
       path: /spec/ingress
       value: []
+- target:
+    kind: Deployment
+    name: mastodon-valkey
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 0

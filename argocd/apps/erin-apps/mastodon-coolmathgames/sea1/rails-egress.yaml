@@ -27,11 +27,11 @@ specs:
       - &valkey
         toEndpoints:
           - matchLabels:
-              app.kubernetes.io/instance: mastodon-valkey
-              app.kubernetes.io/name: valkey
+              app.kubernetes.io/instance: mastodon-valkey-ha
+              app.kubernetes.io/component: haproxy
         toPorts:
           - ports:
-              - {port: "16379", protocol: TCP}
+              - {port: "6380", protocol: TCP}
       - &search
         toEndpoints:
           - matchLabels:

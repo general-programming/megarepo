@@ -67,10 +67,10 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: mastodon-valkey
-              app.kubernetes.io/name: valkey
+              app.kubernetes.io/instance: mastodon-valkey-ha
+              app.kubernetes.io/component: haproxy
       ports:
-        - port: 16379
+        - port: 6380
           protocol: TCP
 ---
 apiVersion: networking.k8s.io/v1
