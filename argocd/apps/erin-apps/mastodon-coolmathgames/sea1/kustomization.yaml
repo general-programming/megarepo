@@ -3,6 +3,8 @@ kind: Kustomization
 components:
   - ../../../../components/traefik-mtls-backend
   - datastore-mtls
+  - datastore-clients
+  - postgres-mtls/clients
 resources:
   - postgres-mtls/identity
   - backend-mtls.yaml

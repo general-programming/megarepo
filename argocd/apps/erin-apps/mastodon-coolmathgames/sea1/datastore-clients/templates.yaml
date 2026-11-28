@@ -1,0 +1,164 @@
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: valkey-client-template
+  annotations:
+    config.kubernetes.io/local-config: 'true'
+template:
+  spec:
+    initContainers:
+    - name: valkey-client
+      image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+      args:
+      - client
+      - --listen=127.0.0.1:6379
+      - --target=mastodon-valkey-mtls.mastodon-coolmathgames.svc.cluster.local:16379
+      - --cacert=/identity/ca.crt
+      - --cert=/identity/tls.crt
+      - --key=/identity/tls.key
+      - --timed-reload=1m
+      - --quiet=conns
+      - --status=http://[::]:18081
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        capabilities:
+          drop:
+          - ALL
+        seccompProfile:
+          type: RuntimeDefault
+        runAsUser: 65532
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 96Mi
+      volumeMounts:
+      - name: valkey-client
+        mountPath: /identity
+        readOnly: true
+      restartPolicy: Always
+      startupProbe:
+        httpGet:
+          path: /_status
+          port: 18081
+        periodSeconds: 3
+        failureThreshold: 40
+        timeoutSeconds: 2
+    volumes:
+    - name: valkey-client
+      secret:
+        secretName: mastodon-valkey-client
+        defaultMode: 288
+---
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: search-client-template
+  annotations:
+    config.kubernetes.io/local-config: 'true'
+template:
+  spec:
+    initContainers:
+    - name: search-client
+      image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+      args:
+      - client
+      - --listen=127.0.0.1:9200
+      - --target=mastodon-search-mtls.mastodon-coolmathgames.svc.cluster.local:19200
+      - --cacert=/identity/ca.crt
+      - --cert=/identity/tls.crt
+      - --key=/identity/tls.key
+      - --timed-reload=1m
+      - --quiet=conns
+      - --status=http://[::]:18082
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        capabilities:
+          drop:
+          - ALL
+        seccompProfile:
+          type: RuntimeDefault
+        runAsUser: 65532
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 96Mi
+      volumeMounts:
+      - name: search-client
+        mountPath: /identity
+        readOnly: true
+      restartPolicy: Always
+      startupProbe:
+        httpGet:
+          path: /_status
+          port: 18082
+        periodSeconds: 3
+        failureThreshold: 40
+        timeoutSeconds: 2
+    volumes:
+    - name: search-client
+      secret:
+        secretName: mastodon-search-client
+        defaultMode: 288
+---
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: metrics-client-template
+  annotations:
+    config.kubernetes.io/local-config: 'true'
+template:
+  spec:
+    initContainers:
+    - name: metrics-client
+      image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+      args:
+      - client
+      - --listen=127.0.0.1:9200
+      - --target=mastodon-search-mtls.mastodon-coolmathgames.svc.cluster.local:19200
+      - --cacert=/identity/ca.crt
+      - --cert=/identity/tls.crt
+      - --key=/identity/tls.key
+      - --timed-reload=1m
+      - --quiet=conns
+      - --status=http://[::]:18082
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        capabilities:
+          drop:
+          - ALL
+        seccompProfile:
+          type: RuntimeDefault
+        runAsUser: 65532
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+        limits:
+          memory: 96Mi
+      volumeMounts:
+      - name: metrics-client
+        mountPath: /identity
+        readOnly: true
+      restartPolicy: Always
+      startupProbe:
+        httpGet:
+          path: /_status
+          port: 18082
+        periodSeconds: 3
+        failureThreshold: 40
+        timeoutSeconds: 2
+    volumes:
+    - name: metrics-client
+      secret:
+        secretName: mastodon-metrics-client
+        defaultMode: 288

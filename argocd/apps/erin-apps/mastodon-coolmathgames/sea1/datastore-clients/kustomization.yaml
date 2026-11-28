@@ -1,0 +1,244 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- templates.yaml
+replacements:
+- source:
+    kind: PodTemplate
+    name: valkey-client-template
+    fieldPath: template.spec.initContainers.0
+  targets:
+  - select:
+      kind: (Deployment|Job)
+      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=valkey-client]
+    options:
+      create: true
+  - select:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    fieldPaths:
+    - spec.jobTemplate.spec.template.spec.initContainers.[name=valkey-client]
+    options:
+      create: true
+- source:
+    kind: PodTemplate
+    name: valkey-client-template
+    fieldPath: template.spec.volumes.0
+  targets:
+  - select:
+      kind: (Deployment|Job)
+      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    fieldPaths:
+    - spec.template.spec.volumes.[name=valkey-client]
+    options:
+      create: true
+  - select:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    fieldPaths:
+    - spec.jobTemplate.spec.template.spec.volumes.[name=valkey-client]
+    options:
+      create: true
+- source:
+    kind: PodTemplate
+    name: search-client-template
+    fieldPath: template.spec.initContainers.0
+  targets:
+  - select:
+      kind: (Deployment|Job)
+      name: mastodon-(web|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=search-client]
+    options:
+      create: true
+  - select:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    fieldPaths:
+    - spec.jobTemplate.spec.template.spec.initContainers.[name=search-client]
+    options:
+      create: true
+- source:
+    kind: PodTemplate
+    name: search-client-template
+    fieldPath: template.spec.volumes.0
+  targets:
+  - select:
+      kind: (Deployment|Job)
+      name: mastodon-(web|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    fieldPaths:
+    - spec.template.spec.volumes.[name=search-client]
+    options:
+      create: true
+  - select:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    fieldPaths:
+    - spec.jobTemplate.spec.template.spec.volumes.[name=search-client]
+    options:
+      create: true
+- source:
+    kind: PodTemplate
+    name: metrics-client-template
+    fieldPath: template.spec.initContainers.0
+  targets:
+  - select:
+      kind: Deployment
+      name: mastodon-elasticsearch-metrics
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=metrics-client]
+    options:
+      create: true
+- source:
+    kind: PodTemplate
+    name: metrics-client-template
+    fieldPath: template.spec.volumes.0
+  targets:
+  - select:
+      kind: Deployment
+      name: mastodon-elasticsearch-metrics
+    fieldPaths:
+    - spec.template.spec.volumes.[name=metrics-client]
+    options:
+      create: true
+patches:
+- target:
+    kind: Deployment
+    name: mastodon-web
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: mastodon-web
+    spec:
+      template:
+        spec:
+          containers:
+          - name: mastodon-web
+            env:
+            - name: REDIS_HOST
+              value: 127.0.0.1
+            - name: ES_HOST
+              value: 127.0.0.1
+- target:
+    kind: Deployment
+    name: mastodon-streaming
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: mastodon-streaming
+    spec:
+      template:
+        spec:
+          containers:
+          - name: mastodon-streaming
+            env:
+            - name: REDIS_HOST
+              value: 127.0.0.1
+- target:
+    kind: Deployment
+    name: mastodon-sidekiq-(all-queues|scheduler)
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: mastodon-sidekiq-(all-queues|scheduler)
+    spec:
+      template:
+        spec:
+          containers:
+          - name: mastodon
+            env:
+            - name: REDIS_HOST
+              value: 127.0.0.1
+            - name: ES_HOST
+              value: 127.0.0.1
+- target:
+    kind: Job
+    name: mastodon-db-(pre-)?migrate
+  patch: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: mastodon-db-(pre-)?migrate
+    spec:
+      template:
+        spec:
+          containers:
+          - name: mastodon-db-migrate
+            env:
+            - name: REDIS_HOST
+              value: 127.0.0.1
+            - name: ES_HOST
+              value: 127.0.0.1
+- target:
+    kind: Job
+    name: mastodon-chewy-upgrade
+  patch: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: mastodon-chewy-upgrade
+    spec:
+      template:
+        spec:
+          containers:
+          - name: mastodon-chewy-setup
+            env:
+            - name: REDIS_HOST
+              value: 127.0.0.1
+            - name: ES_HOST
+              value: 127.0.0.1
+- target:
+    kind: CronJob
+    name: mastodon-media-remove
+  patch: |
+    apiVersion: batch/v1
+    kind: CronJob
+    metadata:
+      name: mastodon-media-remove
+    spec:
+      jobTemplate:
+        spec:
+          template:
+            spec:
+              containers:
+              - name: mastodon-media-remove
+                env:
+                - name: REDIS_HOST
+                  value: 127.0.0.1
+                - name: ES_HOST
+                  value: 127.0.0.1
+- target:
+    kind: CronJob
+    name: mastodon-update-search-index-mappings
+  patch: |
+    apiVersion: batch/v1
+    kind: CronJob
+    metadata:
+      name: mastodon-update-search-index-mappings
+    spec:
+      jobTemplate:
+        spec:
+          template:
+            spec:
+              containers:
+              - name: mastodon-update-search-index-mappings
+                env:
+                - name: REDIS_HOST
+                  value: 127.0.0.1
+                - name: ES_HOST
+                  value: 127.0.0.1
+- target:
+    kind: Deployment
+    name: mastodon-elasticsearch-metrics
+  patch: |
+    - op: test
+      path: /spec/template/spec/containers/0/args/0
+      value: --es.uri=http://mastodon-elasticsearch:9200
+    - op: replace
+      path: /spec/template/spec/containers/0/args/0
+      value: --es.uri=http://127.0.0.1:9200

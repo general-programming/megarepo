@@ -1,0 +1,201 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: ConfigMap
+      name: mastodon-env
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: mastodon-env
+      data:
+        DB_SSLMODE: verify-full
+        PGSSLMODE: verify-full
+        PGSSLROOTCERT: /etc/mastodon/postgres/ca.crt
+        PGSSLCERT: /etc/mastodon/postgres/tls.crt
+        PGSSLKEY: /etc/mastodon/postgres/tls.key
+  - target:
+      kind: (Deployment|Job)
+      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mastodon-web
+      spec:
+        template:
+          spec:
+            volumes:
+              - name: postgres-client
+                projected:
+                  # kubelet owns the key as root:991; libpq permits 0440 on root-owned keys.
+                  defaultMode: 0440
+                  sources:
+                    - secret:
+                        name: mastodon-pg-client-cert
+                        items:
+                          - {key: tls.crt, path: tls.crt}
+                          - {key: tls.key, path: tls.key}
+                    - secret:
+                        name: mastodon-db-ca
+                        items:
+                          - {key: ca.crt, path: ca.crt}
+  - target:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-web
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                volumes:
+                  - name: postgres-client
+                    projected:
+                      # kubelet owns the key as root:991; libpq permits 0440 on root-owned keys.
+                      defaultMode: 0440
+                      sources:
+                        - secret:
+                            name: mastodon-pg-client-cert
+                            items:
+                              - {key: tls.crt, path: tls.crt}
+                              - {key: tls.key, path: tls.key}
+                        - secret:
+                            name: mastodon-db-ca
+                            items:
+                              - {key: ca.crt, path: ca.crt}
+  - target:
+      kind: Deployment
+      name: mastodon-web
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mastodon-web
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mastodon-web
+                volumeMounts:
+                  - name: postgres-client
+                    mountPath: /etc/mastodon/postgres
+                    readOnly: true
+  - target:
+      kind: Deployment
+      name: mastodon-sidekiq-(all-queues|scheduler)
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mastodon-web
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mastodon
+                volumeMounts:
+                  - name: postgres-client
+                    mountPath: /etc/mastodon/postgres
+                    readOnly: true
+  - target:
+      kind: Deployment
+      name: mastodon-streaming
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: mastodon-streaming
+        annotations:
+          # node-postgres loads the certificate buffers once during startup.
+          secret.reloader.stakater.com/reload: mastodon-pg-client-cert,mastodon-db-ca
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mastodon-streaming
+                volumeMounts:
+                  - name: postgres-client
+                    mountPath: /etc/mastodon/postgres
+                    readOnly: true
+                env:
+                  # pg-connection-string reads the PEM files. Mastodon fills in DB_PASS.
+                  - name: DATABASE_URL
+                    value: "postgresql://mastodon@mastodon-db-rw:5432/mastodon?sslmode=verify-full&sslrootcert=/etc/mastodon/postgres/ca.crt&sslcert=/etc/mastodon/postgres/tls.crt&sslkey=/etc/mastodon/postgres/tls.key"
+  - target:
+      kind: Job
+      name: mastodon-db-(pre-)?migrate
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: mastodon-web
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mastodon-db-migrate
+                volumeMounts:
+                  - name: postgres-client
+                    mountPath: /etc/mastodon/postgres
+                    readOnly: true
+  - target:
+      kind: Job
+      name: mastodon-chewy-upgrade
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: mastodon-chewy-upgrade
+      spec:
+        template:
+          spec:
+            containers:
+              - name: mastodon-chewy-setup
+                volumeMounts:
+                  - name: postgres-client
+                    mountPath: /etc/mastodon/postgres
+                    readOnly: true
+  - target:
+      kind: CronJob
+      name: mastodon-media-remove
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-media-remove
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: mastodon-media-remove
+                    volumeMounts:
+                      - name: postgres-client
+                        mountPath: /etc/mastodon/postgres
+                        readOnly: true
+  - target:
+      kind: CronJob
+      name: mastodon-update-search-index-mappings
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-update-search-index-mappings
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: mastodon-update-search-index-mappings
+                    volumeMounts:
+                      - name: postgres-client
+                        mountPath: /etc/mastodon/postgres
+                        readOnly: true
