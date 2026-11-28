@@ -3,6 +3,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cloudflared
+  annotations:
+    configmap.reloader.stakater.com/reload: cloudflared
 spec:
   selector:
     matchLabels:
@@ -41,6 +43,11 @@ spec:
         - --config
         - /etc/cloudflared/config/config.yaml
         - run
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 2000
+          periodSeconds: 5
         livenessProbe:
           httpGet:
             # Cloudflared has a /ready endpoint which returns 200 if and only if
@@ -63,7 +70,44 @@ spec:
         ports:
         - containerPort: 2000
           name: http
+      - name: mastodon-origin
+        image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+        args:
+        - client
+        - --listen=127.0.0.1:19443
+        - --target=traefik-helm.traefik.svc.cluster.local:443
+        - --override-server-name=coolmathgam.es
+        - --cert=/identity/tls.crt
+        - --key=/identity/tls.key
+        - --timed-reload=1m
+        - --quiet=conns
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          runAsUser: 65532
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 96Mi
+        volumeMounts:
+        - name: mtls-identity
+          mountPath: /identity
+          readOnly: true
       volumes:
+      - name: mtls-identity
+        secret:
+          secretName: mastodon-tunnel-client
+          items:
+            - {key: tls.crt, path: tls.crt}
+            - {key: tls.key, path: tls.key}
       - name: creds
         secret:
           # By default, the credentials file will be created under ~/.cloudflared/<tunnel ID>.json

@@ -1,0 +1,36 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: service-mtls-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: service-mtls-ca
+spec:
+  isCA: true
+  commonName: Internal service mTLS CA
+  duration: 43800h
+  renewBefore: 8760h
+  secretName: service-mtls-ca
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  usages:
+  - cert sign
+  - crl sign
+  issuerRef:
+    kind: Issuer
+    name: service-mtls-bootstrap
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: service-mtls
+spec:
+  ca:
+    secretName: service-mtls-ca

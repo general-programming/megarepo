@@ -1,0 +1,66 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-web-mtls
+spec:
+  secretName: mastodon-web-mtls
+  dnsNames:
+  - mastodon-web.mastodon-coolmathgames.svc.cluster.local
+  usages:
+  - digital signature
+  - server auth
+  duration: 720h
+  renewBefore: 240h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: Issuer
+    name: service-mtls
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: mastodon-web-mtls
+spec:
+  serverName: mastodon-web.mastodon-coolmathgames.svc.cluster.local
+  certificatesSecrets:
+  - traefik-backend-client
+  rootCAs:
+  - secret: traefik-backend-client
+  disableHTTP2: true
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mastodon-streaming-mtls
+spec:
+  secretName: mastodon-streaming-mtls
+  dnsNames:
+  - mastodon-streaming.mastodon-coolmathgames.svc.cluster.local
+  usages:
+  - digital signature
+  - server auth
+  duration: 720h
+  renewBefore: 240h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: Issuer
+    name: service-mtls
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: mastodon-streaming-mtls
+spec:
+  serverName: mastodon-streaming.mastodon-coolmathgames.svc.cluster.local
+  certificatesSecrets:
+  - traefik-backend-client
+  rootCAs:
+  - secret: traefik-backend-client
+  disableHTTP2: true

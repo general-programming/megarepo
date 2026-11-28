@@ -85,6 +85,19 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        io.kubernetes.pod.namespace: mastodon-coolmathgames
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/name: mastodon
+      matchExpressions:
+        - key: app.kubernetes.io/component
+          operator: In
+          values: [web, streaming]
+    toPorts:
+    - ports:
+      - port: '9443'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         io.kubernetes.pod.namespace: baserow
         app.kubernetes.io/instance: baserow
         app.kubernetes.io/name: baserow-backend-asgi

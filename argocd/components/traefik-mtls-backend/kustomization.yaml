@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../internal-issuer
+resources:
+  - proxy-client.yaml
+patches:
+  - target:
+      kind: Deployment
+      labelSelector: security.generalprogramming.org/traefik-mtls=true
+    path: terminator.yaml

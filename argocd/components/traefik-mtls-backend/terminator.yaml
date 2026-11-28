@@ -1,0 +1,53 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selected-backend
+spec:
+  template:
+    spec:
+      containers:
+      - name: mtls-server
+        image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+        args:
+        - server
+        - --listen=[::]:9443
+        - --target=127.0.0.1:$(LOCAL_PORT)
+        - --cacert=/identity/ca.crt
+        - --allow-dns=traefik.traefik.svc.cluster.local
+        - --cert=/identity/tls.crt
+        - --key=/identity/tls.key
+        - --timed-reload=1m
+        - --quiet=conns
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 96Mi
+        volumeMounts:
+        - name: mtls-identity
+          mountPath: /identity
+          readOnly: true
+        ports:
+        - name: backend-mtls
+          containerPort: 9443
+        env:
+        - name: LOCAL_PORT
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.annotations['security.generalprogramming.org/local-port']
+        startupProbe:
+          tcpSocket:
+            port: backend-mtls
+          periodSeconds: 2
+          failureThreshold: 30
