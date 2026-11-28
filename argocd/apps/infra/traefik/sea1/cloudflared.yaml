@@ -152,6 +152,9 @@ data:
     # from the internet to cloudflared, run `cloudflared tunnel route dns <tunnel> <hostname>`.
     # E.g. `cloudflared tunnel route dns example-tunnel tunnel.example.com`.
     ingress:
+    # The local client authenticates to Traefik with the Mastodon origin identity.
+    - hostname: coolmathgam.es
+      service: http://127.0.0.1:19443
     - service: https://traefik-helm:443
       originRequest:
         # noTLSVerify: true

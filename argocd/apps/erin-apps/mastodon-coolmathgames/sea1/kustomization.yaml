@@ -53,3 +53,33 @@ patches:
               metadata:
                 labels:
                   mastodon.coolmathgam.es/maintenance: media
+  - target:
+      kind: Service
+      name: mastodon-web
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: mastodon-web
+        annotations:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: mastodon-coolmathgames-mastodon-web-mtls@kubernetescrd
+      spec:
+        ports:
+          - port: 3000
+            targetPort: backend-mtls
+  - target:
+      kind: Service
+      name: mastodon-streaming
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: mastodon-streaming
+        annotations:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: mastodon-coolmathgames-mastodon-streaming-mtls@kubernetescrd
+      spec:
+        ports:
+          - port: 4000
+            targetPort: backend-mtls
