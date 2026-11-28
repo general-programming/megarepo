@@ -29,7 +29,8 @@ resources:
   limits:
     memory: 1Gi
 
-# Namespace-wide, like ES: the hourly search Jobs carry no app label to select on.
+# Rails, streaming and maintenance Jobs use this release. Kubernetes adds
+# the job-name label even when the chart omits labels on the pod template.
 networkPolicy:
   enabled: true
   allowExternal: false
@@ -38,4 +39,11 @@ networkPolicy:
         - port: 6379
           protocol: TCP
       from:
-        - podSelector: {}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mastodon
+              app.kubernetes.io/instance: mastodon
+        - podSelector:
+            matchExpressions:
+              - key: batch.kubernetes.io/job-name
+                operator: Exists

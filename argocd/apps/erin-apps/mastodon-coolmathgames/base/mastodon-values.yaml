@@ -322,16 +322,21 @@ elasticsearch:
       # exposure being fixed here is inbound.
       allowExternalEgress: true
       extraIngress:
-        # Mastodon's own pods on the REST port. Namespace-wide rather than a
-        # label selector because the hourly `mastodon-update-search-index-
-        # mappings` Jobs carry only batch/job-name labels — there is no app label
-        # to match, and a selector that missed them would break search indexing
-        # an hour later, not at deploy time.
+        # Rails and maintenance Jobs perform REST searches and indexing.
+        # Kubernetes supplies the job-name label on hook and CronJob pods.
         - ports:
             - port: 9200
               protocol: TCP
           from:
-            - podSelector: {}
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: mastodon
+                  app.kubernetes.io/instance: mastodon
+                  app.kubernetes.io/part-of: rails
+            - podSelector:
+                matchExpressions:
+                  - key: batch.kubernetes.io/job-name
+                    operator: Exists
 
   data:
     replicaCount: 3
