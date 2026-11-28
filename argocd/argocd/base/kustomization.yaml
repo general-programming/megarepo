@@ -20,3 +20,9 @@ patches:
     target:
       kind: ConfigMap
       name: argocd-cm
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: argocd-server-network-policy
+    path: patch_server_ingress.yaml

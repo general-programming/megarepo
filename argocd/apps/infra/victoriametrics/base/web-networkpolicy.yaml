@@ -1,0 +1,47 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vmalert-vmalert-ingress
+  namespace: victoriametrics
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: monitoring
+      app.kubernetes.io/instance: vmalert
+      app.kubernetes.io/name: vmalert
+      managed-by: vm-operator
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: tailscale-operator
+      podSelector:
+        matchLabels:
+          tailscale.com/managed: 'true'
+          tailscale.com/parent-resource: vmalert
+          tailscale.com/parent-resource-ns: victoriametrics
+          tailscale.com/parent-resource-type: ingress
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoriametrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vmagent
+          app.kubernetes.io/instance: vmagent
+  - ports:
+    - port: 8435
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoriametrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vmagent
+          app.kubernetes.io/instance: vmagent

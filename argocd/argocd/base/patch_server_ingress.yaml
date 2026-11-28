@@ -1,0 +1,25 @@
+- op: replace
+  path: /spec/ingress
+  value:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
+  - ports:
+    - port: 8083
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoriametrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vmagent
+          app.kubernetes.io/instance: vmagent

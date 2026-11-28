@@ -42,10 +42,9 @@ spec:
     matchLabels:
       app: ipfs
   egressDeny:
-    # `bogons` includes 100.64.0.0/10, which is also Tailscale's range -- safe
-    # here only because ipfs is not Tailscale-exposed (it is fronted by traefik
-    # at ipfs.owo.me, and there is no ts-ipfs proxy). Do not copy this stanza to
-    # a Tailscale-reachable workload.
+    # `bogons` includes 100.64.0.0/10, which is also Tailscale's range -- deny new outbound
+    # connections to tailnet peers. The admin ingress proxy initiates its own
+    # connection to the pod; replies use the established connection.
     - toCIDRSet:
         - cidrGroupRef: rfc1918
         - cidrGroupRef: sea1-loadbalancers

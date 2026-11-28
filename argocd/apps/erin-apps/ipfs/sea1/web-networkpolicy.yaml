@@ -1,0 +1,42 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ipfs-ingress
+  namespace: ipfs
+spec:
+  podSelector:
+    matchLabels:
+      app: ipfs
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 8080
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
+  - ports:
+    - port: 5001
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: tailscale-operator
+      podSelector:
+        matchLabels:
+          tailscale.com/managed: 'true'
+          tailscale.com/parent-resource: ipfs-admin
+          tailscale.com/parent-resource-ns: ipfs
+          tailscale.com/parent-resource-type: ingress
+  - ports:
+    - port: 4001
+      protocol: TCP
+    - port: 4001
+      protocol: UDP

@@ -1,0 +1,89 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baserow-baserow-frontend-ingress
+  namespace: baserow
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: baserow
+      app.kubernetes.io/name: baserow-frontend
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 3000
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baserow-baserow-backend-asgi-ingress
+  namespace: baserow
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: baserow
+      app.kubernetes.io/name: baserow-backend-asgi
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 8000
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: baserow
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: baserow
+          app.kubernetes.io/name: baserow-frontend
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: baserow-baserow-backend-wsgi-ingress
+  namespace: baserow
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: baserow
+      app.kubernetes.io/name: baserow-backend-wsgi
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 8000
+      protocol: TCP
+    from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: baserow
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: baserow
+          app.kubernetes.io/name: baserow-frontend
