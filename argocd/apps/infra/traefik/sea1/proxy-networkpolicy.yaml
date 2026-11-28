@@ -1,0 +1,243 @@
+# cloudflared is the HTTPS origin client. Harbor direct and RGW run in the host network.
+# Update the destination selectors and target ports here when publishing a new route.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-web-policy
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: traefik-helm-traefik
+      app.kubernetes.io/name: traefik
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: victoriametrics
+        app.kubernetes.io/name: vmagent
+        app.kubernetes.io/instance: vmagent
+    toPorts:
+    - ports:
+      - port: '9100'
+        protocol: TCP
+  - fromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: traefik
+        app: cloudflared
+    toPorts:
+    - ports:
+      - port: '8443'
+        protocol: TCP
+  - fromEntities:
+    - host
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEntities:
+    - kube-apiserver
+    toPorts:
+    - ports:
+      - port: '6443'
+        protocol: TCP
+  - toFQDNs:
+    - matchName: plugins.traefik.io
+    toPorts:
+    - ports:
+      - port: '443'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: baserow
+        app.kubernetes.io/instance: baserow
+        app.kubernetes.io/name: baserow-frontend
+    - matchLabels:
+        io.kubernetes.pod.namespace: mastodon-coolmathgames
+        app.kubernetes.io/component: web
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/name: mastodon
+    toPorts:
+    - ports:
+      - port: '3000'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: mastodon-coolmathgames
+        app.kubernetes.io/component: streaming
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/name: mastodon
+    toPorts:
+    - ports:
+      - port: '4000'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: baserow
+        app.kubernetes.io/instance: baserow
+        app.kubernetes.io/name: baserow-backend-asgi
+    - matchLabels:
+        io.kubernetes.pod.namespace: baserow
+        app.kubernetes.io/instance: baserow
+        app.kubernetes.io/name: baserow-backend-wsgi
+    toPorts:
+    - ports:
+      - port: '8000'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: erin-matrix
+        app: synapse
+    toPorts:
+    - ports:
+      - port: '8008'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: argocd
+        app.kubernetes.io/name: argocd-server
+    - matchLabels:
+        io.kubernetes.pod.namespace: coder
+        app.kubernetes.io/instance: coder
+        app.kubernetes.io/name: coder
+    - matchLabels:
+        io.kubernetes.pod.namespace: docspell
+        app: docspell-restserver
+    - matchLabels:
+        io.kubernetes.pod.namespace: erin-matrix
+        app: mas
+    - matchLabels:
+        io.kubernetes.pod.namespace: harbor
+        app: harbor
+        component: nginx
+        release: harbor
+    - matchLabels:
+        io.kubernetes.pod.namespace: ipfs
+        app: ipfs
+    - matchLabels:
+        io.kubernetes.pod.namespace: netbox
+        app: netbox
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: deluge
+        app: deluge
+    toPorts:
+    - ports:
+      - port: '8112'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: authentik
+        app.kubernetes.io/component: server
+        app.kubernetes.io/instance: authentik
+        app.kubernetes.io/name: authentik
+    toPorts:
+    - ports:
+      - port: '9000'
+        protocol: TCP
+  - toEntities:
+    - host
+    - remote-node
+    - kube-apiserver
+    toPorts:
+    - ports:
+      - port: '7480'
+        protocol: TCP
+# cloudflared uses IPv6 edge transport. Keep both regions and the TCP fallback.
+# https://developers.cloudflare.com/tunnel/configuration/
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cloudflared-tunnel
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app: cloudflared
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: victoriametrics
+        app.kubernetes.io/name: vmagent
+        app.kubernetes.io/instance: vmagent
+    toPorts:
+    - ports:
+      - port: '2000'
+        protocol: TCP
+  - fromEntities:
+    - host
+    toPorts:
+    - ports:
+      - port: '2000'
+        protocol: TCP
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: traefik
+        app.kubernetes.io/instance: traefik-helm-traefik
+        app.kubernetes.io/name: traefik
+    toPorts:
+    - ports:
+      - port: '8443'
+        protocol: TCP
+  - toCIDR:
+    - 2606:4700:a0::1/128
+    - 2606:4700:a0::2/128
+    - 2606:4700:a0::3/128
+    - 2606:4700:a0::4/128
+    - 2606:4700:a0::5/128
+    - 2606:4700:a0::6/128
+    - 2606:4700:a0::7/128
+    - 2606:4700:a0::8/128
+    - 2606:4700:a0::9/128
+    - 2606:4700:a0::10/128
+    - 2606:4700:a8::1/128
+    - 2606:4700:a8::2/128
+    - 2606:4700:a8::3/128
+    - 2606:4700:a8::4/128
+    - 2606:4700:a8::5/128
+    - 2606:4700:a8::6/128
+    - 2606:4700:a8::7/128
+    - 2606:4700:a8::8/128
+    - 2606:4700:a8::9/128
+    - 2606:4700:a8::10/128
+    toPorts:
+    - ports:
+      - port: '7844'
+        protocol: UDP
+      - port: '7844'
+        protocol: TCP
+  - toFQDNs:
+    - matchName: api.cloudflare.com
+    toPorts:
+    - ports:
+      - port: '443'
+        protocol: TCP
