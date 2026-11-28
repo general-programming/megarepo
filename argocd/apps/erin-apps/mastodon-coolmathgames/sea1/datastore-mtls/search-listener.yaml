@@ -1,0 +1,54 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mastodon-elasticsearch-master
+spec:
+  template:
+    spec:
+      containers:
+      - name: datastore-mtls
+        image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+        args:
+        - server
+        - --listen=[::]:19200
+        - --target=127.0.0.1:9200
+        - --allow-dns=mastodon-search-client.mastodon-coolmathgames.svc.cluster.local
+        - --allow-dns=mastodon-metrics-client.mastodon-coolmathgames.svc.cluster.local
+        - --cacert=/identity/ca.crt
+        - --cert=/identity/tls.crt
+        - --key=/identity/tls.key
+        - --timed-reload=1m
+        - --quiet=conns
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 96Mi
+        volumeMounts:
+        - name: datastore-identity
+          mountPath: /identity
+          readOnly: true
+        ports:
+        - name: datastore-mtls
+          containerPort: 19200
+        startupProbe:
+          tcpSocket:
+            port: datastore-mtls
+          periodSeconds: 2
+          failureThreshold: 30
+      volumes:
+      - name: datastore-identity
+        secret:
+          secretName: mastodon-search-mtls
+          defaultMode: 288

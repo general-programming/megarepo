@@ -1,0 +1,53 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mastodon-valkey
+spec:
+  template:
+    spec:
+      containers:
+      - name: datastore-mtls
+        image: docker.io/ghostunnel/ghostunnel:v1.11.5-distroless@sha256:a3199c5d87b90ebcaf83ac03ae4ae0c229e41118b6fc7ec5a7a4deb38ec6f0a4
+        args:
+        - server
+        - --listen=[::]:16379
+        - --target=127.0.0.1:6379
+        - --allow-dns=mastodon-valkey-client.mastodon-coolmathgames.svc.cluster.local
+        - --cacert=/identity/ca.crt
+        - --cert=/identity/tls.crt
+        - --key=/identity/tls.key
+        - --timed-reload=1m
+        - --quiet=conns
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 96Mi
+        volumeMounts:
+        - name: datastore-identity
+          mountPath: /identity
+          readOnly: true
+        ports:
+        - name: datastore-mtls
+          containerPort: 16379
+        startupProbe:
+          tcpSocket:
+            port: datastore-mtls
+          periodSeconds: 2
+          failureThreshold: 30
+      volumes:
+      - name: datastore-identity
+        secret:
+          secretName: mastodon-valkey-mtls
+          defaultMode: 288

@@ -1,0 +1,12 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: mastodon-pg
+spec:
+  cluster:
+    name: mastodon-db
+  name: mastodon
+  login: true
+  databaseRoleReclaimPolicy: retain
+  clientCertificate:
+    enabled: true

@@ -1,0 +1,79 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-valkey-mtls
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mastodon-valkey
+      app.kubernetes.io/name: valkey
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/component
+          operator: In
+          values:
+          - web
+          - streaming
+          - sidekiq-all-queues
+          - sidekiq-scheduler
+        matchLabels:
+          app.kubernetes.io/instance: mastodon
+          app.kubernetes.io/name: mastodon
+    - podSelector:
+        matchExpressions:
+        - key: mastodon.coolmathgam.es/maintenance
+          operator: In
+          values:
+          - hook
+          - search
+          - media
+    ports:
+    - port: 16379
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-search-mtls
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: master
+      app.kubernetes.io/instance: mastodon
+      app.kubernetes.io/name: elasticsearch
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchExpressions:
+        - key: app.kubernetes.io/component
+          operator: In
+          values:
+          - web
+          - sidekiq-all-queues
+          - sidekiq-scheduler
+        matchLabels:
+          app.kubernetes.io/instance: mastodon
+          app.kubernetes.io/name: mastodon
+    - podSelector:
+        matchExpressions:
+        - key: mastodon.coolmathgam.es/maintenance
+          operator: In
+          values:
+          - hook
+          - search
+          - media
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: elasticsearch
+          app.kubernetes.io/instance: mastodon
+          app.kubernetes.io/component: metrics
+    ports:
+    - port: 19200
+      protocol: TCP

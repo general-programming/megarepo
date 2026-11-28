@@ -32,6 +32,7 @@ specs:
         toPorts:
           - ports:
               - {port: "6379", protocol: TCP}
+              - {port: "16379", protocol: TCP}
       - &search
         toEndpoints:
           - matchLabels:
@@ -41,6 +42,7 @@ specs:
         toPorts:
           - ports:
               - {port: "9200", protocol: TCP}
+              - {port: "19200", protocol: TCP}
       # CIDR exceptions apply only to the public allow. DNS and data services
       # are allowed independently by pod identity after Service translation.
       - toCIDRSet: &public
