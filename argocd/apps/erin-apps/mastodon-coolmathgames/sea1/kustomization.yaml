@@ -4,3 +4,49 @@ resources:
   - ../base
   - secrets.yaml
   - netpol.yaml
+  - rails-egress.yaml
+# Identify the chart's hook and CronJob pods independently of CNPG jobs.
+patches:
+  - target:
+      kind: Job
+      name: mastodon-(db-(pre-)?migrate|chewy-upgrade)
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: mastodon-db-migrate
+      spec:
+        template:
+          metadata:
+            labels:
+              mastodon.coolmathgam.es/maintenance: hook
+  - target:
+      kind: CronJob
+      name: mastodon-update-search-index-mappings
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-update-search-index-mappings
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              metadata:
+                labels:
+                  mastodon.coolmathgam.es/maintenance: search
+  - target:
+      kind: CronJob
+      name: mastodon-media-remove
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: mastodon-media-remove
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              metadata:
+                labels:
+                  mastodon.coolmathgam.es/maintenance: media

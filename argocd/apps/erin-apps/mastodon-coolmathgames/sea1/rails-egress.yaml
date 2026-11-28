@@ -1,0 +1,152 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mastodon-rails-egress
+specs:
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/component: web
+    egress:
+      - &dns
+        toEndpoints:
+          - matchLabels:
+              io.kubernetes.pod.namespace: kube-system
+              k8s-app: kube-dns
+        toPorts:
+          - ports:
+              - {port: "53", protocol: ANY}
+      - &postgres
+        toEndpoints:
+          - matchLabels:
+              cnpg.io/cluster: mastodon-db
+              cnpg.io/podRole: instance
+        toPorts:
+          - ports:
+              - {port: "5432", protocol: TCP}
+      - &valkey
+        toEndpoints:
+          - matchLabels:
+              app.kubernetes.io/instance: mastodon-valkey
+              app.kubernetes.io/name: valkey
+        toPorts:
+          - ports:
+              - {port: "6379", protocol: TCP}
+      - &search
+        toEndpoints:
+          - matchLabels:
+              app.kubernetes.io/instance: mastodon
+              app.kubernetes.io/name: elasticsearch
+              app.kubernetes.io/component: master
+        toPorts:
+          - ports:
+              - {port: "9200", protocol: TCP}
+      # CIDR exceptions apply only to the public allow. DNS and data services
+      # are allowed independently by pod identity after Service translation.
+      - toCIDRSet: &public
+          - cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.0.2.0/24
+              - 192.88.99.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 198.51.100.0/24
+              # SEA1 direct-ingress public addresses DNAT to the nodes.
+              - 199.255.18.162/31
+              - 203.0.113.0/24
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+          - cidr: 2000::/3
+            except:
+              - 2001::/32
+              - 2001:db8::/32
+              - 2002::/16
+              - 2602:fa6d:10:ffff::/64
+        # Federation, link resolution and Jortage HTTPS media. 9000 and
+        # 27892 occurred on web independently of Sidekiq.
+        toPorts:
+          - ports:
+              - {port: "80", protocol: TCP}
+              - {port: "443", protocol: TCP}
+              - {port: "9000", protocol: TCP}
+              - {port: "27892", protocol: TCP}
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/component: sidekiq-all-queues
+    egress:
+      # The mailers queue uses smtp.sendgrid.net:587. The DNS proxy learns its
+      # rotating addresses while allowing normal lookups for federated hosts.
+      - toEndpoints:
+          - matchLabels:
+              io.kubernetes.pod.namespace: kube-system
+              k8s-app: kube-dns
+        toPorts:
+          - ports:
+              - {port: "53", protocol: ANY}
+            rules:
+              dns:
+                - matchPattern: "*"
+      - *postgres
+      - *valkey
+      - *search
+      - toFQDNs:
+          - matchName: smtp.sendgrid.net
+        toPorts:
+          - ports:
+              - {port: "587", protocol: TCP}
+      # Observed remote HTTP(S) ports differ by federation peer.
+      - toCIDRSet: *public
+        toPorts:
+          - ports:
+              - {port: "80", protocol: TCP}
+              - {port: "333", protocol: TCP}
+              - {port: "443", protocol: TCP}
+              - {port: "666", protocol: TCP}
+              - {port: "999", protocol: TCP}
+              - {port: "8003", protocol: TCP}
+              - {port: "8080", protocol: TCP}
+              - {port: "8443", protocol: TCP}
+              - {port: "18081", protocol: TCP}
+              - {port: "20249", protocol: TCP}
+              - {port: "27892", protocol: TCP}
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: mastodon
+        app.kubernetes.io/component: sidekiq-scheduler
+    egress:
+      - *dns
+      - *postgres
+      - *valkey
+      - *search
+      - &https
+        toCIDRSet: *public
+        toPorts:
+          - ports:
+              - {port: "443", protocol: TCP}
+  - endpointSelector:
+      matchExpressions:
+        - key: mastodon.coolmathgam.es/maintenance
+          operator: In
+          values: [hook, search]
+    egress:
+      - *dns
+      - *postgres
+      - *valkey
+      - *search
+  - endpointSelector:
+      matchLabels:
+        mastodon.coolmathgam.es/maintenance: media
+    egress:
+      - *dns
+      - *postgres
+      - *valkey
+      - *search
+      - *https
