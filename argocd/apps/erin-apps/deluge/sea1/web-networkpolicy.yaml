@@ -22,6 +22,8 @@ spec:
         matchLabels:
           app.kubernetes.io/instance: traefik-helm-traefik
           app.kubernetes.io/name: traefik
+  # The config PVC stores random_port=false and listen_ports=[30888, 30888].
+  # A fresh Deluge config defaults to a random port and needs the same settings.
   - ports:
     - port: 30888
       protocol: TCP
