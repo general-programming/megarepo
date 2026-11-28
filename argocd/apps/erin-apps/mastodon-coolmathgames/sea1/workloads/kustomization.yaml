@@ -29,6 +29,13 @@ patches:
                 env:
                   - name: BIND
                     value: 127.0.0.1
+                startupProbe:
+                  $patch: replace
+                  exec:
+                    command: [curl, --fail, --silent, --output, /dev/null, --max-time, "2", "http://127.0.0.1:3000/health"]
+                  periodSeconds: 5
+                  failureThreshold: 30
+                  timeoutSeconds: 3
                 readinessProbe:
                   $patch: replace
                   exec:
@@ -67,6 +74,13 @@ patches:
                 env:
                   - name: BIND
                     value: 127.0.0.1
+                startupProbe:
+                  $patch: replace
+                  exec:
+                    command: [curl, --fail, --silent, --output, /dev/null, --max-time, "2", "http://127.0.0.1:4000/api/v1/streaming/health"]
+                  periodSeconds: 5
+                  failureThreshold: 15
+                  timeoutSeconds: 3
                 readinessProbe:
                   $patch: replace
                   exec:
