@@ -162,13 +162,13 @@ ingress:
   streaming:
     tls: null
 
-# Valkey runs as its own release (valkey-values.yaml); the bundled subchart
+# SEA1 manages the Sentinel release and a loopback mTLS client. The bundled subchart
 # cannot render in 15.0.1.
 valkey:
   enabled: false
 
 externalValkey:
-  hostname: mastodon-valkey
+  hostname: 127.0.0.1
   port: "6379"
   existingSecret: mastodon-valkey
   existingSecretKey: password
@@ -268,22 +268,9 @@ elasticsearch:
       registry: docker.io
       repository: bitnamilegacy/elasticsearch-exporter
       tag: 1.7.0-debian-12-r11
-    # Same treatment for the exporter's own 9114. Nothing scrapes it today —
-    # there is no ServiceMonitor or VMServiceScrape for it in the namespace — so
-    # this allow is pre-emptive rather than load-bearing. If you add a scrape and
-    # it comes back empty, this rule is the first thing to check.
+    # SEA1 supplies the policy for the exporter's authenticated search connection.
     networkPolicy:
-      enabled: true
-      allowExternal: false
-      allowExternalEgress: true
-      extraIngress:
-        - ports:
-            - port: 9114
-              protocol: TCP
-          from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: victoriametrics
+      enabled: false
 
   master:
     replicaCount: 3

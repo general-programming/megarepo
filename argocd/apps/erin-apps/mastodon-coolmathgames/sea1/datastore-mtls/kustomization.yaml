@@ -7,10 +7,6 @@ resources:
 - network.yaml
 patches:
 - target:
-    kind: Deployment
-    name: mastodon-valkey
-  path: valkey-listener.yaml
-- target:
     kind: StatefulSet
     name: mastodon-elasticsearch-master
   path: search-listener.yaml
@@ -33,17 +29,3 @@ patches:
                   - key: app.kubernetes.io/component
                     operator: In
                     values: [master, data]
-- target:
-    kind: NetworkPolicy
-    name: mastodon-valkey
-  patch: |-
-    - op: replace
-      path: /spec/ingress
-      value: []
-- target:
-    kind: Deployment
-    name: mastodon-valkey
-  patch: |-
-    - op: replace
-      path: /spec/replicas
-      value: 0

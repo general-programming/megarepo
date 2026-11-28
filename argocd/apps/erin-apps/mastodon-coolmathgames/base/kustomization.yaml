@@ -9,16 +9,10 @@ helmCharts:
     releaseName: mastodon
     repo: https://codeberg.org/api/packages/open-engineering/helm
     # 15.0.1's bundled Valkey cannot render (valkey.dataStorage, rejected by its
-    # own subchart), so Valkey is the separate release below; see the values file
+    # own subchart), so SEA1 uses its dedicated Sentinel release; see the values file
     # for the other 15.0.1 workarounds.
     version: 15.0.1
     valuesFile: mastodon-values.yaml
-    namespace: mastodon-coolmathgames
-  - name: valkey
-    repo: oci://ghcr.io/valkey-io/valkey-helm
-    releaseName: mastodon-valkey
-    version: 1.0.0
-    valuesFile: valkey-values.yaml
     namespace: mastodon-coolmathgames
 patches:
   - path: patch-chewy-upgrade-es-pass.yaml

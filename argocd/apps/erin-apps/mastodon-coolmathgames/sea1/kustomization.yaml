@@ -9,6 +9,8 @@ components:
 resources:
   - postgres-mtls/identity
   - valkey-ha
+  - valkey-recovery-pvc.yaml
+  - search-exporter-policy.yaml
   - backend-mtls.yaml
   - workloads
   - secrets.yaml
@@ -105,3 +107,18 @@ patches:
         name: mastodon
         annotations:
           traefik.ingress.kubernetes.io/router.tls.options: traefik-mastodon-origin@kubernetescrd
+  # Application processes and TLS adapters use mounted credentials and service DNS.
+  - target:
+      kind: (Deployment|Job)
+      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler)|db-(pre-)?migrate|chewy-upgrade)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/automountServiceAccountToken
+        value: false
+  - target:
+      kind: CronJob
+      name: mastodon-(media-remove|update-search-index-mappings)
+    patch: |-
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/automountServiceAccountToken
+        value: false

@@ -2,48 +2,6 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: mastodon-valkey-mtls
-spec:
-  secretName: mastodon-valkey-mtls
-  dnsNames:
-  - mastodon-valkey-mtls.mastodon-coolmathgames.svc.cluster.local
-  usages:
-  - digital signature
-  - server auth
-  duration: 720h
-  renewBefore: 240h
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-    rotationPolicy: Always
-  issuerRef:
-    kind: Issuer
-    name: service-mtls
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: mastodon-valkey-client
-spec:
-  secretName: mastodon-valkey-client
-  dnsNames:
-  - mastodon-valkey-client.mastodon-coolmathgames.svc.cluster.local
-  usages:
-  - digital signature
-  - client auth
-  duration: 720h
-  renewBefore: 240h
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-    rotationPolicy: Always
-  issuerRef:
-    kind: Issuer
-    name: service-mtls
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
   name: mastodon-search-mtls
 spec:
   secretName: mastodon-search-mtls

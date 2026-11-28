@@ -2,20 +2,6 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mastodon-valkey-mtls
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/instance: mastodon-valkey
-      app.kubernetes.io/name: valkey
-  policyTypes:
-  - Ingress
-  # The original PVC is retained offline after the authenticated writer cutover.
-  ingress: []
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: mastodon-search-mtls
 spec:
   podSelector:
