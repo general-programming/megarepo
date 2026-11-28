@@ -1,0 +1,95 @@
+# The public LoadBalancer can preserve a world identity or forward through a node. Attic also uses the HTTP entrypoint.
+# Update the destination selectors and target ports here when publishing a new route.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-web-policy
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: traefik-helm-traefik
+      app.kubernetes.io/name: traefik
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: victoriametrics
+        app.kubernetes.io/name: vmagent
+        app.kubernetes.io/instance: vmagent
+    toPorts:
+    - ports:
+      - port: '9100'
+        protocol: TCP
+  - fromEntities:
+    - world
+    - host
+    - remote-node
+    - kube-apiserver
+    toPorts:
+    - ports:
+      - port: '8000'
+        protocol: TCP
+      - port: '8443'
+        protocol: TCP
+  - fromEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: attic
+        app: attic
+    - matchLabels:
+        io.kubernetes.pod.namespace: attic
+        app: attic-gc
+    toPorts:
+    - ports:
+      - port: '8000'
+        protocol: TCP
+  - fromEntities:
+    - host
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: kube-system
+        k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEntities:
+    - kube-apiserver
+    toPorts:
+    - ports:
+      - port: '6443'
+        protocol: TCP
+  - toFQDNs:
+    - matchName: plugins.traefik.io
+    toPorts:
+    - ports:
+      - port: '443'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: grafana
+        app.kubernetes.io/instance: grafana
+        app.kubernetes.io/name: grafana
+    toPorts:
+    - ports:
+      - port: '3000'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        io.kubernetes.pod.namespace: argocd
+        app.kubernetes.io/name: argocd-server
+    - matchLabels:
+        io.kubernetes.pod.namespace: attic
+        app: attic
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
