@@ -323,7 +323,7 @@ elasticsearch:
       allowExternalEgress: true
       extraIngress:
         # Rails and maintenance Jobs perform REST searches and indexing.
-        # Kubernetes supplies the job-name label on hook and CronJob pods.
+        # The sea1 overlay labels each maintenance pod template.
         - ports:
             - port: 9200
               protocol: TCP
@@ -332,11 +332,15 @@ elasticsearch:
                 matchLabels:
                   app.kubernetes.io/name: mastodon
                   app.kubernetes.io/instance: mastodon
-                  app.kubernetes.io/part-of: rails
+                matchExpressions:
+                  - key: app.kubernetes.io/component
+                    operator: In
+                    values: [web, sidekiq-all-queues, sidekiq-scheduler]
             - podSelector:
                 matchExpressions:
-                  - key: batch.kubernetes.io/job-name
-                    operator: Exists
+                  - key: mastodon.coolmathgam.es/maintenance
+                    operator: In
+                    values: [hook, search, media]
 
   data:
     replicaCount: 3

@@ -104,11 +104,15 @@ spec:
             matchLabels:
               app.kubernetes.io/name: mastodon
               app.kubernetes.io/instance: mastodon
-        # Covers migration hooks, maintenance CronJobs and CNPG join jobs.
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: [web, streaming, sidekiq-all-queues, sidekiq-scheduler]
         - podSelector:
             matchExpressions:
-              - key: batch.kubernetes.io/job-name
-                operator: Exists
+              - key: mastodon.coolmathgam.es/maintenance
+                operator: In
+                values: [hook, search, media]
         - podSelector:
             matchLabels:
               cnpg.io/cluster: mastodon-db

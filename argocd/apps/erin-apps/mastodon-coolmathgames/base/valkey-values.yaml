@@ -29,8 +29,7 @@ resources:
   limits:
     memory: 1Gi
 
-# Rails, streaming and maintenance Jobs use this release. Kubernetes adds
-# the job-name label even when the chart omits labels on the pod template.
+# Rails, streaming and the three maintenance roles use this release.
 networkPolicy:
   enabled: true
   allowExternal: false
@@ -43,7 +42,12 @@ networkPolicy:
             matchLabels:
               app.kubernetes.io/name: mastodon
               app.kubernetes.io/instance: mastodon
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: [web, streaming, sidekiq-all-queues, sidekiq-scheduler]
         - podSelector:
             matchExpressions:
-              - key: batch.kubernetes.io/job-name
-                operator: Exists
+              - key: mastodon.coolmathgam.es/maintenance
+                operator: In
+                values: [hook, search, media]
