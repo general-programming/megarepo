@@ -5,6 +5,9 @@ metadata:
   namespace: traefik
 
 spec:
+  entryPoints:
+    - websecure
+  tls: {}
   routes:
     - match: Host(`sea1-traefik-k8s.generalprogramming.org`) && (PathPrefix(`/api`) || PathPrefix(`/dashboard`))
       kind: Rule
