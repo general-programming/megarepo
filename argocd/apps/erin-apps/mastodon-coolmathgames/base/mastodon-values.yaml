@@ -69,7 +69,14 @@ mastodon:
       - name: scheduler
         concurrency: 25
         replicas: 1
-        resources: {}
+        # Estimates, not measured. On sea1, Kata sizes the VM from these limits.
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 1536Mi
         affinity: {}
         topologySpreadConstraints: {}
         queues:
@@ -85,7 +92,14 @@ mastodon:
       - name: all-queues
         concurrency: 25
         replicas: 3
-        resources: {}
+        # Estimates, not measured; headroom for libvips/ffmpeg children.
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: "2"
+            memory: 3Gi
         affinity: {}
         # Stateless — prefer spreading the 3 replicas across nodes, never block.
         topologySpreadConstraints:
@@ -121,6 +135,14 @@ mastodon:
 
   web:
     replicas: 3
+    # Estimates for two Puma workers, not measured. Kata sizes the VM from limits.
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        cpu: "2"
+        memory: 2Gi
     # Stateless — prefer spreading the 3 replicas across nodes, never block.
     topologySpreadConstraints:
       - maxSkew: 1
