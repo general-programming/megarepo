@@ -24,7 +24,9 @@ def b64(pem: str) -> str:
     return base64.b64encode(pem.encode()).decode()
 
 
-def machine_config(ca_pem: str, *, key: bool = True, accepted: list[str] | None = None) -> str:
+def machine_config(
+    ca_pem: str, *, key: bool = True, accepted: list[str] | None = None
+) -> str:
     """A multi-document config shaped like talhelper output; only the fields the guard reads."""
     lines = [
         "version: v1alpha1",
@@ -80,7 +82,9 @@ def test_stale_ca_is_refused(tree: Path) -> None:
 
 
 def test_leftover_accepted_ca_is_refused(tree: Path) -> None:
-    (tree / "c1" / "clusterconfig" / "c1-cp.yaml").write_text(machine_config(CA_A, accepted=[CA_B]))
+    (tree / "c1" / "clusterconfig" / "c1-cp.yaml").write_text(
+        machine_config(CA_A, accepted=[CA_B])
+    )
     r = run(tree)
     assert r.returncode == 1
     assert "acceptedCAs is not empty" in r.stderr

@@ -19,8 +19,15 @@ SCRIPT = Path(__file__).resolve().parent.parent / "repo-key.sh"
 
 def keypair(path: Path) -> str:
     """Generate an ed25519 key at path; returns its public fingerprint."""
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)], check=True)
-    out = subprocess.run(["ssh-keygen", "-l", "-f", str(path)], check=True, capture_output=True, text=True)
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)], check=True
+    )
+    out = subprocess.run(
+        ["ssh-keygen", "-l", "-f", str(path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     return out.stdout.split()[1]
 
 
@@ -72,7 +79,9 @@ def env(tmp_path: Path) -> dict[str, str]:
     )
     for s in stubs.iterdir():
         s.chmod(0o755)
-    real = subprocess.run(["bash", "-c", "command -v kubectl"], capture_output=True, text=True).stdout.strip()
+    real = subprocess.run(
+        ["bash", "-c", "command -v kubectl"], check=True, capture_output=True, text=True
+    ).stdout.strip()
     return {
         **os.environ,
         "PATH": f"{stubs}:{os.environ['PATH']}",
@@ -86,10 +95,14 @@ def env(tmp_path: Path) -> dict[str, str]:
 
 
 def run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(SCRIPT), *args], env=env, capture_output=True, text=True)
+    return subprocess.run(
+        [str(SCRIPT), *args], check=False, env=env, capture_output=True, text=True
+    )
 
 
-def test_store_then_seed_writes_the_repository_secret(env: dict[str, str], tmp_path: Path) -> None:
+def test_store_then_seed_writes_the_repository_secret(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     fp = keypair(tmp_path / "key")
     private = (tmp_path / "key").read_text()
 
@@ -102,12 +115,19 @@ def test_store_then_seed_writes_the_repository_secret(env: dict[str, str], tmp_p
     applied = Path(env["_APPLIED"]).read_text()
     assert "name: repo-2664472272" in applied
     assert "argocd.argoproj.io/secret-type: repository" in applied
-    assert base64.b64encode(b"git@github.com:general-programming/megarepo.git").decode() in applied
+    assert (
+        base64.b64encode(b"git@github.com:general-programming/megarepo.git").decode()
+        in applied
+    )
     assert base64.b64encode(private.encode()).decode() in applied
-    assert "--context vkube-admin@sea1 -n argocd apply" in Path(env["_CALLS"]).read_text()
+    assert (
+        "--context vkube-admin@sea1 -n argocd apply" in Path(env["_CALLS"]).read_text()
+    )
 
 
-def test_private_key_never_reaches_stdout_or_stderr(env: dict[str, str], tmp_path: Path) -> None:
+def test_private_key_never_reaches_stdout_or_stderr(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     keypair(tmp_path / "key")
     body = (tmp_path / "key").read_text().splitlines()[1]
     for args in (("store", "sea1", str(tmp_path / "key")), ("seed", "sea1")):
@@ -115,7 +135,9 @@ def test_private_key_never_reaches_stdout_or_stderr(env: dict[str, str], tmp_pat
         assert body not in res.stdout + res.stderr
 
 
-def test_save_adopts_a_live_key_without_a_trailing_newline(env: dict[str, str], tmp_path: Path) -> None:
+def test_save_adopts_a_live_key_without_a_trailing_newline(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     fp = keypair(tmp_path / "key")
     stripped = (tmp_path / "key").read_text().rstrip("\n")
     Path(env["_LIVE"]).write_text(base64.b64encode(stripped.encode()).decode())
@@ -126,25 +148,33 @@ def test_save_adopts_a_live_key_without_a_trailing_newline(env: dict[str, str], 
     assert run(env, "check", "fmt2").returncode == 0
 
 
-def test_check_fails_when_cluster_and_vault_differ(env: dict[str, str], tmp_path: Path) -> None:
+def test_check_fails_when_cluster_and_vault_differ(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     keypair(tmp_path / "a")
     keypair(tmp_path / "b")
     assert run(env, "store", "sea1", str(tmp_path / "a")).returncode == 0
-    Path(env["_LIVE"]).write_text(base64.b64encode((tmp_path / "b").read_bytes()).decode())
+    Path(env["_LIVE"]).write_text(
+        base64.b64encode((tmp_path / "b").read_bytes()).decode()
+    )
 
     res = run(env, "check", "sea1")
     assert res.returncode == 1
     assert "different key" in res.stderr
 
 
-def test_seed_without_a_stored_key_fails_and_applies_nothing(env: dict[str, str]) -> None:
+def test_seed_without_a_stored_key_fails_and_applies_nothing(
+    env: dict[str, str],
+) -> None:
     res = run(env, "seed", "sea1")
     assert res.returncode == 1
     assert "store sea1" in res.stderr
     assert not Path(env["_APPLIED"]).exists()
 
 
-def test_store_rejects_a_file_that_is_not_a_key(env: dict[str, str], tmp_path: Path) -> None:
+def test_store_rejects_a_file_that_is_not_a_key(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     (tmp_path / "junk").write_text("not a key\n")
     res = run(env, "store", "sea1", str(tmp_path / "junk"))
     assert res.returncode == 1

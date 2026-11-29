@@ -43,8 +43,17 @@ def echo_port() -> Iterator[int]:
 @pytest.fixture
 def proxy(echo_port: int) -> Iterator[int]:
     port = free_port()
-    p = subprocess.Popen([sys.executable, "-I", str(SCRIPT), "--listen", f"127.0.0.1:{port}",
-                          "--route", f"vault.example.invalid:8200=127.0.0.1:{echo_port}"])
+    p = subprocess.Popen(
+        [
+            sys.executable,
+            "-I",
+            str(SCRIPT),
+            "--listen",
+            f"127.0.0.1:{port}",
+            "--route",
+            f"vault.example.invalid:8200=127.0.0.1:{echo_port}",
+        ]
+    )
     for _ in range(50):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=0.1).close()
@@ -70,7 +79,9 @@ def test_routed_name_is_tunnelled(proxy: int) -> None:
         assert s.recv(4) == b"ping"
 
 
-@pytest.mark.parametrize("target", ["other.example.invalid:8200", "vault.example.invalid:443"])
+@pytest.mark.parametrize(
+    "target", ["other.example.invalid:8200", "vault.example.invalid:443"]
+)
 def test_anything_else_is_refused(proxy: int, target: str) -> None:
     status, s = connect(proxy, target)
     s.close()

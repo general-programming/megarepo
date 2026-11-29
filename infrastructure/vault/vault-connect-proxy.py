@@ -67,9 +67,16 @@ def parse_route(spec: str) -> tuple[str, tuple[str, int]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--listen", default="127.0.0.1:15079", help="host:port to listen on")
-    ap.add_argument("--route", action="append", default=[], metavar="NAME:PORT=IP:PORT",
-                    help="replace the default route table (repeatable)")
+    ap.add_argument(
+        "--listen", default="127.0.0.1:15079", help="host:port to listen on"
+    )
+    ap.add_argument(
+        "--route",
+        action="append",
+        default=[],
+        metavar="NAME:PORT=IP:PORT",
+        help="replace the default route table (repeatable)",
+    )
     args = ap.parse_args()
     routes = dict(parse_route(r) for r in args.route) if args.route else DEFAULT_MAP
     host, port = args.listen.rsplit(":", 1)

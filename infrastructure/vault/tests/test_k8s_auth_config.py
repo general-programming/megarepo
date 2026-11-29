@@ -6,6 +6,8 @@ write replaces the whole config and an omitted field resets to its default.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -54,28 +56,47 @@ def env(tmp_path: Path) -> dict[str, str]:
     stubs.mkdir()
     (stubs / "bao").write_text(STUB)
     (stubs / "bao").chmod(0o755)
-    (tmp_path / "state.json").write_text(json.dumps({
-        "kubernetes_host": "https://kube.example.invalid:6443",
-        "kubernetes_ca_cert": CA_OLD,
-        "token_reviewer_jwt": "old-jwt",
-        "issuer": "https://kube.example.invalid:6443",
-        "disable_iss_validation": True,
-        "disable_local_ca_jwt": False,
-        "pem_keys": [],
-        "use_annotations_as_alias_metadata": False,
-    }))
+    (tmp_path / "state.json").write_text(
+        json.dumps(
+            {
+                "kubernetes_host": "https://kube.example.invalid:6443",
+                "kubernetes_ca_cert": CA_OLD,
+                "token_reviewer_jwt": "old-jwt",
+                "issuer": "https://kube.example.invalid:6443",
+                "disable_iss_validation": True,
+                "disable_local_ca_jwt": False,
+                "pem_keys": [],
+                "use_annotations_as_alias_metadata": False,
+            }
+        )
+    )
     (tmp_path / "bundle.pem").write_text(CA_OLD + CA_NEW)
     (tmp_path / "jwt").write_text(JWT + "\n")
     e = dict(os.environ)
-    e.update(PATH=f"{stubs}:{e['PATH']}", _STATE=str(tmp_path / "state.json"), _LOG=str(tmp_path / "log"))
+    e.update(
+        PATH=f"{stubs}:{e['PATH']}",
+        _STATE=str(tmp_path / "state.json"),
+        _LOG=str(tmp_path / "log"),
+    )
     return e
 
 
-def run(env: dict[str, str], tmp: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+def run(
+    env: dict[str, str], tmp: Path, *extra: str
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(SCRIPT), "kubernetes", str(tmp / "bundle.pem"), str(tmp / "jwt"), *extra],
-        check=False, env=env, capture_output=True, text=True,
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
     )
+
+
+def der_sha256(pem: str) -> str:
+    """SHA-256 of a single PEM certificate's DER, as the script prints it."""
+    body = "".join(ln for ln in pem.splitlines() if not ln.startswith("-----"))
+    return hashlib.sha256(base64.b64decode(body)).hexdigest()
 
 
 def state(env: dict[str, str]) -> dict:
@@ -86,7 +107,9 @@ def test_dry_run_writes_nothing(env: dict[str, str], tmp_path: Path) -> None:
     r = run(env, tmp_path)
     assert r.returncode == 0, r.stderr
     assert "2 certificate(s)" in r.stdout
-    assert "a37c46b497763e8dcc87684e897b9d65f41182e4f579fbc08e985b00b16e6ce5" in r.stdout
+    # Computed, not pinned: the CA files in the repo change when a cluster rotates.
+    for ca in (CA_OLD, CA_NEW):
+        assert f"sha256 {der_sha256(ca)}" in r.stdout
     assert not Path(env["_LOG"]).exists()
     assert state(env)["kubernetes_ca_cert"] == CA_OLD
 
@@ -115,8 +138,13 @@ def test_lost_reviewer_jwt_fails_loudly(env: dict[str, str], tmp_path: Path) -> 
     assert "token_reviewer_jwt_set is not true" in r.stderr
 
 
-@pytest.mark.parametrize("bundle", ["", "-----BEGIN EC PRIVATE KEY-----\nx\n-----END EC PRIVATE KEY-----\n" + CA_NEW])
-def test_bad_bundles_are_refused(env: dict[str, str], tmp_path: Path, bundle: str) -> None:
+@pytest.mark.parametrize(
+    "bundle",
+    ["", "-----BEGIN EC PRIVATE KEY-----\nx\n-----END EC PRIVATE KEY-----\n" + CA_NEW],
+)
+def test_bad_bundles_are_refused(
+    env: dict[str, str], tmp_path: Path, bundle: str
+) -> None:
     (tmp_path / "bundle.pem").write_text(bundle)
     r = run(env, tmp_path, "--apply")
     assert r.returncode == 1
