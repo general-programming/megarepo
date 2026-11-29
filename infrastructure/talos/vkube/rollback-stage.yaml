@@ -1,0 +1,9 @@
+# Roll back phase 1 (apply only after phase 2 is rolled back).
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: 10.65.67.27
+$patch: delete

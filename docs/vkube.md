@@ -5,8 +5,8 @@ client key on disk. Your Vault token mints a 15-minute JWT from Vault's identity
 token endpoint; kube-apiserver verifies it with a structured
 `AuthenticationConfiguration` JWT authenticator. It mirrors `bin/vssh`.
 
-**Status: prepared, not rolled out.** Until the rollout below is done, the
-contexts it writes get `401 Unauthorized`.
+**Status: live on all six control planes of fmt2 and sea1.** The client-cert
+kubeconfig from `talosctl kubeconfig` still works and stays the break-glass.
 
 ```sh
 vkube kubeconfig fmt2 admin        # writes context vkube-admin@fmt2
@@ -100,16 +100,22 @@ The key signs RS256, rotates every 24h and keeps old public keys for 1h;
 roles issue 15-minute tokens (Vault requires ttl <= verification_ttl). The
 token cannot be revoked, so its TTL is the revocation window.
 
-## Rollout (pending)
+## Adding it to a control plane
 
-1. Vault: from `infrastructure/vault`, the two `vault policy write vkube-*`
-   lines from `setup.sh`, then `sh vkube-oidc.sh`. Do not re-run all of
-   `setup.sh`: nobody has checked its other writes against live.
-2. RBAC: merge; Argo syncs `vkube-rbac` (inert without the authenticator).
-3. One control plane: `talosctl patch mc --mode=no-reboot` with the stage
-   document set, verify the rendered file, then the `extraArgs` patch. Test
-   against that node's IP only; the endpoint balances across all three.
-4. The other control planes one at a time, then sea1 the same way.
+The patches are in `infrastructure/talos/vkube/`; talconfig cannot carry them
+until the clusters move to the multi-document Kubernetes config.
 
-Roll back a node by deleting the `extraArgs` entry, then the documents. The
-Talos API does not depend on kube-apiserver.
+1. Vault and RBAC exist already (`infrastructure/vault/vkube-oidc.sh`,
+   `argocd/apps/infra/vkube-rbac`).
+2. `talosctl patch mc --mode=no-reboot -p @<cluster>-stage.yaml`, then check
+   that `/system/config/kubernetes/kube-apiserver/authentication-config.yaml`
+   has the authenticator and `/etc/hosts` has the Vault name.
+3. **sea1 only:** move the node's guests off and `talosctl service kubelet
+   restart`. Its control-plane pods resolve names through 1.1.1.1, so they
+   depend on the kubelet's copy of `/etc/hosts`, which is only read at start.
+   fmt2 pods resolve through Talos host DNS and skip this step.
+4. `talosctl patch mc --mode=no-reboot -p @enable.yaml`. Test against that
+   node's IP; the endpoint balances across all three.
+
+Roll back with `rollback-enable.yaml`, then `rollback-stage.yaml`. The Talos
+API does not depend on kube-apiserver.

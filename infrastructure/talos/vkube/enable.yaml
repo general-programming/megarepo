@@ -1,0 +1,5 @@
+# Phase 2: point kube-apiserver at the file Talos rendered in phase 1.
+cluster:
+  apiServer:
+    extraArgs:
+      authentication-config: /system/config/kubernetes/kube-apiserver/authentication-config.yaml

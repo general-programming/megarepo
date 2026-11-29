@@ -1,0 +1,6 @@
+# Roll back phase 2: drop the flag; the apiserver restarts without JWT auth.
+cluster:
+  apiServer:
+    extraArgs:
+      authentication-config:
+        $patch: delete
