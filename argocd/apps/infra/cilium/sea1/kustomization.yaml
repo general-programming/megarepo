@@ -4,5 +4,6 @@ resources:
   - ../base
   - application.yaml
   - nodeconfig-lan-bridge.yaml
+  - nodeconfig-socketlb-canary.yaml
   - lb-ipam.yaml
   - cidr-groups.yaml

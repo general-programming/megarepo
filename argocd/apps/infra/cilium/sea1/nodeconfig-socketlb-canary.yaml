@@ -1,0 +1,14 @@
+---
+# Canary for socketLB.hostNamespaceOnly; applies when this node's agent pod
+# restarts. Delete once the Helm value is live on every node.
+apiVersion: cilium.io/v2
+kind: CiliumNodeConfig
+metadata:
+  name: socketlb-hostns-only-canary
+  namespace: kube-system
+spec:
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/hostname: sea1-k8s-1
+  defaults:
+    bpf-lb-sock-hostns-only: "true"
