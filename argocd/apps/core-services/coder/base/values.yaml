@@ -17,11 +17,14 @@ coder:
     - secretRef:
         name: coder-secrets
 
-  # Grant the coder SA workspace-management RBAC in the dedicated workspace
-  # namespace (Roles/RoleBindings created there by the chart).
+  # Workspace RBAC only in coder-workspaces; the chart default also grants it in
+  # the release namespace, where no workspace runs.
   serviceAccount:
+    workspacePerms: false
     workspaceNamespaces:
       - name: coder-workspaces
+        workspacePerms: true
+        enableDeployments: true
 
   # TLS is handled by Cloudflare tunnel
   tls:
