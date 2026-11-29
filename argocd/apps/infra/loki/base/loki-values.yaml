@@ -44,6 +44,14 @@ loki:
           prefix: loki_v13_index_
           period: 24h
 
+# The ruler reads rules from S3 and has none; the unused rules sidecar was the only
+# reason the loki ServiceAccount, shared by every Loki pod, could read Secrets cluster-wide.
+sidecar:
+  rules:
+    enabled: false
+rbac:
+  namespaced: true
+
 monitoring:
   selfMonitoring:
     grafanaAgent:
