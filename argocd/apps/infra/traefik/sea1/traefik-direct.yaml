@@ -8,7 +8,7 @@
 # Isolation from the main traefik is the ingressClass: this instance only sees
 # ingresses with ingressClassName traefik-direct, so nothing leaks here by
 # default. Routers on it are TLS by default (entrypoint http.tls) -- certs come
-# from each ingress's spec.tls secret.
+# from each ingress's spec.tls secret. Its own SA reads only what it serves.
 #
 # Reached by: the vpn-leaf DNATs (199.255.18.162/.163:443 -> node :443) for
 # v4, and the node GUAs directly for v6. Talos already admits 443 publicly.
@@ -19,6 +19,70 @@ metadata:
   name: traefik-direct
 spec:
   controller: traefik.io/ingress-controller
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: traefik-direct
+---
+# The provider's cluster-scope informers. nodes cannot be dropped: the flag that
+# disables it (disableClusterScopeResources) also disables IngressClass lookup.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: traefik-direct
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [ingressclasses]
+    verbs: [list, watch]
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: traefik-direct
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: traefik-direct
+subjects:
+  - kind: ServiceAccount
+    name: traefik-direct
+    namespace: traefik
+---
+# One Role per namespace in --providers.kubernetesingress.namespaces. No
+# ingresses/status: status is only written when ingressEndpoint is set.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: traefik-direct
+  namespace: harbor
+rules:
+  - apiGroups: [""]
+    resources: [secrets, services]
+    verbs: [list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: traefik-direct
+  namespace: harbor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: traefik-direct
+subjects:
+  - kind: ServiceAccount
+    name: traefik-direct
+    namespace: traefik
 ---
 apiVersion: apps/v1
 kind: DaemonSet
@@ -35,11 +99,7 @@ spec:
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
-      # Reuses the chart's SA: the clusterrole already grants the ingress/CRD
-      # reads this instance needs, and they live in the same namespace. The
-      # chart sets automountServiceAccountToken: false on the SA, so the pod
-      # must ask for the token itself or the provider cannot start.
-      serviceAccountName: traefik-helm
+      serviceAccountName: traefik-direct
       automountServiceAccountToken: true
       containers:
         - name: traefik
@@ -50,6 +110,7 @@ spec:
             # Monolithic uploads of multi-GB layers are the point of this path.
             - "--entrypoints.publicsecure.transport.respondingTimeouts.readTimeout=30m"
             - "--providers.kubernetesingress.ingressclass=traefik-direct"
+            - "--providers.kubernetesingress.namespaces=harbor"
             - "--ping=true"
             # Ping/API port; host-scoped, not in any Talos allow rule, so it is
             # unreachable from off-node.
