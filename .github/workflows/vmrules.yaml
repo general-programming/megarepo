@@ -1,0 +1,45 @@
+---
+name: vmrules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "argocd/apps/infra/victoriametrics/**"
+      - ".github/workflows/vmrules.yaml"
+  pull_request:
+    paths:
+      - "argocd/apps/infra/victoriametrics/**"
+      - ".github/workflows/vmrules.yaml"
+
+concurrency:
+  group: vmrules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Keep at the vmalert the operator deploys (its VM_METRICS_VERSION default).
+      # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
+      VMUTILS_VERSION: v1.155.0
+      # renovate: datasource=pypi depName=pytest
+      PYTEST_VERSION: 9.2.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Install vmalert and vmalert-tool
+        run: |
+          curl -fsSL "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/${VMUTILS_VERSION}/vmutils-linux-amd64-${VMUTILS_VERSION}.tar.gz" \
+            | sudo tar xz -C /usr/local/bin --transform 's/-prod$//' vmalert-prod vmalert-tool-prod
+          vmalert --version
+          vmalert-tool --version
+
+      - name: vmalert -dryRun and vmalert-tool unittest
+        run: uv run argocd/apps/infra/victoriametrics/tests/check_rules.py
+
+      - name: pytest (rule extraction)
+        run: uvx --with pyyaml "pytest@${PYTEST_VERSION}" argocd/apps/infra/victoriametrics/tests
