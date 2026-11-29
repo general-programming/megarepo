@@ -1,0 +1,33 @@
+---
+# Groups come from Vault identity tokens (bin/vkube, docs/vkube.md): the Vault
+# role, gated by policy, picks the level; kube-apiserver adds the vault: prefix.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vkube:cluster-admin
+  labels:
+    app.kubernetes.io/part-of: vkube
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: vault:cluster-admin
+---
+# view is namespaced reads without Secrets; it grants nothing cluster-scoped.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vkube:view
+  labels:
+    app.kubernetes.io/part-of: vkube
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: vault:view
