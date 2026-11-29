@@ -1,0 +1,78 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: node-health
+  namespace: victoriametrics
+spec:
+  groups:
+    # sea1-only: fmt2's vmalert also sees sea1 series via remote write, so
+    # these in base would notify twice for every sea1 node.
+    - name: node-health
+      interval: 30s
+      rules:
+        - alert: KubeNodeNotReady
+          expr: |
+            kube_node_status_condition{condition="Ready", status="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Node {{ $labels.node }} is not Ready"
+            description: "The kubelet on {{ $labels.node }} has not reported Ready for 5 minutes. It is a control-plane, Ceph OSD and KubeVirt host, so expect a mon out of quorum, down OSDs and stuck VMIs with it."
+
+        - alert: KubeNodeUnderPressure
+          expr: |
+            kube_node_status_condition{condition=~"MemoryPressure|DiskPressure|PIDPressure", status="true"} == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Node {{ $labels.node }} reports {{ $labels.condition }}"
+            description: "The kubelet is evicting or about to evict pods. KubeVirt guests and kata sandboxes share this memory; check NodeLowMemory and node:kube_pod_overhead_memory_bytes:sum."
+
+        - alert: KubeletDown
+          expr: |
+            up{job="kubelet"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Kubelet on {{ $labels.node }} is unscrapeable"
+            description: "vmagent cannot reach :10250 on {{ $labels.node }}. With node Ready this is the scrape path (Talos ingress firewall, Cilium policy); with NotReady the node itself is gone."
+
+        - alert: NodeExporterDown
+          expr: |
+            up{job="node-exporter"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "node-exporter on {{ $labels.instance }} is unscrapeable"
+            description: "Host memory, disk and OOM alerts for {{ $labels.instance }} are blind."
+
+        # node-exporter labels its node as instance; kubelet and cadvisor use node.
+        - alert: NodeScrapeTargetsAllDown
+          expr: |
+            count by (dc, cluster, node) (
+              up{job=~"kubelet|cadvisor"} == 0
+              or
+              label_replace(up{job="node-exporter"} == 0, "node", "$1", "instance", "(.+)")
+            ) >= 3
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Every host target on {{ $labels.node }} is down"
+            description: "kubelet, cadvisor and node-exporter on {{ $labels.node }} all fail to scrape: the host is hung, powered off or off the network. Check its BMC console; this fires before KubeNodeNotReady can."
+
+        # Every kube_* alert, including KubeNodeNotReady and the kata rules,
+        # goes silent when kube-state-metrics does.
+        - alert: KubeStateMetricsDown
+          expr: |
+            up{job="kube-state-metrics"} == 0 or absent(up{job="kube-state-metrics"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "kube-state-metrics is down in sea1"
+            description: "No kube-state-metrics scrape for 10 minutes. Node readiness, pod and kata alerts cannot fire until it returns."

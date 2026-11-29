@@ -1,0 +1,245 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+rule_files:
+  - ../sea1/alerts-kata.yaml
+  - ../sea1/alerts-kubevirt.yaml
+  - ../sea1/alerts-node-health.yaml
+# vmalert-tool runs every group at this interval, ignoring the group's own; these run at 30s.
+evaluation_interval: 30s
+tests:
+  - name: kata pod stuck creating, non-kata pod ignored
+    interval: 30s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",container="c",reason="ContainerCreating"}'
+        values: '1x60'
+      - series: 'kube_pod_runtimeclass_name_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",runtimeclass_name="kata"}'
+        values: '1x60'
+      - series: 'kube_pod_container_status_waiting_reason{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="plain",uid="u2",container="c",reason="ContainerCreating"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: KataPodStuckCreating
+        groupname: kata
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: KataPodStuckCreating
+        groupname: kata
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, namespace: ns, pod: k, uid: u1, reason: ContainerCreating}
+
+  - name: kata sandbox errors only for the kata handler
+    interval: 30s
+    input_series:
+      - series: 'kubelet_run_podsandbox_errors_total{dc="sea1",cluster="sea1-k8s",job="kubelet",node="sea1-k8s-0",runtime_handler="kata"}'
+        values: '0+1x60'
+      - series: 'kubelet_run_podsandbox_errors_total{dc="sea1",cluster="sea1-k8s",job="kubelet",node="sea1-k8s-0",runtime_handler=""}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: KataSandboxCreateErrors
+        groupname: kata
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, runtime_handler: kata}
+
+  - name: kata pod unschedulable
+    interval: 30s
+    input_series:
+      - series: 'kube_pod_status_unschedulable{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1"}'
+        values: '1x60'
+      - series: 'kube_pod_runtimeclass_name_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",runtimeclass_name="kata"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KataPodUnschedulable
+        groupname: kata
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, namespace: ns, pod: k, uid: u1}
+
+  - name: kata pod restarting
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",container="c"}'
+        values: '0 0 0 1 2 3 4 5 6 7 8 9 10 11 12'
+      - series: 'kube_pod_runtimeclass_name_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",runtimeclass_name="kata"}'
+        values: '1x15'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: KataPodRestarting
+        groupname: kata
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, namespace: ns, pod: k, uid: u1, container: c}
+
+  - name: overhead recording and memory commit
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",node="sea1-k8s-1"}'
+        values: '1x30'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="done",uid="u3",node="sea1-k8s-1"}'
+        values: '1x30'
+      - series: 'kube_pod_overhead_memory_bytes{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1"}'
+        values: '136314880x30'
+      - series: 'kube_pod_overhead_memory_bytes{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="done",uid="u3"}'
+        values: '136314880x30'
+      - series: 'kube_pod_overhead_cpu_cores{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1"}'
+        values: '0.25x30'
+      - series: 'kube_pod_overhead_cpu_cores{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="done",uid="u3"}'
+        values: '0.25x30'
+      - series: 'kube_pod_runtimeclass_name_info{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",runtimeclass_name="kata"}'
+        values: '1x30'
+      - series: 'kube_pod_status_phase{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",phase="Running"}'
+        values: '1x30'
+      - series: 'kube_pod_status_phase{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="done",uid="u3",phase="Running"}'
+        values: '0x30'
+      - series: 'kube_pod_status_phase{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="done",uid="u3",phase="Succeeded"}'
+        values: '1x30'
+      - series: 'kube_pod_container_resource_requests{dc="sea1",cluster="sea1-k8s",namespace="ns",pod="k",uid="u1",container="c",node="sea1-k8s-1",resource="memory",unit="byte"}'
+        values: '9000000000x30'
+      - series: 'kube_node_status_allocatable{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",resource="memory",unit="byte"}'
+        values: '10000000000x30'
+    metricsql_expr_test:
+      - expr: node:kube_pod_overhead_memory_bytes:sum
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kube_pod_overhead_memory_bytes:sum{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1"}'
+            value: 136314880
+      - expr: node:kube_pod_overhead_cpu_cores:sum
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kube_pod_overhead_cpu_cores:sum{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1"}'
+            value: 0.25
+      - expr: node:kata_pods:count
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kata_pods:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1"}'
+            value: 1
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: KataNodeMemoryCommitHigh
+        groupname: kata
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1}
+
+  - name: stalled vcpus fire, running vcpus do not
+    interval: 30s
+    input_series:
+      - series: 'kubevirt_vmi_vcpu_seconds_total{dc="sea1",cluster="sea1-k8s",namespace="vms",name="stuck",node="sea1-k8s-2",id="0",state="blocked"}'
+        values: '100x60'
+      - series: 'kubevirt_vmi_vcpu_seconds_total{dc="sea1",cluster="sea1-k8s",namespace="vms",name="ok",node="sea1-k8s-2",id="0",state="blocked"}'
+        values: '100+1x60'
+      - series: 'kubevirt_vmi_info{dc="sea1",cluster="sea1-k8s",namespace="vms",name="stuck",node="sea1-k8s-2",phase="running"}'
+        values: '1x60'
+      - series: 'kubevirt_vmi_info{dc="sea1",cluster="sea1-k8s",namespace="vms",name="ok",node="sea1-k8s-2",phase="running"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: KubeVirtVMIVCPUsStalled
+        groupname: kubevirt-workloads
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, namespace: vms, name: stuck, node: sea1-k8s-2}
+
+  - name: frozen balloon stats on a running guest
+    interval: 1m
+    input_series:
+      - series: 'kubevirt_vmi_memory_unused_bytes{dc="sea1",cluster="sea1-k8s",namespace="vms",name="frozen",node="sea1-k8s-2"}'
+        values: '5000x90'
+      - series: 'kubevirt_vmi_memory_unused_bytes{dc="sea1",cluster="sea1-k8s",namespace="vms",name="live",node="sea1-k8s-2"}'
+        values: '5000+7x90'
+      - series: 'kubevirt_vmi_vcpu_seconds_total{dc="sea1",cluster="sea1-k8s",namespace="vms",name="frozen",node="sea1-k8s-2",id="0",state="running"}'
+        values: '0+30x90'
+      - series: 'kubevirt_vmi_vcpu_seconds_total{dc="sea1",cluster="sea1-k8s",namespace="vms",name="live",node="sea1-k8s-2",id="0",state="running"}'
+        values: '0+30x90'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: KubeVirtVMIBalloonStatsFrozen
+        groupname: kubevirt-workloads
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: KubeVirtVMIBalloonStatsFrozen
+        groupname: kubevirt-workloads
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, namespace: vms, name: frozen, node: sea1-k8s-2}
+
+  # vmalert-tool's clock starts at 946684800 (2000-01-01), so end_time is 10m in.
+  - name: failed migration fires for an hour
+    interval: 1m
+    input_series:
+      - series: 'kubevirt_vmi_migration_end_time_seconds{dc="sea1",cluster="sea1-k8s",namespace="vms",name="v",node="sea1-k8s-0",migration_name="m1",status="failed"}'
+        values: '946685400x120'
+      - series: 'kubevirt_vmi_migration_end_time_seconds{dc="sea1",cluster="sea1-k8s",namespace="vms",name="w",node="sea1-k8s-0",migration_name="m2",status="succeeded"}'
+        values: '946685400x120'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: KubeVirtMigrationFailed
+        groupname: kubevirt-workloads
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, namespace: vms, name: v, node: sea1-k8s-0, migration_name: m1, status: failed}
+      - eval_time: 80m
+        alertname: KubeVirtMigrationFailed
+        groupname: kubevirt-workloads
+        exp_alerts: []
+
+  - name: node not ready, under pressure and losing scrapes
+    interval: 30s
+    input_series:
+      - series: 'kube_node_status_condition{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0",condition="Ready",status="true"}'
+        values: '0x30'
+      - series: 'kube_node_status_condition{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",condition="MemoryPressure",status="true"}'
+        values: '1x30'
+      - series: 'kube_node_status_condition{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",condition="DiskPressure",status="true"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="kubelet",node="sea1-k8s-0"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="cadvisor",node="sea1-k8s-0"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="kubelet",node="sea1-k8s-1"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="cadvisor",node="sea1-k8s-1"}'
+        values: '0x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1"}'
+        values: '1x30'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="kube-state-metrics"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: KubeNodeNotReady
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, condition: Ready, status: "true"}
+      - eval_time: 10m
+        alertname: KubeNodeUnderPressure
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, condition: MemoryPressure, status: "true"}
+      - eval_time: 10m
+        alertname: KubeletDown
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, job: kubelet, node: sea1-k8s-0}
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, job: kubelet, node: sea1-k8s-1}
+      - eval_time: 12m
+        alertname: NodeExporterDown
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, job: node-exporter, instance: sea1-k8s-0}
+      - eval_time: 10m
+        alertname: NodeScrapeTargetsAllDown
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0}
+      - eval_time: 10m
+        alertname: KubeStateMetricsDown
+        groupname: node-health
+        exp_alerts: []
+
+  - name: kube-state-metrics absent
+    interval: 30s
+    input_series:
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="kubelet",node="sea1-k8s-0"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: KubeStateMetricsDown
+        groupname: node-health
+        exp_alerts:
+          - exp_labels: {severity: critical, job: kube-state-metrics}

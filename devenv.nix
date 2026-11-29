@@ -63,6 +63,8 @@ in
     just
     vault-bin
     pulumi-latest
+    # vmalert + vmalert-tool (argocd/apps/infra/victoriametrics/tests)
+    victoriametrics
   ];
 
   # https://devenv.sh/languages/python/

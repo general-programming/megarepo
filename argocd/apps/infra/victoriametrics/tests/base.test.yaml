@@ -1,0 +1,25 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+rule_files:
+  - ../base/alert_rules/alerts-ceph.yaml
+evaluation_interval: 1m
+tests:
+  - name: ceph mon out of quorum and slow ops
+    interval: 30s
+    input_series:
+      - series: 'ceph_mon_quorum_status{dc="sea1",cluster="sea1-k8s",ceph_daemon="mon.a"}'
+        values: '1x40'
+      - series: 'ceph_mon_quorum_status{dc="sea1",cluster="sea1-k8s",ceph_daemon="mon.b"}'
+        values: '0x40'
+      - series: 'ceph_healthcheck_slow_ops{dc="sea1",cluster="sea1-k8s"}'
+        values: '12x40'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: CephMonOutOfQuorum
+        groupname: ceph
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, ceph_daemon: mon.b}
+      - eval_time: 15m
+        alertname: CephSlowOps
+        groupname: ceph
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s}

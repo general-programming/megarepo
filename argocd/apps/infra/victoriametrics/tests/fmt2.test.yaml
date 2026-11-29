@@ -1,0 +1,22 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+rule_files:
+  - ../fmt2/alerts-sea1-deadman.yaml
+evaluation_interval: 1m
+tests:
+  - name: sea1 silent while fmt2 reports
+    interval: 1m
+    input_series:
+      - series: 'up{dc="fmt2",job="kubelet"}'
+        values: '1x30'
+      - series: 'up{dc="sea1",job="kubelet"}'
+        values: '1x5 stale'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: Sea1MetricsAbsent
+        groupname: sea1-deadman
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: Sea1MetricsAbsent
+        groupname: sea1-deadman
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1}

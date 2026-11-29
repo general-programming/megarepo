@@ -11,3 +11,5 @@ resources:
   - consul-sd-secret.yaml
   - alerts-kubevirt.yaml
   - alerts-ceph-deadman.yaml
+  - alerts-kata.yaml
+  - alerts-node-health.yaml

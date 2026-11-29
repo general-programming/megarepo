@@ -54,3 +54,24 @@ spec:
           annotations:
             summary: "Ceph has degraded PGs for over an hour"
             description: "{{ $value }} PGs in pool id {{ $labels.pool_id }} have been degraded for over an hour. Recovery may be stuck (check noout/backfill)."
+
+        # Three mons: one out of quorum leaves no margin, and losing quorum
+        # freezes all RBD/CephFS I/O, including every KubeVirt guest disk.
+        - alert: CephMonOutOfQuorum
+          expr: ceph_mon_quorum_status == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Ceph mon {{ $labels.ceph_daemon }} is out of quorum"
+            description: "{{ $labels.ceph_daemon }} has been out of quorum for 10 minutes. One more mon loss stops all Ceph I/O. Check its host and `ceph quorum_status`."
+
+        # A hung OSD or latched NVMe shows up here before the OSD is marked down.
+        - alert: CephSlowOps
+          expr: ceph_healthcheck_slow_ops > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Ceph has {{ $value }} slow ops"
+            description: "Requests have been blocked for over 30s for 5 minutes; guests on RBD will stall on I/O. `ceph health detail` names the OSDs; check their drives per the nvme-recovery skill."

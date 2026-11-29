@@ -1,0 +1,19 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: sea1-deadman
+  namespace: victoriametrics
+spec:
+  groups:
+    # Evaluated in fmt2 on purpose: a sea1 outage that takes down its own
+    # vmagent, vmalert or alertmanager cannot alert from inside sea1.
+    - name: sea1-deadman
+      rules:
+        - alert: Sea1MetricsAbsent
+          expr: absent(up{dc="sea1"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No metrics arriving from sea1"
+            description: "sea1's vmagent has not remote-written to fmt2 for 10 minutes: sea1 is down, its vmagent is dead, or the sea1-fmt2 link is cut. sea1's own alerting may be down with it."

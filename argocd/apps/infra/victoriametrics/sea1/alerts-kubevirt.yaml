@@ -127,3 +127,40 @@ spec:
           annotations:
             summary: "VMI {{ $labels.namespace }}/{{ $labels.name }} is not live-migratable"
             description: "The VMI on {{ $labels.node }} has evictionStrategy set but cannot be migrated, so draining that node will block. Check its disks and interfaces for non-migratable devices."
+
+        # QEMU stops the guest on a KVM internal error and the VMI stays phase
+        # Running, so frozen vCPU time is the only metric that changes.
+        - alert: KubeVirtVMIVCPUsStalled
+          expr: |
+            sum by (dc, cluster, namespace, name, node) (rate(kubevirt_vmi_vcpu_seconds_total[10m])) == 0
+              and on(namespace, name)
+            kubevirt_vmi_info{phase="running"}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "VMI {{ $labels.namespace }}/{{ $labels.name }} is running but its vCPUs are not executing"
+            description: "No vCPU time for 15 minutes on {{ $labels.node }}: the guest is paused or QEMU stopped it. Check the virt-launcher compute log for \"KVM internal error\" before restarting; a deliberate `virtctl pause` also fires this."
+
+        # Leading signal: the virtio balloon stops reporting while vCPUs still
+        # run. In the TSEG-hole failure this preceded the QEMU stop by ~1 day.
+        - alert: KubeVirtVMIBalloonStatsFrozen
+          expr: |
+            changes(kubevirt_vmi_memory_unused_bytes[30m]) == 0
+              and on(namespace, name)
+            sum by (namespace, name) (rate(kubevirt_vmi_vcpu_seconds_total[10m])) > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Guest memory stats of {{ $labels.namespace }}/{{ $labels.name }} have been frozen for an hour"
+            description: "The guest's balloon stats stopped updating while its vCPUs run, the virtio failure that preceded the 2026-11-27 colo-komo stop. Check the guest journal for SIGILL/SIGSEGV and compare TSEG sizes per the kubevirt-vms skill; a cold restart clears a TSEG mismatch."
+
+        - alert: KubeVirtMigrationFailed
+          expr: |
+            time() - (kubevirt_vmi_migration_end_time_seconds{status="failed"} > 0) < 3600
+          labels:
+            severity: warning
+          annotations:
+            summary: "Live migration {{ $labels.migration_name }} of {{ $labels.namespace }}/{{ $labels.name }} failed"
+            description: "The VMI's last migration failed within the past hour and the guest stayed on {{ $labels.node }}. Check `kubectl -n {{ $labels.namespace }} get vmim {{ $labels.migration_name }} -o yaml` and the target virt-launcher log."

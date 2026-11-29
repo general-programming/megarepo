@@ -1,0 +1,121 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kata-alerts
+  namespace: victoriametrics
+spec:
+  groups:
+    # Only RuntimeClass overhead populates kube_pod_overhead_*, so on sea1 these
+    # sums are the kata sandbox reservation per node.
+    - name: kata-recording
+      interval: 1m
+      rules:
+        - record: node:kube_pod_overhead_memory_bytes:sum
+          expr: |
+            sum by (dc, cluster, node) (
+              (kube_pod_overhead_memory_bytes * on(namespace, pod, uid) group_left(node) kube_pod_info{node!=""})
+                and on(namespace, pod, uid)
+              (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
+            )
+
+        - record: node:kube_pod_overhead_cpu_cores:sum
+          expr: |
+            sum by (dc, cluster, node) (
+              (kube_pod_overhead_cpu_cores * on(namespace, pod, uid) group_left(node) kube_pod_info{node!=""})
+                and on(namespace, pod, uid)
+              (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
+            )
+
+        - record: node:kata_pods:count
+          expr: |
+            count by (dc, cluster, node) (
+              (kube_pod_runtimeclass_name_info{runtimeclass_name="kata"} * on(namespace, pod, uid) group_left(node) kube_pod_info{node!=""})
+                and on(namespace, pod, uid)
+              (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
+            )
+
+    - name: kata
+      interval: 30s
+      rules:
+        # A sandbox that never boots leaves its containers in ContainerCreating;
+        # the cause is only in the pod's FailedCreatePodSandBox events.
+        - alert: KataPodStuckCreating
+          expr: |
+            max by (dc, cluster, namespace, pod, uid, reason) (
+              kube_pod_container_status_waiting_reason{reason=~"ContainerCreating|CreateContainerError|RunContainerError"} == 1
+              or
+              kube_pod_init_container_status_waiting_reason{reason=~"ContainerCreating|CreateContainerError|RunContainerError"} == 1
+            )
+              and on(namespace, pod, uid)
+            kube_pod_runtimeclass_name_info{runtimeclass_name="kata"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kata pod {{ $labels.namespace }}/{{ $labels.pod }} stuck in {{ $labels.reason }}"
+            description: "A kata pod has not started for 15 minutes. Check `kubectl -n {{ $labels.namespace }} describe pod {{ $labels.pod }}` for FailedCreatePodSandBox; a missing handler, /dev/kvm or guest image shows up there."
+
+        - alert: KataSandboxCreateErrors
+          expr: |
+            sum by (dc, cluster, node, runtime_handler) (
+              increase(kubelet_run_podsandbox_errors_total{runtime_handler="kata"}[10m])
+            ) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kubelet on {{ $labels.node }} keeps failing to create kata sandboxes"
+            description: "{{ $value | humanize }} RunPodSandbox errors for handler kata in 10m. The VM is not booting: check that the node runs the kata extension, has /dev/kvm, and the containerd log via `talosctl -n <node> logs cri`."
+
+        # The RuntimeClass nodeSelector pins kata pods to nodes labelled
+        # generalprogramming.org/kata=true; with none, they never schedule.
+        - alert: KataPodUnschedulable
+          expr: |
+            kube_pod_status_unschedulable
+              and on(namespace, pod, uid)
+            kube_pod_runtimeclass_name_info{runtimeclass_name="kata"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kata pod {{ $labels.namespace }}/{{ $labels.pod }} cannot be scheduled"
+            description: "Unschedulable for 15 minutes. Either no node carries generalprogramming.org/kata=true or none has room for the request plus the 130Mi/250m RuntimeClass overhead. See the pod's FailedScheduling event."
+
+        # A guest kernel panic or VMM crash kills the whole sandbox, which shows
+        # up as container restarts.
+        - alert: KataPodRestarting
+          expr: |
+            increase(kube_pod_container_status_restarts_total[30m]) > 2
+              and on(namespace, pod, uid)
+            kube_pod_runtimeclass_name_info{runtimeclass_name="kata"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kata pod {{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }} is restarting"
+            description: "{{ $value | humanize }} restarts in 30m. If every container restarts together the sandbox VM is dying; check `kubectl describe pod` and the guest console via the shim log."
+
+        # Requests already include virt-launcher pods, so this is the combined
+        # KubeVirt + kata memory commitment against what the scheduler can place.
+        - alert: KataNodeMemoryCommitHigh
+          expr: |
+            (
+              sum by (dc, cluster, node) (
+                kube_pod_container_resource_requests{resource="memory"}
+                  and on(namespace, pod, uid)
+                (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
+              )
+              + on(dc, cluster, node)
+              node:kube_pod_overhead_memory_bytes:sum
+            )
+            / on(dc, cluster, node)
+            max by (dc, cluster, node) (kube_node_status_allocatable{resource="memory"})
+            > 0.9
+              and on(dc, cluster, node)
+            node:kata_pods:count > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} has {{ $value | humanizePercentage }} of allocatable memory committed with kata pods on it"
+            description: "Pod requests plus kata sandbox overhead exceed 90% of allocatable. New kata pods and VMI migrations onto this node will not fit, and draining another node may strand guests."
