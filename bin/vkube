@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# vkube — kubectl credentials from short-lived Vault identity tokens.
+#
+# kube-apiserver trusts JWTs from Vault's identity token endpoint
+# (identity/oidc/token/k8s-<cluster>-<role>). vkube mints one with your Vault
+# token and hands it to kubectl as an exec credential, so no client key or
+# long-lived bearer token ever lands on disk.
+#
+#   vkube kubeconfig fmt2 admin      # add context vkube-admin@fmt2 to your kubeconfig
+#   vkube token fmt2 admin           # ExecCredential JSON on stdout (kubectl runs this)
+#   vkube status                     # cached tokens: who they say you are, time left
+#   vkube logout [cluster [role]]    # drop the cache
+#
+# Roles: view (the default) and admin. Break-glass is still
+# `talosctl kubeconfig` (system:masters), which this never touches.
+#
+# Env knobs:
+#   VKUBE_TALOS_DIR   per-cluster talconfig.yaml + kubernetes-ca.crt
+#                     (default: infrastructure/talos beside this script)
+#   VKUBE_KUBECONFIG  file `kubeconfig` edits (default: first $KUBECONFIG entry,
+#                     else ~/.kube/config)
+#   BAO_ADDR/VAULT_ADDR, BAO_TOKEN/VAULT_TOKEN as usual
+
+set -euo pipefail
+umask 077
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+TALOS_DIR="${VKUBE_TALOS_DIR:-$(dirname "$SELF")/../infrastructure/talos}"
+
+# kubectl only re-runs the plugin once the reported expiry has passed, so
+# re-mint early enough that a slow command does not die mid-flight.
+RENEW_MARGIN_SECS=120
+
+CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/vkube-$(id -u)"
+
+die() { printf 'vkube: %s\n' "$*" >&2; exit 1; }
+
+usage() { sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//'; }
+
+bao_cli() {
+    if command -v bao >/dev/null 2>&1; then
+        command bao "$@"
+    elif command -v vault >/dev/null 2>&1; then
+        command vault "$@"
+    else
+        die "neither 'bao' nor 'vault' is on PATH (try: direnv reload)"
+    fi
+}
+
+# Same discovery as vssh, plus the address `vkube kubeconfig` baked into the
+# exec env: kubectl may run outside the devenv shell that exported VAULT_ADDR.
+bridge_env() {
+    [ -n "${BAO_ADDR:-}" ] || [ -z "${VAULT_ADDR:-}" ] || export BAO_ADDR="$VAULT_ADDR"
+    [ -n "${BAO_ADDR:-}" ] || [ -z "${VKUBE_VAULT_ADDR:-}" ] || export BAO_ADDR="$VKUBE_VAULT_ADDR"
+    if [ -z "${BAO_TOKEN:-}" ]; then
+        if [ -n "${VAULT_TOKEN:-}" ]; then
+            export BAO_TOKEN="$VAULT_TOKEN"
+        elif [ -r "${HOME}/.bao-token" ]; then
+            BAO_TOKEN="$(cat "${HOME}/.bao-token")" && export BAO_TOKEN
+        elif [ -r "${HOME}/.vault-token" ]; then
+            BAO_TOKEN="$(cat "${HOME}/.vault-token")" && export BAO_TOKEN
+        fi
+    fi
+    [ -n "${BAO_ADDR:-}" ] || die "BAO_ADDR/VAULT_ADDR is unset"
+    [ -n "${BAO_TOKEN:-}" ] || die "no token: set BAO_TOKEN or run 'bao login'"
+    # kubectl blocks on the plugin; fail fast instead of retrying a dead address.
+    export BAO_CLIENT_TIMEOUT="${BAO_CLIENT_TIMEOUT:-10s}" VAULT_CLIENT_TIMEOUT="${VAULT_CLIENT_TIMEOUT:-10s}"
+    export BAO_MAX_RETRIES="${BAO_MAX_RETRIES:-0}" VAULT_MAX_RETRIES="${VAULT_MAX_RETRIES:-0}"
+}
+
+check_cluster() {
+    [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "bad cluster name '$1'"
+    [ -r "${TALOS_DIR}/$1/talconfig.yaml" ] || die "unknown cluster '$1' (no ${TALOS_DIR}/$1/talconfig.yaml)"
+}
+
+check_role() {
+    case "$1" in
+        admin|view) ;;
+        *) die "role must be admin or view, not '$1'" ;;
+    esac
+}
+
+cache_file() { printf '%s/%s-%s.json' "$CACHE_DIR" "$1" "$2"; }
+
+# The claims are not secret (the signed token is), so status may show them.
+jwt_payload() {
+    local p="${1#*.}"
+    p="${p%%.*}"
+    p="$(printf '%s' "$p" | tr '_-' '/+')"
+    case $(( ${#p} % 4 )) in
+        2) p="${p}==" ;;
+        3) p="${p}=" ;;
+    esac
+    printf '%s' "$p" | base64 -d 2>/dev/null || true
+}
+
+# Seconds of validity left on a cached credential, or 0 if there isn't one.
+remaining() {
+    local ts epoch now
+    [ -r "$1" ] || { echo 0; return; }
+    ts="$(sed -n 's/.*"expirationTimestamp":"\([^"]*\)".*/\1/p' "$1")"
+    [ -n "$ts" ] || { echo 0; return; }
+    epoch="$(date -d "$ts" +%s 2>/dev/null)" || { echo 0; return; }
+    now="$(date +%s)"
+    if [ "$epoch" -gt "$now" ]; then echo $((epoch - now)); else echo 0; fi
+}
+
+mint() {
+    local cluster="$1" role="$2" path out claims exp aud tmp
+    path="identity/oidc/token/k8s-${cluster}-${role}"
+    bridge_env
+    mkdir -p "$CACHE_DIR"
+    chmod 700 "$CACHE_DIR"
+
+    # A failing read prints an error, never a token, so it is safe to quote.
+    if ! out="$(bao_cli read -field=token "$path" 2>&1)"; then
+        case "$out" in
+            *"connection refused"*|*"no such host"*|*"i/o timeout"*|*"deadline exceeded"*|*"no route to host"*|*"network is unreachable"*)
+                die "cannot reach Vault at ${BAO_ADDR}: ${out##*: }" ;;
+        esac
+        die "minting ${path} failed: $(printf '%s\n' "$out" | grep -E '^Code:|^[[:space:]]*\*' | tr -s ' \n\t' ' ' | sed 's/ $//')"
+    fi
+
+    [[ "$out" =~ ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]] \
+        || die "unexpected response from ${path} (not a JWT)"
+    claims="$(jwt_payload "$out")"
+    exp="$(sed -n 's/.*"exp":[[:space:]]*\([0-9][0-9]*\).*/\1/p' <<<"$claims")"
+    aud="$(sed -n 's/.*"aud":[[:space:]]*"\([^"]*\)".*/\1/p' <<<"$claims")"
+    [ -n "$exp" ] || die "token from ${path} has no exp claim"
+    [ "$exp" -gt "$(date +%s)" ] || die "token from ${path} is already expired (clock skew?)"
+    # Each cluster trusts only its own audience; a mismatch is a Vault role bug.
+    [ "$aud" = "k8s-${cluster}" ] || die "token from ${path} has audience '${aud}', expected k8s-${cluster}"
+
+    # Write-then-rename: kubectl may run the plugin from several processes.
+    tmp="$(mktemp "${CACHE_DIR}/.${cluster}-${role}.XXXXXX")"
+    printf '{"apiVersion":"client.authentication.k8s.io/v1","kind":"ExecCredential","status":{"token":"%s","expirationTimestamp":"%s"}}\n' \
+        "$out" "$(date -u -d "@${exp}" +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+    mv -f "$tmp" "$(cache_file "$cluster" "$role")"
+}
+
+cmd_token() {
+    local cluster="${1:-}" role="${2:-view}" f
+    [ -n "$cluster" ] || die "usage: vkube token <cluster> [view|admin]"
+    check_cluster "$cluster"
+    check_role "$role"
+    f="$(cache_file "$cluster" "$role")"
+    if [ "$(remaining "$f")" -le "$RENEW_MARGIN_SECS" ]; then
+        mint "$cluster" "$role"
+    fi
+    cat "$f"
+}
+
+cmd_kubeconfig() {
+    local cluster="${1:-}" role="${2:-view}" tdir server ca kc addr name
+    [ -n "$cluster" ] || die "usage: vkube kubeconfig <cluster> [view|admin]"
+    check_cluster "$cluster"
+    check_role "$role"
+    command -v kubectl >/dev/null 2>&1 || die "kubectl is not on PATH"
+
+    tdir="${TALOS_DIR}/${cluster}"
+    server="$(awk '$1 == "endpoint:" { print $2; exit }' "${tdir}/talconfig.yaml")"
+    [ -n "$server" ] || die "no endpoint: in ${tdir}/talconfig.yaml"
+    ca="${tdir}/kubernetes-ca.crt"
+    [ -r "$ca" ] || die "missing cluster CA ${ca}"
+
+    kc="${VKUBE_KUBECONFIG:-${KUBECONFIG:-}}"
+    kc="${kc%%:*}"
+    kc="${kc:-${HOME}/.kube/config}"
+    mkdir -p "$(dirname "$kc")"
+    addr="${BAO_ADDR:-${VAULT_ADDR:-${VKUBE_VAULT_ADDR:-}}}"
+    name="vkube-${role}@${cluster}"
+
+    # Named set-* calls only touch their own stanzas; other contexts survive.
+    local k=(kubectl config --kubeconfig "$kc") env_args=()
+    [ -z "$addr" ] || env_args=(--exec-env "VKUBE_VAULT_ADDR=${addr}")
+    "${k[@]}" set-cluster "vkube-${cluster}" --server "$server" \
+        --certificate-authority "$ca" --embed-certs=true >/dev/null
+    "${k[@]}" set-credentials "$name" \
+        --exec-api-version client.authentication.k8s.io/v1 \
+        --exec-command "$SELF" \
+        --exec-arg token --exec-arg "$cluster" --exec-arg "$role" \
+        --exec-interactive-mode Never "${env_args[@]}" >/dev/null
+    "${k[@]}" set-context "$name" --cluster "vkube-${cluster}" --user "$name" >/dev/null
+    printf 'vkube: wrote context %s to %s\n  kubectl --context %s auth whoami\n' "$name" "$kc" "$name"
+}
+
+cmd_status() {
+    local f found=0 left token claims user groups
+    for f in "$CACHE_DIR"/*.json; do
+        [ -e "$f" ] || continue
+        found=1
+        left="$(remaining "$f")"
+        token="$(sed -n 's/.*"token":"\([^"]*\)".*/\1/p' "$f")"
+        claims="$(jwt_payload "$token")"
+        user="$(sed -n 's/.*"username":[[:space:]]*"\([^"]*\)".*/\1/p' <<<"$claims")"
+        groups="$(sed -n 's/.*"groups":[[:space:]]*\[\([^]]*\)\].*/\1/p' <<<"$claims" | tr -d '" ')"
+        if [ "$left" -gt 0 ]; then
+            printf '%-16s %3dm%02ds  user=%s groups=%s\n' "$(basename "$f" .json)" \
+                "$((left / 60))" "$((left % 60))" "${user:-?}" "${groups:-?}"
+        else
+            printf '%-16s expired\n' "$(basename "$f" .json)"
+        fi
+    done
+    [ "$found" -eq 1 ] || { echo "no cached tokens (${CACHE_DIR})"; return 1; }
+}
+
+cmd_logout() {
+    local cluster="${1:-}" role
+    if [ -z "$cluster" ]; then
+        rm -rf "$CACHE_DIR"
+        echo "vkube: cache cleared"
+        return
+    fi
+    for role in ${2:-view admin}; do
+        check_role "$role"
+        rm -f "$(cache_file "$cluster" "$role")"
+    done
+    echo "vkube: dropped ${cluster} ${2:-view admin}"
+}
+
+case "${1:-}" in
+    token) shift; cmd_token "$@" ;;
+    kubeconfig) shift; cmd_kubeconfig "$@" ;;
+    status|--status) cmd_status ;;
+    logout|--logout) shift; cmd_logout "$@" ;;
+    -h|--help|help) usage ;;
+    '') die "usage: vkube {kubeconfig|token|status|logout} <cluster> [view|admin]  (see --help)" ;;
+    *) die "unknown command '$1' (see --help)" ;;
+esac
