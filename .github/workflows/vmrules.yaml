@@ -23,7 +23,7 @@ jobs:
     env:
       # Keep at the vmalert the operator deploys (its VM_METRICS_VERSION default).
       # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
-      VMUTILS_VERSION: v1.155.0
+      VMUTILS_VERSION: v1.157.0
       # renovate: datasource=pypi depName=pytest
       PYTEST_VERSION: 9.2.0
     steps:
