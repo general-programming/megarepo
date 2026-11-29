@@ -74,10 +74,12 @@ network fields before. Upgrade one node at a time with a matching talosctl.
   a dead address; the only recovery is deleting all three server pods at once.
 - Drain normally, run `talosctl upgrade`, and verify the expected OS, Ready and
   schedulable state. Wait for every Deployment, StatefulSet and DaemonSet.
+  The upgrade uncordons the node itself once it is Ready.
   Match `node/<name> drained` exactly; a failed drain also prints "drained".
 - `talosctl upgrade` can exit 0 after a reboot that installed nothing (seen
   when the event stream dropped). Trust `talosctl version`, not the exit code,
-  and rerun the upgrade if the tag did not change.
+  and rerun the upgrade if the tag did not change. A schematic-only change
+  keeps the tag: check the `schematic` row of `talosctl get extensions`.
 - On sea1, draining one node lands ~100 pods on the other two at once. Watch
   those nodes: if multus is OOM-killed, CNI ADDs hang, the kubelet reports
   "container runtime is down" and NoExecute eviction starts 5 minutes later.
