@@ -1,6 +1,6 @@
 # NetworkPolicy enforcement across SEA1 + FMT2
 
-Phase 3 of `docs/fmt2-cilium-landing-plan.md`, scoped as one project across both
+The policy-enforcement phase of the Cilium move, scoped as one project across both
 clusters. Every number below was read off the live clusters on 2026-08-08.
 
 **The short version:** the naive reading of "warn mode" produces a green window

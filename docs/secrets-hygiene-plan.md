@@ -2,7 +2,7 @@
 
 Plan only; nothing here is applied. Everything below was read out of this repo
 on 2026-08-09, plus the live-verified facts recorded in
-`docs/fmt2-cilium-window0-findings.md` and `docs/nix/vault-server.md`.
+`docs/nix/vault-server.md`.
 
 **The short version:** the scary-sounding finding ("every secret crosses the
 inter-site link as plain HTTP") is half true — the WAN hop is already inside

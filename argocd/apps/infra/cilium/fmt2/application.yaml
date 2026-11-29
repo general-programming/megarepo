@@ -3,8 +3,6 @@
 #
 # Rebuilding fmt2 from scratch needs Cilium installed by hand (helm or a Talos
 # inlineManifest) BEFORE ArgoCD starts -- ArgoCD cannot install its own CNI.
-#
-# Migration plan: docs/fmt2-cilium-landing-plan.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

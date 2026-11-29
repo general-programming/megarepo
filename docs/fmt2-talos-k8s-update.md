@@ -1,9 +1,6 @@
 # FMT2: Talos + Kubernetes update, and the config reconciliation
 
-Runs **before** the Cilium migration and replaces the "drift project" in
-`docs/fmt2-cilium-window0-findings.md`. Companion docs:
-`docs/fmt2-cilium-migration.md` (why Cilium), `docs/fmt2-cilium-landing-plan.md` (how),
-`docs/fmt2-cilium-window0-findings.md` (what Window 0 found).
+Ran before fmt2's Cilium migration, which has since completed.
 
 **Scope, as requested:** update Talos and Kubernetes, enable KubePrism, go
 dual-stack, remove the custom registry, keep the API server SANs. Then hand back
@@ -170,8 +167,8 @@ contains **nothing destructive**.
   anything else appears, stop and account for it.
 
   > To run `genconfig` from erin's workstation, sops needs
-  > `vault-proxy.catgirls.dev` to resolve to `10.65.67.27` — see the recipe in
-  > `docs/fmt2-cilium-window0-findings.md` §0.1. `VAULT_ADDR` does not work.
+  > `vault-proxy.catgirls.dev` to resolve to `10.65.67.27`: run
+  > `infrastructure/vault/vault-connect-proxy.py` and set `HTTPS_PROXY`. `VAULT_ADDR` does not work.
 
 - **A.7** Fix P1 (the three zero-disruption PDBs). Not a talconfig change, but it
   gates every reboot from here on.
