@@ -150,16 +150,20 @@ grafana.ini:
     allow_assign_grafana_admin: true
   security:
     allow_embedding: true
+# Every sidecar source lives in the grafana namespace, so a Role replaces the
+# chart's cluster-wide ConfigMap+Secret ClusterRole.
+rbac:
+  namespaced: true
 sidecar:
+  # Keeps the default resource "both": grafana-datasources is a Secret.
   datasources:
     enabled: true
-    searchNamespace: ALL
   alerts:
     enabled: true
-    searchNamespace: ALL
+    resource: configmap
   dashboards:
     enabled: true
-    searchNamespace: ALL
+    resource: configmap
 ingress:
   enabled: true
   annotations:
