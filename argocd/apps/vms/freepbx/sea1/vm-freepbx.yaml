@@ -6,30 +6,9 @@
 # is a protected snapshot kept as the rollback, and VM 911 is left defined but
 # stopped on the hypervisor as a second one.
 ---
-# Superseded by freepbx-root-rwx below, kept as the rollback disk. Not deleted
-# on purpose: it holds the known-good state from the Proxmox migration, and the
-# vms project no longer prunes.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: freepbx-root
-  namespace: freepbx
-spec:
-  storageClassName: ceph-rbd
-  # Block, not filesystem: this is a raw guest disk, not a mounted volume. The
-  # storage class's fstype parameter is simply ignored in this mode.
-  volumeMode: Block
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 64Gi
----
-# The live disk. ReadWriteMany because live migration maps the image on the
-# source and target nodes simultaneously during handover -- RWO makes the VMI
-# report LiveMigratable=False, which is what the original claim did. Access
-# modes are immutable on a bound claim, hence a second PVC and a copy rather
-# than an edit.
+# Block, not filesystem: a raw guest disk. ReadWriteMany because live migration
+# maps the image on the source and target nodes at once during handover; RWO
+# makes the VMI report LiveMigratable=False.
 #
 # RWX here is only about the handover; the guest filesystem is still
 # single-writer, since exactly one QEMU is running the VM at any moment.

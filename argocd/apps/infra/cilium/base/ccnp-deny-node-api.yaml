@@ -14,8 +14,8 @@ spec:
       - key: k8s:io.cilium.k8s.namespace.labels.generalprogramming.org/allow-node-api
         operator: NotIn
         values: ["true"]
-      # kube-system is exempt by name (metrics-server scrapes kubelet); the namespace
-      # is not GitOps-managed, so labeling it here is not an option.
+      # kube-system is exempt by name; the namespace is not GitOps-managed, so
+      # labeling it here is not an option.
       - key: k8s:io.kubernetes.pod.namespace
         operator: NotIn
         values: ["kube-system"]
