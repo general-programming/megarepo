@@ -85,6 +85,7 @@ spec:
     metadata:
       labels: {app: hubble-flow-collector}
     spec:
+      automountServiceAccountToken: false
       priorityClassName: system-node-critical
       tolerations:
         - operator: Exists

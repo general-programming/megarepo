@@ -14,6 +14,7 @@ spec:
       labels:
         app: attic
     spec:
+      automountServiceAccountToken: false
       # api-server mode does not run migrations itself.
       initContainers:
       - name: db-migrations
@@ -87,6 +88,7 @@ spec:
       labels:
         app: attic-gc
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: attic-gc
         image: ghcr.io/zhaofengli/attic:latest

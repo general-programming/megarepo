@@ -15,6 +15,7 @@ spec:
       labels:
         app: znc
     spec:
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 10
       restartPolicy: Always
       initContainers:

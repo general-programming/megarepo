@@ -26,6 +26,7 @@ spec:
           labels:
             app.kubernetes.io/name: nix-cache-builder
         spec:
+          automountServiceAccountToken: false
           restartPolicy: Never
           affinity:
             nodeAffinity:
