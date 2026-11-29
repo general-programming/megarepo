@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vssh — ssh using a short-lived certificate from the Vault/OpenBao SSH CA.
+# vssh — ssh using a short-lived certificate from the Vault SSH CA.
 #
 # Why this exists: nothing in this repo keeps a long-lived SSH private key on
 # disk. Interactive humans have a forwarded agent, but agents/CI do not (and a
@@ -40,8 +40,8 @@ CERT="${CACHE_DIR}/id_ed25519-cert.pub"
 
 die() { printf 'vssh: %s\n' "$*" >&2; exit 1; }
 
-# OpenBao is what this repo actually deploys; keep the vault fallback for hosts
-# that still ship the old CLI.
+# The server is HashiCorp Vault; the bao CLI is what the devenv ships. Fall back
+# to vault on hosts that only have that.
 bao_cli() {
     if command -v bao >/dev/null 2>&1; then
         command bao "$@"

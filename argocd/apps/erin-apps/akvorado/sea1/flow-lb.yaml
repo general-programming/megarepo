@@ -1,14 +1,8 @@
 ---
 # Flow collector VIP. externalTrafficPolicy: Local keeps the exporter's real
 # source IP intact -- akvorado keys every flow by it, so one SNAT hop collapses
-# the fabric into a single bogus exporter. It also keeps flow UDP off flannel's
-# VXLAN (cf. the tx-checksum workaround in infrastructure/talos/sea1/).
-#
-# The VIP is pinned because device configs hardcode it, via the MetalLB
-# annotation rather than the deprecated spec.loadBalancerIP. As of the MetalLB
-# v0.16.1 upgrade either prefix works -- metallb.io/* is the preferred one and
-# metallb.universe.tf/* is kept for backwards compatibility (it now logs a
-# deprecation event, and a future release may drop it).
+# the fabric into a single bogus exporter. The VIP is pinned because device
+# configs hardcode it; Cilium LB IPAM assigns it.
 apiVersion: v1
 kind: Service
 metadata:

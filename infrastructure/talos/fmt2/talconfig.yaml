@@ -255,10 +255,6 @@ patches:
   #     locally-generated prefixes. Renumbered while resizing.
   # Sizes follow sea1 (fd40:10:244::/56 pod, /108 service).
   #
-  # NOTE: the workers currently carry the old /64 pair and the control planes
-  # carry none -- a split-brain that is inert only because kube-controller-manager
-  # runs on the control planes. Phase D resolves it.
-  #
   # - |-
   #   cluster:
   #     network:

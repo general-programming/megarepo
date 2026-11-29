@@ -76,11 +76,6 @@ spec:
         name: bgppeers.metallb.io
         jsonPointers:
         - /spec/conversion/webhook/clientConfig/caBundle
-      - group: "apiextensions.k8s.io"
-        kind: CustomResourceDefinition
-        name: addresspools.metallb.io
-        jsonPointers:
-        - /spec/conversion/webhook/clientConfig/caBundle
       # for rook
       - group: "*"
         kind: "*"
@@ -92,9 +87,3 @@ spec:
         namespace: victoriametrics
         jsonPointers:
         - /spec/externalName
-      # for vault
-      - group: "admissionregistration.k8s.io"
-        kind: MutatingWebhookConfiguration
-        name: vault-helm-agent-injector-cfg
-        jqPathExpressions:
-          - .webhooks[].clientConfig.caBundle

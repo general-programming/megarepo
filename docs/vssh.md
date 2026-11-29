@@ -1,7 +1,7 @@
 # vssh — SSH via the Vault SSH CA
 
 `bin/vssh` is the preferred way to get a shell on a managed host. It mints a
-throwaway ed25519 keypair, has the OpenBao SSH CA sign it, and hands the
+throwaway ed25519 keypair, has the Vault SSH CA sign it, and hands the
 certificate straight to `ssh`.
 
 ```sh

@@ -1,5 +1,9 @@
 # sea1 IPv6 Service CIDR: `d40:10:96::/108` → `fd40:10:96::/108`
 
+**Status:** steps 1 to 5 ran on 2026-11-29; sea1 is on `fd40:10:96::/108`. Steps 6 and 7
+(drop `kube-dns-legacy-v6`, then `sea1-next`) wait until no pod predates that day's kubelet
+restarts, which the next rolling upgrade takes care of.
+
 The second `serviceSubnets` entry on sea1 is `d40:10:96::/108`, i.e. `0d40:10:96::/108`:
 not ULA, unlike the pod range `fd40:10:244::/56`. This is the live value, not
 only a repo typo. This doc gives the live state, what the typo actually costs,

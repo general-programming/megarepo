@@ -181,7 +181,8 @@ Two things to check while doing it:
   live, it is `rules: [{level: Metadata}]` and nothing else: everything logged,
   both stages, no exemptions. That is why the volume is what it is. The
   replacement lands in `controlPlane.patches` in both `talconfig.yaml` files
-  (`cluster.apiServer.auditPolicy`) and is **not yet applied** — see below.
+  (`cluster.apiServer.auditPolicy`) and has been live on all six control planes
+  since 2026-11-29.
 - **Volume.** Set the Loki stream up with its own retention; audit is chatty and
   you do not want it competing with app logs.
 
