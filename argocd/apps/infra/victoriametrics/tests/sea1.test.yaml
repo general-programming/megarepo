@@ -243,3 +243,25 @@ tests:
         groupname: node-health
         exp_alerts:
           - exp_labels: {severity: critical, job: kube-state-metrics}
+
+  - name: nodes without kata pods record zero rather than nothing
+    interval: 30s
+    input_series:
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+        values: '1x20'
+    metricsql_expr_test:
+      - expr: node:kata_pods:count
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kata_pods:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+            value: 0
+      - expr: node:kube_pod_overhead_memory_bytes:sum
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kube_pod_overhead_memory_bytes:sum{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+            value: 0
+      - expr: node:kube_pod_overhead_cpu_cores:sum
+        eval_time: 5m
+        exp_samples:
+          - labels: 'node:kube_pod_overhead_cpu_cores:sum{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+            value: 0

@@ -10,6 +10,7 @@ spec:
     - name: kata-recording
       interval: 1m
       rules:
+        # Zero per node when nothing matches, so RecordingRulesNoData stays quiet.
         - record: node:kube_pod_overhead_memory_bytes:sum
           expr: |
             sum by (dc, cluster, node) (
@@ -17,6 +18,8 @@ spec:
                 and on(namespace, pod, uid)
               (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
             )
+            or on(dc, cluster, node)
+            (max by (dc, cluster, node) (kube_node_info) * 0)
 
         - record: node:kube_pod_overhead_cpu_cores:sum
           expr: |
@@ -25,6 +28,8 @@ spec:
                 and on(namespace, pod, uid)
               (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
             )
+            or on(dc, cluster, node)
+            (max by (dc, cluster, node) (kube_node_info) * 0)
 
         - record: node:kata_pods:count
           expr: |
@@ -33,6 +38,8 @@ spec:
                 and on(namespace, pod, uid)
               (kube_pod_status_phase{phase=~"Pending|Running"} == 1)
             )
+            or on(dc, cluster, node)
+            (max by (dc, cluster, node) (kube_node_info) * 0)
 
     - name: kata
       interval: 30s
