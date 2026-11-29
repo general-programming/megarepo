@@ -115,9 +115,8 @@ t -n $CP1 rotate-ca --dry-run=true --talos=false --kubernetes=true --with-docs=f
 grep -v -E '^\s*(crt|key):' $P/$C-dry.out; shred -u $P/$C-dry.out
 ```
 
-State on 2026-11-29: fmt2 CA `A3:7C:46:B4:…:6C:E5`, sea1 CA `04:C9:6C:64:…:33:6C`;
-live configs, repo file, talsecret and Vault all agree; ArgoCD 45/60
-Synced+Healthy, VaultStaticSecrets 14/38 Ready, CNPG and Ceph healthy.
+Rotated on 2026-11-29: fmt2 took about 2.5 minutes and sea1 about 90 seconds,
+with no node NotReady and no guest moved.
 
 Backups and staged inputs (the first two hold the old CA key; keep them until
 the run is closed, then shred):
@@ -208,10 +207,20 @@ KB="--kubeconfig $P/$C-admin.kubeconfig"
 kubectl $KB auth whoami; kubectl $KB get nodes
 kubectl $KB get csr                          # an approved node-client CSR per node
 kubectl $KB -n kube-system get cm kube-root-ca.crt -o jsonpath='{.data.ca\.crt}' | $OPENSSL x509 -noout -fingerprint -sha256
-kubectl $KB -n kube-system get cm extension-apiserver-authentication -o jsonpath='{.data.client-ca-file}' | grep -c BEGIN   # 1
+kubectl $KB -n kube-system get cm extension-apiserver-authentication -o jsonpath='{.data.client-ca-file}' | grep -c BEGIN   # 2: see below
 kubectl $KB -n kube-system get pods -l tier=control-plane
 # the old system:masters cert must be refused, not merely fail TLS:
 kubectl --context $CTX --certificate-authority=$P/$C-new-ca.crt get nodes   # error: You must be logged in to the server (Unauthorized)
+```
+
+kube-apiserver only ever merges into `extension-apiserver-authentication`, so
+it still lists the old CA and extension API servers (KubeVirt's virt-api,
+metrics-server) would keep trusting old client certs. Delete it; the apiserver
+recreates it within seconds holding only the new CA:
+
+```sh
+kubectl $KB -n kube-system delete cm extension-apiserver-authentication
+kubectl $KB -n kube-system get cm extension-apiserver-authentication -o jsonpath='{.data.client-ca-file}' | grep -c BEGIN   # 1
 ```
 
 Then Vault with the new CA only, and a fresh login:
@@ -227,8 +236,7 @@ Clients on client-go ≥ v0.36 using the in-cluster CA file recover by
 themselves within about 5 min of `kube-root-ca.crt` changing: Cilium agent and
 operator (v0.36.6, `rest.InClusterConfig` with the KubePrism host), KubeVirt
 (v0.36.4), Rook (v0.37.2), ceph-csi (v0.36.3) and its operator, CNPG operator
-and instance managers (v0.37.2), ArgoCD (v0.37.0; its in-cluster cluster Secret
-pins no CA), cert-manager, metallb/frr-k8s, multus (no kubeconfig in its daemon
+and instance managers (v0.37.2), cert-manager, metallb/frr-k8s, multus (no kubeconfig in its daemon
 config), external-dns, VictoriaMetrics operator, kube-state-metrics, traefik,
 alloy, secrets-store-csi, mariadb/scylla operators, Tailscale operator. **Leave
 these alone** unless the scan below flags them: restarting CNPG pods fails over
@@ -243,7 +251,13 @@ kubectl $KB -n reloader rollout restart deploy/reloader-reloader                
 kubectl $KB -n local-path-storage rollout restart deploy/local-path-provisioner       # v0.33.2
 kubectl $KB -n kube-system rollout restart deploy/metrics-server                       # sea1 only, v0.29.0
 kubectl $KB -n vault rollout restart deploy/vault-secrets-operator-controller-manager   # fresh Vault logins on the new CA
+kubectl $KB -n argocd get deploy,sts -o name | grep -E 'argocd-(application-controller|applicationset-controller|notifications-controller|server|repo-server|dex-server)' |
+  xargs -n1 kubectl $KB -n argocd rollout restart   # still logging x509 nine minutes after the flip on fmt2
 ```
+
+A handful of x509 lines from Cilium, alloy, metallb or a CNPG instance in the
+first minutes are the tail of their own reload; rescan over a fresh minute
+before restarting any of them.
 
 Then scan for anything else still on the old CA:
 
@@ -263,11 +277,13 @@ until restarted. Restart the other `ts-*` StatefulSets first and the connector
 last: it is your own path, it has two replicas, and a rolling restart keeps one
 primary.
 
+The operator reverts a `rollout restart` of the two-replica connector after
+one pod, so delete pods instead, one at a time, waiting for each to be Ready:
+
 ```sh
-kubectl $KB -n tailscale-operator get sts -o name | grep -v connector |
-  xargs -n1 kubectl $KB -n tailscale-operator rollout restart
-kubectl $KB -n tailscale-operator rollout restart sts/<ts-connector-…>
-tailscale status --json | jq -r '.Peer[] | select(.PrimaryRoutes) | "\(.HostName) \(.PrimaryRoutes)"'
+kubectl $KB -n tailscale-operator get pods -o name | grep ts- | grep -v connector |
+  xargs -n1 kubectl $KB -n tailscale-operator delete --wait=true
+kubectl $KB -n tailscale-operator delete pod <ts-connector-…-1>   # then -0 once -1 is Ready
 ```
 
 Close with: all nodes Ready; ArgoCD counts equal the baseline; every
@@ -330,6 +346,10 @@ cert. Updating `kubernetes-ca.crt` first arms `check-ca.sh`, which `just gen/dif
 run, so a stale talsecret fails loudly. A plain `talosctl apply-config` of an
 old generated file is not guarded: delete any `clusterconfig/*.yaml` from before
 the rotation.
+
+The default kubeconfig context stops working at phase 2 along with every
+script that relies on it; switch to `vkube-admin@<cluster>` once vkube has
+been re-pointed. Unset `HTTPS_PROXY` before running kubectl again.
 
 Local cleanup: drop the `admin@genprog-fmt2`, `admin@sea1` and expired `sea1`
 (`erin-sea1-admin`) users and contexts from `~/.kube/config`; delete
