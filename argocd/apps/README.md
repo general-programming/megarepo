@@ -17,7 +17,7 @@ The ApplicationSets in `projects/` generate one Application per app directory pe
 2. Create an overlay directory named after each cluster the app should run on, with a `kustomization.yaml` referencing `../base` plus any cluster-specific resources/patches.
 3. The Application deploys into a namespace named after the app directory. Register the namespace in `apps/infra/namespace/base/` so it is tracked.
 
-Note: every app directory generates an Application on **every** cluster. If an app has no overlay directory for a cluster, that cluster's Argo will show a broken Application for it. Add an overlay dir with an empty `kustomization.yaml` to silence it (`allowEmpty` is enabled everywhere).
+An app gets an Application only on clusters it has an overlay directory for; do not add empty overlays.
 
 ## Secrets
 
