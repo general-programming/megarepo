@@ -238,7 +238,7 @@ operator (v0.36.6, `rest.InClusterConfig` with the KubePrism host), KubeVirt
 (v0.36.4), Rook (v0.37.2), ceph-csi (v0.36.3) and its operator, CNPG operator
 and instance managers (v0.37.2), cert-manager, metallb/frr-k8s, multus (no kubeconfig in its daemon
 config), external-dns, VictoriaMetrics operator, kube-state-metrics, traefik,
-alloy, secrets-store-csi, mariadb/scylla operators, Tailscale operator. **Leave
+alloy, mariadb/scylla operators, Tailscale operator. **Leave
 these alone** unless the scan below flags them: restarting CNPG pods fails over
 primaries, metallb/frr-k8s flaps VIPs, and virt-handler needs nothing (running
 VMIs are untouched by control-plane restarts).
