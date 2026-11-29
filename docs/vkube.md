@@ -59,12 +59,11 @@ under two minutes before expiry.
   `extraArgs` entry pointing at the file, and the document must have **no
   `anonymous` block**: kube-apiserver refuses `--anonymous-auth` together
   with one.
-- **talhelper cannot express that.** With `talosVersion: v1.14.6`, talhelper
-  v3.1.17 emits multi-doc Kubernetes config and rejects any
-  `.cluster.apiServer` patch. Today `talhelper genconfig` already fails on
-  both talconfigs for unrelated patches, and the live configs have drifted
-  from them, so the live change goes in with `talosctl patch`. The
-  talconfig form (with the anonymous block restated) waits for that migration.
+- **talconfig carries the legacy form.** Both talconfigs pin talhelper to
+  config contract v1.13 (`talosVersion: v1.13.0`), which keeps the legacy
+  layout, so the vkube patch in `controlPlane.patches` is exactly the live
+  shape. Only after a move to `KubeAPIServerConfig` does it need the anonymous
+  block restated and the `extraArgs` entry dropped (Talos denies it there).
 - **Name resolution.** The proxy's Let's Encrypt cert names only
   `vault-proxy.catgirls.dev`; public DNS points it at a holepunch-gated
   address. A `StaticHostConfig` maps it to 10.65.67.27. kubelet copies the
@@ -94,7 +93,7 @@ under two minutes before expiry.
 | Mint policies | `infrastructure/vault/policy-vkube-{admin,view}.hcl`, written by `setup.sh` |
 | Issuer, key `vkube`, roles `k8s-<cluster>-<level>` | `infrastructure/vault/vkube-oidc.sh` |
 | RBAC | `argocd/apps/infra/vkube-rbac` |
-| apiserver authenticator | not in git yet (see above) |
+| apiserver authenticator | `controlPlane.patches` in `infrastructure/talos/{fmt2,sea1}/talconfig.yaml`; rollout steps in `infrastructure/talos/vkube/` |
 
 The key signs RS256, rotates every 24h and keeps old public keys for 1h;
 roles issue 15-minute tokens (Vault requires ttl <= verification_ttl). The
@@ -102,8 +101,8 @@ token cannot be revoked, so its TTL is the revocation window.
 
 ## Adding it to a control plane
 
-The patches are in `infrastructure/talos/vkube/`; talconfig cannot carry them
-until the clusters move to the multi-document Kubernetes config.
+The end state is in each `talconfig.yaml`; a new control plane gets it in two
+steps from `infrastructure/talos/vkube/` so the file is checked before the flag.
 
 1. Vault and RBAC exist already (`infrastructure/vault/vkube-oidc.sh`,
    `argocd/apps/infra/vkube-rbac`).

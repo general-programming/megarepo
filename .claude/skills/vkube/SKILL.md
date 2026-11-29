@@ -6,7 +6,9 @@ description: Vault-gated kubectl for fmt2 and sea1 — bin/vkube mints Vault ide
 # vkube
 
 Design, file map and the per-node steps: `docs/vkube.md`. Live on every
-control plane of both clusters; patches in `infrastructure/talos/vkube/`.
+control plane of both clusters. End state: the vkube patch in each
+`talconfig.yaml` `controlPlane.patches`; staged rollout and rollback patches:
+`infrastructure/talos/vkube/`.
 
 ## Talos 1.14 on these clusters
 
@@ -23,9 +25,9 @@ control plane of both clusters; patches in `infrastructure/talos/vkube/`.
   if it fails there the file stays `{}` and the flag would crashloop the pod.
 - Each config change restarts the static pod. `KubeAuthenticationConfig`
   `configuration` is replaced whole by a patch, never merged.
-- `talhelper genconfig` (v3.1.17, `talosVersion: v1.14.6`) emits multi-doc
-  Kubernetes config and rejects `.cluster.apiServer` patches; it already fails
-  on both talconfigs. Patch live nodes with `talosctl patch mc -p @file`.
+- talconfig pins talhelper to contract v1.13 (legacy layout); with
+  `talosVersion: v1.14.x` talhelper v3.1.17 emits multi-doc Kubernetes config
+  and rejects every `.cluster.apiServer` patch. See `talos-rolling-upgrades`.
 - After a migration to `KubeAPIServerConfig`, Talos passes the flag itself and
   enables probes, so the document must then restate the stock anonymous block
   (`/livez`, `/readyz`, `/healthz`).
@@ -51,10 +53,13 @@ control plane of both clusters; patches in `infrastructure/talos/vkube/`.
   Template errors are logged and the token is still signed without custom
   claims; a missing alias renders `""`. kube-apiserver must reject both,
   hence the `claims.username` validation rule.
-- JWKS lists only keys referenced by a role or mount. go-oidc v2 in
-  kube-apiserver will not refetch for an unknown `kid` until Vault's
-  `Cache-Control` max-age (hours) lapses, so create key and roles **before**
-  enabling the authenticator; restart the apiserver if the key is recreated.
+- JWKS lists only keys referenced by a role or mount. kube-apiserver caches
+  the key list for the `Cache-Control` max-age Vault sent at fetch time (seen
+  from 9 minutes to over an hour) and does not refetch for an unknown `kid`
+  before then. Daily rotation is safe: the next key is published a full period
+  ahead. **Two manual rotations in a row, or recreating the key, strand an
+  apiserver** (`failed to verify id token signature`) until its cache expires
+  or it restarts. Create key and roles before enabling the authenticator.
 - Issuer unreachable at start: the apiserver runs, retries every 10s, and only
   JWT auth fails (not in `/readyz`). Watch for
   `oidc authenticator: initializing plugin` in its log.
