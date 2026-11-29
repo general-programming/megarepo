@@ -1,8 +1,6 @@
 # Client-side configuration for our self-hosted Attic binary cache
 # (argocd/apps/infra/attic, running in fmt2).
-#
-# Disabled until the cache is bootstrapped and its public key is known;
-# see argocd/apps/infra/attic/README.md for the bootstrap runbook.
+# Enabled fleet-wide from machines/base.nix; see docs/nix/cache.md.
 
 {
   lib,
