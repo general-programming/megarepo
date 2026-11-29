@@ -63,6 +63,13 @@ network fields before. Upgrade one node at a time with a matching talosctl.
   Cordon every not-yet-upgraded node first so guests land on an upgraded one
   and move once. `barf status <vpn guests>` (uptime continuous, config
   consistent) works without the ssh agent that `barf device ssh` needs.
+- sea1's `br0` takes the lowest MAC among its ports, so guests joining or
+  leaving change the node's MAC. The IPv6 router can keep the old one: the
+  node then reaches the LAN but nothing beyond it, over v6 only, which takes
+  down anything v6-only such as the cloudflared tunnel. After moving guests,
+  test v6 egress from each node; recover with
+  `ip -6 neigh del 2602:fa6d:10:ffff::1 dev br0` in that node's cilium-agent
+  container. `ndisc_notify`/`arp_notify` are set to announce the change.
 - `kubectl drain` refuses bare pods; save the manifest and delete them first.
   CNPG switches primaries off a cordoned node by itself within a minute.
 - Set and verify Ceph `noout` before draining an OSD host. Do not bypass PDBs.

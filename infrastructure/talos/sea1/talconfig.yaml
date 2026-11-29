@@ -783,6 +783,13 @@ patches:
       sysctls:
         net.bridge.bridge-nf-call-iptables: "0"
         net.bridge.bridge-nf-call-ip6tables: "0"
+  - # br0's MAC follows its lowest-MAC port and changes as guests move; announce
+    # it, or the v6 router keeps the stale neighbor and the node loses v6 egress.
+    |-
+    machine:
+      sysctls:
+        net.ipv6.conf.all.ndisc_notify: "1"
+        net.ipv4.conf.all.arp_notify: "1"
   - # Raise kubelet max pods from the Talos default of 110. 200 absorbs a whole
     # node's workload during a drain. Each node gets one /24, so ~250 is the ceiling.
     |-
