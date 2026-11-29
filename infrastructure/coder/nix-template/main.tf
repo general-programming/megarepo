@@ -63,6 +63,31 @@ data "coder_parameter" "memory" {
   }
 }
 
+data "coder_parameter" "cpu" {
+  name         = "cpu"
+  display_name = "CPU"
+  description  = "The number of CPU cores"
+  default      = "4"
+  icon         = "/icon/memory.svg"
+  mutable      = true
+  option {
+    name  = "2 Cores"
+    value = "2"
+  }
+  option {
+    name  = "4 Cores"
+    value = "4"
+  }
+  option {
+    name  = "8 Cores"
+    value = "8"
+  }
+  option {
+    name  = "16 Cores"
+    value = "16"
+  }
+}
+
 data "coder_parameter" "home_disk_size" {
   name         = "home_disk_size"
   display_name = "Home disk size"
@@ -323,6 +348,13 @@ resource "kubernetes_deployment_v1" "main" {
         }
       }
       spec {
+        # The home PVC reaches the guest over virtio-fs. volumeMode Block would hand
+        # the guest a raw device to mount, which needs privileges baseline PSA denies.
+        runtime_class_name = "kata"
+
+        # Workspace kubectl uses the developer's own kubeconfig, never this pod's SA.
+        automount_service_account_token = false
+
         security_context {
           run_as_user            = 1000
           run_as_non_root        = true
@@ -388,7 +420,9 @@ resource "kubernetes_deployment_v1" "main" {
               "cpu"    = "250m"
               "memory" = "512Mi"
             }
+            # Kata sizes the VM from limits; without a cpu limit the guest gets 1 vCPU.
             limits = {
+              "cpu"    = data.coder_parameter.cpu.value
               "memory" = "${data.coder_parameter.memory.value}Gi"
             }
           }

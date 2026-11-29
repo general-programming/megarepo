@@ -35,6 +35,13 @@ image.
   (`/nix/var/nix/profiles/per-user/coder/profile/...`), so every shell
   (agent startup script, `coder ssh`, interactive login) picks it up
   automatically.
+- **Each workspace is a Kata microVM** (`runtime_class_name = "kata"`, Cloud
+  Hypervisor). The VM is sized from the container's limits, which is why the
+  template sets a `cpu` limit: without one the guest gets a single vCPU. The
+  home PVC (and `/nix` on it) is shared into the guest over virtio-fs, so
+  metadata-heavy work (`nix build`, large `git` checkouts) is slower than on
+  runc. Workspaces only schedule on nodes labelled
+  `generalprogramming.org/kata=true` and stay Pending if none are.
 - Optional one-time dotfiles bootstrap via the `dotfiles_uri` parameter
   (`coder dotfiles`), gated on a marker file in `$HOME`. Nothing personal is
   baked into the image itself.
