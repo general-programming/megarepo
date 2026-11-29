@@ -195,6 +195,8 @@ nodes:
 
     nodeLabels:
       generalprogramming.org/lan-bridge: "true"
+      # Gates RuntimeClass kata. Add only after the node boots the kata schematic.
+      generalprogramming.org/kata: "true"
 
     nodeAnnotations:
       # Rook takes the FIRST NodeInternalIP, which is IPv4 here, while ceph's
