@@ -1,0 +1,30 @@
+# ArgoCD bootstrap helpers.
+#
+#   just repo-key-store sea1 ./new-deploy-key   # human puts a deploy key into Vault
+#   just repo-key-seed sea1                     # Vault -> the cluster's repository Secret
+#   just repo-key-check sea1                    # does the cluster run the key Vault holds?
+#   just repo-key-save sea1                     # adopt the key a cluster already uses
+#
+# The megarepo deploy key is the one secret Argo cannot fetch for itself. It
+# lives at secret/bootstrap/argocd/<cluster>; see repo-key.sh.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+# Store a private deploy key file in Vault for one cluster.
+repo-key-store cluster keyfile:
+    ./repo-key.sh store {{cluster}} {{keyfile}}
+
+# Write Vault's deploy key into the cluster as Argo's repository Secret.
+repo-key-seed cluster:
+    ./repo-key.sh seed {{cluster}}
+
+# Compare the fingerprint of Vault's key with the one the cluster runs.
+repo-key-check cluster:
+    ./repo-key.sh check {{cluster}}
+
+# Copy the key a cluster already uses into Vault.
+repo-key-save cluster:
+    ./repo-key.sh save {{cluster}}
