@@ -1,0 +1,19 @@
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: cluster-services-udp
+portSelector:
+  ports:
+    - 8301-8302     # consul serf gossip
+    - 8600          # consul DNS
+    - 2055          # akvorado netflow
+    - 4739          # akvorado ipfix
+    - 6343          # akvorado sflow
+  protocol: udp
+ingress:
+  - subnet: 10.0.0.0/8
+  - subnet: 172.16.0.0/12
+  - subnet: 192.168.0.0/16
+  - subnet: 100.64.0.0/10
+  - subnet: fd00::/8
+  - subnet: 2602:fa6d:10:ffff::/116
+  - subnet: 2a0d:1a43::/32

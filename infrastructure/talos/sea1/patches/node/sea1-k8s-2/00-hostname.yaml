@@ -1,0 +1,6 @@
+# Static: with DHCP off there is no other hostname source, and an invented one
+# re-registers the node in Kubernetes and leaves a duplicate behind.
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: sea1-k8s-2

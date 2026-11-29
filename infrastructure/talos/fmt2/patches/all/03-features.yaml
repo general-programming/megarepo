@@ -1,0 +1,24 @@
+# KubePrism: a node-local load-balanced endpoint for the API server on
+# localhost:7445. Required before Cilium can replace kube-proxy -- without
+# kube-proxy the agent cannot resolve the kubernetes Service to reach the
+# API server. Absent from this cluster until now; sea1 already had it.
+#
+# hostDNS.forwardKubeDNSToHost stays true (the default), matching what sea1
+# actually runs. With the stock Corefile forwarding '.' to the node
+# resolver, pinning this false would break all external DNS on the cluster.
+machine:
+  features:
+    # Pinned explicitly, not because the defaults differ, but because the
+    # generated config omits them and a silent rbac:false would be a
+    # security regression nobody would notice in a diff full of omissions.
+    # stableHostname is NOT set here: Talos moved it to its own
+    # HostnameConfig document (auto: stable), and setting both is a
+    # genconfig error.
+    rbac: true
+    apidCheckExtKeyUsage: true
+    kubePrism:
+      enabled: true
+      port: 7445
+    hostDNS:
+      enabled: true
+      forwardKubeDNSToHost: true

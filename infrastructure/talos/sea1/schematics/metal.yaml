@@ -1,0 +1,19 @@
+customization:
+  extraKernelArgs:
+    # There is no console at sea1 today. These make iDRAC Serial-over-LAN
+    # give real boot output the moment OOB access exists, and cost nothing
+    # if it never does. tty0 first keeps VGA primary.
+    - console=tty0
+    - console=ttyS0,115200n8
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/intel-ucode        # Xeon Gold 6140 -- Intel, not AMD
+      - siderolabs/lldpd              # which switch port am I on
+      - siderolabs/util-linux-tools   # lsblk/blkid/wipefs: ceph-volume
+                                      # nsenters to HOST binaries in the
+                                      # OSD-prepare pod and Talos lacks these
+      - siderolabs/nvme-cli           # 8 NVMe per host
+      - siderolabs/mellanox-mstflint  # CX4 Lx firmware
+      - siderolabs/kata-containers    # containerd handlers kata (CLH), kata-qemu
+    # NOT included: qemu-guest-agent (meaningless on metal), mellanox-ofed
+    # (mlx5_core is in-kernel), iscsi-tools, mei.

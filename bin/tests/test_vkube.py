@@ -32,8 +32,8 @@ def env(tmp_path: Path) -> dict[str, str]:
     for cluster in ("fmt2", "sea1"):
         d = talos / cluster
         d.mkdir(parents=True)
-        (d / "talconfig.yaml").write_text(
-            f"clusterName: {cluster}\nendpoint: https://kube.{cluster}.invalid:6443\n"
+        (d / "cluster.env").write_text(
+            f"CLUSTER={cluster}\nENDPOINT=https://kube.{cluster}.invalid:6443\n"
         )
         shutil.copy(REPO_CA, d / "kubernetes-ca.crt")
 

@@ -27,7 +27,7 @@ def b64(pem: str) -> str:
 def machine_config(
     ca_pem: str, *, key: bool = True, accepted: list[str] | None = None
 ) -> str:
-    """A multi-document config shaped like talhelper output; only the fields the guard reads."""
+    """A multi-document config shaped like render.sh output; only the fields the guard reads."""
     lines = [
         "version: v1alpha1",
         "machine:",

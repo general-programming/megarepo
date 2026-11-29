@@ -15,7 +15,7 @@
 # on the primary segment. Nothing answers:
 #   - BGP-mode MetalLB does not reply to ARP (that's L2 mode's job), and
 #   - no k8s node has a leg on that L2 — the Talos nodes are all single-homed
-#     on 10.65.67.0/24 (infrastructure/talos/fmt2/talconfig.yaml).
+#     on 10.65.67.0/24 (infrastructure/talos/fmt2/patches/).
 # Net result: the VIP is unreachable from this box even though it works fine
 # from off-subnet clients.
 #

@@ -1,0 +1,16 @@
+# The public path: traefik + znc-external share 79.110.170.65, which lands
+# on a node pre-DNAT. NodePorts go with it -- a rule never consulted is
+# harmless, a missing one is an outage (see the sea1 rationale).
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: public-web-ingress
+portSelector:
+  ports:
+    - 80
+    - 443
+    - 16969         # znc-external on the shared VIP
+    - 30000-32767
+  protocol: tcp
+ingress:
+  - subnet: 0.0.0.0/0
+  - subnet: ::/0

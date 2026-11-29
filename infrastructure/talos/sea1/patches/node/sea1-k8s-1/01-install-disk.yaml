@@ -1,0 +1,8 @@
+# Pin by WWID, NOT serial -- behind the megaraid_sas HBA Talos reports an
+# EMPTY serial for both SATA SSDs, so a serial selector matches nothing and
+# the install picks a disk itself. Device names are not stable either.
+# This value is PER HOST; verified on hv-1 2026-08-05.
+machine:
+  install:
+    diskSelector:
+      wwid: naa.5001173100a329d8

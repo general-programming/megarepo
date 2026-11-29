@@ -1,0 +1,9 @@
+machine:
+  nodeLabels:
+    generalprogramming.org/lan-bridge: "true"
+    generalprogramming.org/kata: "true"
+  nodeAnnotations:
+    # Rook takes the FIRST NodeInternalIP, which is IPv4 here, while ceph's
+    # public_network is 2602:fa6d:10:ffff::/116. Without this a mon binds an
+    # address no other mon can reach and hangs in probing.
+    network.rook.io/mon-ip: "2602:fa6d:10:ffff::112"

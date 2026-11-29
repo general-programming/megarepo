@@ -1,0 +1,12 @@
+# Lifts the hardcoded 5/s ICMPv6 cap for link-local NDP (and ULA, for the
+# staged dual-stack). Full mechanism documented in sea1's talconfig.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: icmpv6-ndp-pmtud
+portSelector:
+  ports:
+    - 1-65535
+  protocol: icmpv6
+ingress:
+  - subnet: fe80::/10
+  - subnet: fd00::/8

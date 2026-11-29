@@ -1,0 +1,11 @@
+# Combined CP+worker on a 754 GiB / 72-core box that also runs a 384 GiB
+# KubeVirt guest. Reserve enough that etcd is never starved.
+machine:
+  kubelet:
+    extraConfig:
+      systemReserved:
+        cpu: 2000m
+        memory: 4Gi
+      kubeReserved:
+        cpu: 2000m
+        memory: 8Gi

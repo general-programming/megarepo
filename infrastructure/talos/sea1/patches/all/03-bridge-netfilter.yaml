@@ -1,0 +1,5 @@
+# Bridge netfilter breaks BPF SNAT replies on br0; keep guest L2 transparent.
+machine:
+  sysctls:
+    net.bridge.bridge-nf-call-iptables: "0"
+    net.bridge.bridge-nf-call-ip6tables: "0"

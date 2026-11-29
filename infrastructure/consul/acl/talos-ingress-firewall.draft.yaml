@@ -1,4 +1,4 @@
-# DRAFT — not merged into infrastructure/talos/sea1/talconfig.yaml.
+# DRAFT — not merged into infrastructure/talos/sea1/patches/.
 #
 # The network half of "only sea1/fmt2/internal may talk to consul". ACL tokens
 # cannot be CIDR-bound in Consul the way Vault tokens can — a token is valid

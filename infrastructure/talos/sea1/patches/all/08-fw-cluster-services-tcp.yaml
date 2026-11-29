@@ -1,0 +1,29 @@
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: cluster-services-tcp
+portSelector:
+  ports:
+    - 4240          # cilium health
+    - 4244          # hubble peer
+    - 9100          # node-exporter via kube-rbac-proxy
+    - 9962-9965     # cilium agent/operator/envoy metrics (unauthenticated)
+    - 30798         # cilium
+    - 3300          # ceph-mon v2
+    - 6789          # ceph-mon v1
+    - 6800-6900     # ceph osd/mds/mgr; ports shift as daemons restart
+    - 7480          # ceph rgw; plain HTTP, public S3 goes via traefik
+    - 9283          # ceph-mgr metrics (unauthenticated)
+    - 9926          # ceph-exporter metrics (unauthenticated)
+    - 8300-8302     # consul server RPC + serf LAN/WAN
+    - 8500          # consul HTTP API (unauthenticated until ACLs land)
+    - 8502          # consul gRPC
+    - 8600          # consul DNS
+  protocol: tcp
+ingress:
+  - subnet: 10.0.0.0/8
+  - subnet: 172.16.0.0/12
+  - subnet: 192.168.0.0/16
+  - subnet: 100.64.0.0/10
+  - subnet: fd00::/8
+  - subnet: 2602:fa6d:10:ffff::/116
+  - subnet: 2a0d:1a43::/32

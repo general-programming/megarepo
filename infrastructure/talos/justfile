@@ -1,61 +1,91 @@
-# Talos cluster lifecycle. Clusters are talhelper-managed: talconfig.yaml +
-# talsecret.sops.yaml render into <cluster>/clusterconfig/.
+# Talos cluster lifecycle with plain talosctl. render.sh turns <cluster>/cluster.env,
+# nodes.tsv, schematics/ and patches/ into <cluster>/clusterconfig/<host>.yaml.
 #
-#   just gen sea1                       # render clusterconfig/ from talconfig.yaml
+#   just gen sea1                       # render clusterconfig/ (decrypts talsecret via Vault)
 #   just diff sea1 sea1-k8s-2           # dry-run one node, show the config diff
 #   just diff-all sea1                  # dry-run every node
 #   just apply sea1 sea1-k8s-2          # apply to one node
 #   just apply-all sea1                 # apply to every node, one at a time
 #   just kubeconfig sea1                # fetch a kubeconfig
 #   just upgrade sea1 sea1-k8s-2        # reboots the node -- drain it first
+#   just schematic sea1 metal           # register schematics/metal.yaml, write metal.id
 #
-# Always `just diff` before `just apply`. talhelper has silently dropped fields
-# before (bridgePort.master in v3.1.15), so the generated config is the source
-# of truth, not talconfig.yaml. gen, diff and apply refuse configs whose
+# Trailing arguments go to talosctl, e.g. a relayed endpoint: just diff sea1 sea1-k8s-2 -e 127.0.0.1:15010
+# Always `just diff` before `just apply`. gen, diff and apply refuse configs whose
 # Kubernetes CA is not <cluster>/kubernetes-ca.crt (check-ca.sh).
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+talosctl := "talosctl --talosconfig clusterconfig/talosconfig"
+
 default:
     @just --list
 
-# Render clusterconfig/ from talconfig.yaml. Validates disk selectors and CEL.
+# Render clusterconfig/ and check its CA. Runs `talosctl validate` on every node config.
 gen cluster:
-    cd {{cluster}} && talhelper genconfig
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # sops reaches Vault transit only through this proxy; scoped to render.sh, since
+    # a leftover HTTPS_PROXY breaks talosctl and kubectl.
+    python3 -I ../vault/vault-connect-proxy.py --listen 127.0.0.1:15079 & proxy=$!
+    trap 'kill $proxy 2>/dev/null || true' EXIT
+    sleep 0.5
+    HTTPS_PROXY=http://127.0.0.1:15079 NO_PROXY=factory.talos.dev ./render.sh {{cluster}}
     ./check-ca.sh {{cluster}}
 
 # Show what applying would change on one node. Never mutates.
-diff cluster node:
+diff cluster node *flags:
     ./check-ca.sh {{cluster}}
-    cd {{cluster}} && talhelper gencommand apply --node {{node}} --extra-flags=--dry-run | bash
+    ip=$(just _ip {{cluster}} {{node}}) && cd {{cluster}} && {{talosctl}} -n "$ip" apply-config --dry-run -f clusterconfig/{{node}}.yaml {{flags}}
 
 # Dry-run every node.
-diff-all cluster:
+diff-all cluster *flags:
     ./check-ca.sh {{cluster}}
-    cd {{cluster}} && talhelper gencommand apply --extra-flags=--dry-run | bash
+    hosts=$(just _hosts {{cluster}}); for host in $hosts; do echo "=== $host"; just diff {{cluster}} "$host" {{flags}}; done
 
 # Apply one node's config.
-apply cluster node:
+apply cluster node *flags:
     ./check-ca.sh {{cluster}}
-    cd {{cluster}} && talhelper gencommand apply --node {{node}} | bash
+    ip=$(just _ip {{cluster}} {{node}}) && cd {{cluster}} && {{talosctl}} -n "$ip" apply-config -f clusterconfig/{{node}}.yaml {{flags}}
 
 # Apply to every node in sequence, stopping at the first failure.
-apply-all cluster:
-    #!/usr/bin/env bash
-    set -euo pipefail
+apply-all cluster *flags:
     ./check-ca.sh {{cluster}}
-    cd {{cluster}}
-    talhelper gencommand apply | while read -r cmd; do
-        [ -z "$cmd" ] && continue
-        echo "=== $cmd"
-        bash -c "$cmd"
-        sleep 10
-    done
+    hosts=$(just _hosts {{cluster}}); for host in $hosts; do echo "=== $host"; just apply {{cluster}} "$host" {{flags}}; sleep 10; done
 
 # Fetch a kubeconfig from a control-plane node.
 kubeconfig cluster out="./kubeconfig":
-    cd {{cluster}} && talosctl --talosconfig=./clusterconfig/talosconfig kubeconfig {{out}} --force
+    cd {{cluster}} && {{talosctl}} kubeconfig {{out}} --force
 
-# Upgrade Talos on one node. Reboots it -- drain first.
-upgrade cluster node:
-    cd {{cluster}} && talhelper gencommand upgrade --node {{node}} | bash
+# Upgrade Talos on one node to its nodes.tsv installer and schematic at cluster.env TALOS. Reboots it -- drain first.
+upgrade cluster node *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # A failed lookup must stop here: an empty -n would target the talosconfig's default node.
+    row=$(just _row {{cluster}} {{node}})
+    read -r _ ip _ schematic installer <<< "$row"
+    cd {{cluster}}; source cluster.env
+    id=$(<"schematics/$schematic.id"); [[ -n $id ]]
+    {{talosctl}} -n "$ip" upgrade --image "factory.talos.dev/$installer/$id:$TALOS" {{flags}}
+
+# Register a schematic with the image factory and record its ID.
+schematic cluster name:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{cluster}}/schematics
+    id=$(curl -fsS -X POST --data-binary @{{name}}.yaml https://factory.talos.dev/schematics | jq -er .id)
+    printf '%s\n' "$id" > {{name}}.id
+    echo "{{name}}: $id"
+
+# nodes.tsv row for a host, without comments.
+[private]
+_row cluster node:
+    @awk -v h={{node}} '$1 == h { print; f = 1 } END { if (!f) { print "no node " h " in {{cluster}}/nodes.tsv" > "/dev/stderr"; exit 1 } }' {{cluster}}/nodes.tsv
+
+[private]
+_ip cluster node:
+    @just _row {{cluster}} {{node}} | awk '{ print $2 }'
+
+[private]
+_hosts cluster:
+    @awk '$1 !~ /^#/ && NF { print $1 }' {{cluster}}/nodes.tsv

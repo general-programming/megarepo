@@ -1,7 +1,7 @@
 # DHCPv6 instability on the sea1 k8s nodes
 
 **Resolved for consul, twice over.** The three nodes now hold static v6 in
-`infrastructure/talos/sea1/talconfig.yaml` (`::110`, `::111`, `::112`), which
+`infrastructure/talos/sea1/patches/` (`::110`, `::111`, `::112`), which
 takes DHCPv6 out of the path; and consul no longer advertises v6 at all — the
 sea1 gossip pool moved to IPv4 on `10.3.2.0/23` when the servers moved into
 k8s. Kept for the Kea findings at the bottom, which are still live and are not
@@ -55,10 +55,10 @@ explanation is that `::110` remains in the lease DB bound to the *old* DUID, so
 when the node returns as a "new" client Kea finds its reserved address already
 leased to someone else and falls back to the pool. Each reboot compounds it.
 
-## Recommended fix: static v6 in talconfig
+## Recommended fix: static v6 in the Talos config-free Talos patches
 
 Rather than chase DUID persistence, give the four k8s nodes static v6 in
-`infrastructure/talos/sea1/talconfig.yaml`, matching how the HVs and sea1-core
+`infrastructure/talos/sea1/patches/`, matching how the HVs and sea1-core
 are already addressed. That removes DHCPv6 from the path entirely, makes the
 consul advertise address stable, and does not depend on the renderer below.
 Use the addresses NetBox already reserves (`::110`, `::111`, `::112`);

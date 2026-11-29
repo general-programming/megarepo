@@ -1,0 +1,7 @@
+# DO NOT REMOVE. The live apiServer.certSANs carries this name; without it the
+# generated config drops it, and the API server stops being valid for the
+# endpoint every client uses.
+cluster:
+  apiServer:
+    certSANs:
+      - kube.generalprogramming.org

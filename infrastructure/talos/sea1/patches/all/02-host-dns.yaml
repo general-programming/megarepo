@@ -1,0 +1,6 @@
+# CoreDNS uses explicit upstreams; BPF masquerading must bypass hostDNS.
+machine:
+  features:
+    hostDNS:
+      enabled: true
+      forwardKubeDNSToHost: false

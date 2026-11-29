@@ -1,0 +1,7 @@
+# Refuse DISCARD on the 7.68T HGST SN200 at b2:00.0. It is vfio-pci
+# today (passed to the k8s-0 VM) and becomes a normal NVMe on metal,
+# so this rule must be in place from first boot.
+machine:
+  udev:
+    rules:
+      - ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="nvme*", ATTRS{model}=="HUSMR7676BDP3Y1*", ATTR{queue/discard_max_bytes}="0"

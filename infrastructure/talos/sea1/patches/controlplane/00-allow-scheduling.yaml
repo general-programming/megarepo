@@ -1,0 +1,8 @@
+# Metal nodes are control-plane AND worker; without this they come up
+# tainted NoSchedule and nothing lands on them.
+cluster:
+  allowSchedulingOnControlPlanes: true
+machine:
+  nodeLabels:
+    node.kubernetes.io/exclude-from-external-load-balancers:
+      $patch: delete

@@ -39,7 +39,7 @@ still signs it, and the claim validation rule rejects it.
 
 | Env | Default | Meaning |
 | --- | --- | --- |
-| `VKUBE_TALOS_DIR` | `infrastructure/talos` | `<cluster>/talconfig.yaml` (endpoint) and `<cluster>/kubernetes-ca.crt` |
+| `VKUBE_TALOS_DIR` | `infrastructure/talos` | `<cluster>/cluster.env` (`ENDPOINT=`) and `<cluster>/kubernetes-ca.crt` |
 | `VKUBE_KUBECONFIG` | first `$KUBECONFIG` entry, else `~/.kube/config` | file `vkube kubeconfig` edits |
 
 Vault address and token are discovered like vssh. `vkube kubeconfig` also
@@ -59,9 +59,9 @@ under two minutes before expiry.
   `extraArgs` entry pointing at the file, and the document must have **no
   `anonymous` block**: kube-apiserver refuses `--anonymous-auth` together
   with one.
-- **talconfig carries the legacy form.** Both talconfigs pin talhelper to
-  config contract v1.13 (`talosVersion: v1.13.0`), which keeps the legacy
-  layout, so the vkube patch in `controlPlane.patches` is exactly the live
+- **The repo carries the legacy form.** Both clusters render with config
+  contract v1.13 (`CONTRACT=v1.13.0` in `cluster.env`), which keeps the legacy
+  layout, so `patches/controlplane/04-vkube.yaml` is exactly the live
   shape. Only after a move to `KubeAPIServerConfig` does it need the anonymous
   block restated and the `extraArgs` entry dropped (Talos denies it there).
 - **Name resolution.** The proxy's Let's Encrypt cert names only
@@ -93,7 +93,7 @@ under two minutes before expiry.
 | Mint policies | `infrastructure/vault/policy-vkube-{admin,view}.hcl`, written by `setup.sh` |
 | Issuer, key `vkube`, roles `k8s-<cluster>-<level>` | `infrastructure/vault/vkube-oidc.sh` |
 | RBAC | `argocd/apps/infra/vkube-rbac` |
-| apiserver authenticator | `controlPlane.patches` in `infrastructure/talos/{fmt2,sea1}/talconfig.yaml`; rollout steps in `infrastructure/talos/vkube/` |
+| apiserver authenticator | `infrastructure/talos/{fmt2,sea1}/patches/controlplane/04-vkube.yaml`; rollout steps in `infrastructure/talos/vkube/` |
 
 The key signs RS256, rotates every 24h and keeps old public keys for 1h;
 roles issue 15-minute tokens (Vault requires ttl <= verification_ttl). The
@@ -101,7 +101,7 @@ token cannot be revoked, so its TTL is the revocation window.
 
 ## Adding it to a control plane
 
-The end state is in each `talconfig.yaml`; a new control plane gets it in two
+The end state is in each cluster's `04-vkube.yaml`; a new control plane gets it in two
 steps from `infrastructure/talos/vkube/` so the file is checked before the flag.
 
 1. Vault and RBAC exist already (`infrastructure/vault/vkube-oidc.sh`,

@@ -336,7 +336,8 @@ does it (see sea1 talconfig and commits `c72be08e`, `21b60f6a`, `be865880`), or
 SLAAC/DHCPv6 if the fabric will hand out a prefix.
 
 The corrected CIDRs (`fd00:cafe:cafe:1::/56`, `fd00:cafe:cafe:2::/108`) are
-already staged in `talconfig.yaml` as inert comments and are correct whenever
+staged in `infrastructure/talos/fmt2/patches/staged/dual-stack.yaml`, which
+render.sh does not read, and are correct whenever
 this unblocks.
 
 **Recommendation unchanged, and now better supported:** land Phase D with the

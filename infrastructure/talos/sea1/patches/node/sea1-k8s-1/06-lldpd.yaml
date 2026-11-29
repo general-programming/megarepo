@@ -1,0 +1,14 @@
+# lldpd is an extension SERVICE, unlike the other extensions above. With
+# no ExtensionServiceConfig it sits in "Waiting for extension service
+# config" forever, blocking the startAllServices boot task -- the node
+# runs fine and reports Ready to Kubernetes while Talos never leaves
+# stage=booting. `talosctl upgrade` gates on stage=running, so this is
+# not cosmetic.
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: lldpd
+configFiles:
+  - content: |-
+      configure lldp portidsubtype ifname
+      configure system description "Talos metal node"
+    mountPath: /usr/local/etc/lldpd/lldpd.conf

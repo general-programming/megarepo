@@ -26,7 +26,7 @@ Order matters: the rgw must exist before the OBC can bind, and the OIDC secret
 must exist before core first starts or Harbor comes up in `db_auth` mode.
 
 1. **Sync the rgw** (`infra/ceph` on sea1) and confirm it is up. Note the Talos
-   change in `infrastructure/talos/sea1/talconfig.yaml` opening port 7480 —
+   change in `infrastructure/talos/sea1/patches/` opening port 7480 —
    apply it per `.claude/skills/talos-ingress-firewall` before expecting
    anything to reach the gateway.
 

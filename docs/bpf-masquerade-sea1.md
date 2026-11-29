@@ -4,7 +4,8 @@ The sea1 Cilium Helm values enable `bpf.masquerade: true` and
 `bpf.hostLegacyRouting: false`. This fixes LAN-to-hostPort Consul RPC replies
 that the iptables path re-SNATs to an ephemeral source port.
 
-Two Talos prerequisites live in `infrastructure/talos/sea1/talconfig.yaml`:
+Two Talos prerequisites live in `infrastructure/talos/sea1/patches/all/`
+(`02-host-dns.yaml`, `03-bridge-netfilter.yaml`):
 
 - `machine.features.hostDNS.forwardKubeDNSToHost: false`. CoreDNS already has
   explicit public upstreams and separate internal, reverse and Consul forwards;

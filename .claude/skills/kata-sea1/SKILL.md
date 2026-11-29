@@ -12,8 +12,8 @@ Hypervisor) and `kata-qemu`. RuntimeClass `kata` lives in
 
 ## Adding a node
 
-Follow `../talos-rolling-upgrades/SKILL.md` with the kata schematic from
-`talconfig.yaml`. The Talos version does not change, so verify with:
+Follow `../talos-rolling-upgrades/SKILL.md` with the kata schematic
+(`infrastructure/talos/sea1/schematics/metal.yaml`). The Talos version does not change, so verify with:
 
 ```sh
 talosctl -n <ip> get extensions          # kata-containers + the new schematic ID
@@ -21,7 +21,7 @@ talosctl -n <ip> ls /etc/cri/conf.d      # 10-kata-containers.part
 ```
 
 Label the node only after that, as a `machine.nodeLabels` patch with
-`--mode=no-reboot`, then record it in `talconfig.yaml`. A label on a node
+`--mode=no-reboot`, then record it in the node's `patches/node/<host>/02-node-metadata.yaml`. A label on a node
 without the runtime leaves kata pods in ContainerCreating; they never fall
 back to runc. Do not select on Talos's own `extensions.talos.dev/kata-containers`
 label: its value is the Kata version and changes on upgrade.

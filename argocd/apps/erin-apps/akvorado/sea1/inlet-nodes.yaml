@@ -4,7 +4,7 @@
 # advertise an endpoint nothing can reach.
 #
 # DoesNotExist, matching the no-database idiom: it selects every node until the
-# label is applied, so a talconfig that has not been rolled out yet degrades to
+# label is applied, so a Talos config that has not been rolled out yet degrades to
 # today's behaviour rather than leaving the DaemonSet unschedulable.
 apiVersion: apps/v1
 kind: DaemonSet

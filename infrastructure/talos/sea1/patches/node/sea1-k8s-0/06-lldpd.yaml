@@ -1,0 +1,10 @@
+# lldpd is an extension SERVICE; with no ExtensionServiceConfig it
+# blocks startAllServices and Talos never leaves stage=booting.
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: lldpd
+configFiles:
+  - content: |-
+      configure lldp portidsubtype ifname
+      configure system description "Talos metal node"
+    mountPath: /usr/local/etc/lldpd/lldpd.conf

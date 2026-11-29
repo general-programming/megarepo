@@ -58,7 +58,7 @@ spec:
         # Pods are on ULA fd40:10:244::/56, so v6 egress still needs masquerade.
         #
         # Requires hostDNS pod forwarding and bridge netfilter disabled in
-        # talconfig. The iptables path corrupts LAN-to-hostPort RPC replies.
+        # the Talos patches. The iptables path corrupts LAN-to-hostPort RPC replies.
         enableIPv4Masquerade: true
         enableIPv6Masquerade: true
         bpf:

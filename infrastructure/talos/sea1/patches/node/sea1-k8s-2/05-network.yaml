@@ -1,0 +1,42 @@
+# LACP bond to the provider's MLAG pair (s1-a13-102 / s2-a13-102).
+# Members are named literally because they were read off the running host.
+apiVersion: v1alpha1
+kind: BondConfig
+name: bond0
+links:
+  - eno1np0
+  - eno2np1
+bondMode: 802.3ad
+miimon: 100
+xmitHashPolicy: layer3+4
+lacpRate: slow
+mtu: 9000
+---
+# br0 carries the node address and is what Multus/KubeVirt attach LAN
+# guests to. MTU 9000 must appear on the members, the bond and the bridge --
+# a bridge cannot exceed its members.
+apiVersion: v1alpha1
+kind: BridgeConfig
+name: br0
+links:
+  - bond0
+stp:
+  enabled: false
+mtu: 9000
+addresses:
+  - address: 10.3.2.12/23
+  - address: 2602:fa6d:10:ffff::112/116
+routes:
+  # A default route has no destination.
+  - gateway: 10.3.2.1
+    # Cap only what leaves via the gateway; the on-link LAN route keeps
+    # the interface MTU so ceph stays jumbo. Both sites run jumbo and
+    # 10.3.2.1 drops oversized DF packets without returning ICMP
+    # frag-needed, so PMTU discovery never learns -- HTTPS to our own
+    # IPv4 services black-holes. See sea1-core for the full writeup.
+    mtu: 1500
+  # Declared, not learned. RA was only ever working by inherited
+  # accept_ra and a later apply reconciled it away, costing all three
+  # workers their IPv6 egress. Gateway is the router's administratively
+  # chosen global address, not its EUI-64 link-local.
+  - gateway: 2602:fa6d:10:ffff::1

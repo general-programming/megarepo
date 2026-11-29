@@ -15,7 +15,7 @@
 # `talosctl kubeconfig` (system:masters), which this never touches.
 #
 # Env knobs:
-#   VKUBE_TALOS_DIR   per-cluster talconfig.yaml + kubernetes-ca.crt
+#   VKUBE_TALOS_DIR   per-cluster cluster.env + kubernetes-ca.crt
 #                     (default: infrastructure/talos beside this script)
 #   VKUBE_KUBECONFIG  file `kubeconfig` edits (default: first $KUBECONFIG entry,
 #                     else ~/.kube/config)
@@ -70,7 +70,7 @@ bridge_env() {
 
 check_cluster() {
     [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "bad cluster name '$1'"
-    [ -r "${TALOS_DIR}/$1/talconfig.yaml" ] || die "unknown cluster '$1' (no ${TALOS_DIR}/$1/talconfig.yaml)"
+    [ -r "${TALOS_DIR}/$1/cluster.env" ] || die "unknown cluster '$1' (no ${TALOS_DIR}/$1/cluster.env)"
 }
 
 check_role() {
@@ -158,8 +158,8 @@ cmd_kubeconfig() {
     command -v kubectl >/dev/null 2>&1 || die "kubectl is not on PATH"
 
     tdir="${TALOS_DIR}/${cluster}"
-    server="$(awk '$1 == "endpoint:" { print $2; exit }' "${tdir}/talconfig.yaml")"
-    [ -n "$server" ] || die "no endpoint: in ${tdir}/talconfig.yaml"
+    server="$(sed -n 's/^ENDPOINT=//p' "${tdir}/cluster.env" | head -n1)"
+    [ -n "$server" ] || die "no ENDPOINT= in ${tdir}/cluster.env"
     ca="${tdir}/kubernetes-ca.crt"
     [ -r "$ca" ] || die "missing cluster CA ${ca}"
 

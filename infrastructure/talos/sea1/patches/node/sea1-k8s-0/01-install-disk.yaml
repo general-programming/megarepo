@@ -1,0 +1,7 @@
+# Pin by WWID, not serial -- behind megaraid_sas Talos reports an EMPTY
+# serial for both SATA SSDs. Verified on hv-0 2026-08-06: sda is
+# A0070D8D, sdb is A0062F31, and both are halves of the live rpool mirror.
+machine:
+  install:
+    diskSelector:
+      wwid: naa.5001173100a5f280

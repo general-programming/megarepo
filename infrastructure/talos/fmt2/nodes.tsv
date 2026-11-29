@@ -1,0 +1,10 @@
+# host	ip	role	schematic	installer
+# VMs: DHCP supplies the hostname (HostnameConfig auto: stable is the generated default).
+fmt2-k8s-cp-0	10.65.67.44	controlplane	vm	metal-installer-secureboot
+fmt2-k8s-cp-1	10.65.67.45	controlplane	vm	metal-installer-secureboot
+fmt2-k8s-cp-2	10.65.67.46	controlplane	vm	metal-installer-secureboot
+fmt2-k8s-node-0	10.65.67.47	worker	vm	metal-installer-secureboot
+fmt2-k8s-node-1	10.65.67.48	worker	vm	metal-installer-secureboot
+fmt2-k8s-node-2	10.65.67.49	worker	vm	metal-installer-secureboot
+fmt2-k8s-node-3	10.65.67.50	worker	vm	metal-installer-secureboot
+fmt2-k8s-node-4	10.65.67.51	worker	vm	metal-installer-secureboot

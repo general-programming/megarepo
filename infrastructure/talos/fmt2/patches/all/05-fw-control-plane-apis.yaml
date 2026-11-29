@@ -1,0 +1,24 @@
+# Ingress firewall — same shape as sea1's; semantics and rollout live in
+# .claude/skills/talos-ingress-firewall. The nodes carry only private IPv4,
+# but 79.110.170.65 routes public traffic onto them, and nothing filtered
+# host services (apid, etcd, kubelet, consul serf) from the rest of 10/8.
+#
+# Talos auto-allows the pod/service subnets, lo, and established/related, so
+# pod->node and node egress need no rules. Chain sits at -140, ahead of DNAT.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: control-plane-apis
+portSelector:
+  ports:
+    - 6443          # kube-apiserver
+    - 50000         # apid -- the talosctl path; losing it loses the cluster
+    - 50001         # trustd, node-to-node cert issuance
+    - 2379-2380     # etcd peer + client
+    - 10250         # kubelet
+  protocol: tcp
+ingress:
+  - subnet: 10.0.0.0/8
+  - subnet: 172.16.0.0/12
+  - subnet: 192.168.0.0/16
+  - subnet: 100.64.0.0/10
+  - subnet: fd00::/8

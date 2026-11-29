@@ -1,0 +1,9 @@
+machine:
+  kubelet:
+    extraConfig:
+      systemReserved:
+        cpu: 2000m
+        memory: 4Gi
+      kubeReserved:
+        cpu: 2000m
+        memory: 8Gi

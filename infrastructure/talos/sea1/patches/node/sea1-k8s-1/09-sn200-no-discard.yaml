@@ -1,0 +1,18 @@
+# Refuse DISCARD on the 7.68T HGST SN200 at b2:00.0.
+#
+# A large deallocate races the drive's L2P journal flush and drops it
+# into "Post Crash Startup" -- no namespace, kernel reset loop, udevd's
+# queue never drains and KUBELET NEVER STARTS. WD errata
+# OM-6588/6836/6850/7044; see docs/sn200-firmware-re.md.
+#
+# Matched on MODEL, never on kernel name: nvmeN numbering is not stable
+# and a KERNEL=="nvme7n1" rule could land on a ceph OSD after a reorder.
+#
+# This host's SN200 is on KNGND112 with discard_max_bytes at
+# 2199023255040 -- it has been live and unprotected inside the k8s-1 VM
+# all along. It is vfio-pci bound today and becomes a normal NVMe the
+# moment VM 109 is gone, so this rule must be in place from first boot.
+machine:
+  udev:
+    rules:
+      - ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="nvme*", ATTRS{model}=="HUSMR7676BDP3Y1*", ATTR{queue/discard_max_bytes}="0"

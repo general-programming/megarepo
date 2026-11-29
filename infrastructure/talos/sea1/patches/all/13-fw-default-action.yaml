@@ -1,0 +1,14 @@
+# Enforcement. Keep this LAST -- with it absent the rules above are inert,
+# which is the safe way to stage a change to them.
+#
+# Talos generates more than what is written above: it always accepts
+# established/related, drops invalid, permits lo/siderolink/kubespan, and
+# auto-allows the pod and service subnets for native-routing CNIs. Node
+# egress and pod->node traffic therefore need no rules of their own.
+#
+# Verified on the ingress chain at priority -140, ahead of the DNAT hook at
+# -110, so Cilium's BPF does not bypass it. Bridged KubeVirt guests are
+# unaffected -- their traffic never enters the host input chain.
+apiVersion: v1alpha1
+kind: NetworkDefaultActionConfig
+ingress: block

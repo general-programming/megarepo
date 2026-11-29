@@ -1,0 +1,9 @@
+# Public resolvers only, deliberately excluding sea1-core: nothing in a node's
+# boot path may depend on a service that runs on the cluster.
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 1.1.1.1
+  - address: 1.0.0.1
+searchDomains:
+  disableDefault: false

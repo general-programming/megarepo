@@ -1,0 +1,6 @@
+# host	ip	role	schematic	installer
+# Every node is metal control plane + worker. Secure Boot is off in firmware on
+# all of them, so the non-secureboot installer.
+sea1-k8s-0	10.3.2.10	controlplane	metal	metal-installer
+sea1-k8s-1	10.3.2.11	controlplane	metal	metal-installer
+sea1-k8s-2	10.3.2.12	controlplane	metal	metal-installer

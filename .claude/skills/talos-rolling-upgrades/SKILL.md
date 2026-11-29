@@ -5,21 +5,22 @@ description: Upgrade the fmt2 and sea1 Talos clusters while preserving live conf
 
 # Rolling Talos and Kubernetes upgrades
 
-Commit version targets in `infrastructure/talos/<cluster>/talconfig.yaml`, but
-not in `talosVersion`/`kubernetesVersion`: those pin talhelper's config
-contract (v1.13, the legacy layout both clusters run). Talos is the tag in
-`imageFactory.installerURLTmpl`; Kubernetes is the image pins in the "Running
-Kubernetes version" patches. `talhelper gencommand upgrade-k8s` and `genurl`
-use the anchors, so they name older versions: pass `--to` yourself.
+Commit version targets in `infrastructure/talos/<cluster>/cluster.env`: `TALOS`
+is the installer tag, `K8S` the Kubernetes version. `CONTRACT` only pins the
+config layout (v1.13, the legacy layout both clusters run); never bump it with
+a version. `just upgrade <cluster> <node>` builds the image from the node's
+`nodes.tsv` installer and `schematics/<name>.id` at `TALOS`; `upgrade-k8s`
+needs `--to`. After a roll, `just gen` + `just diff-all` must show no change.
 Check current upstream compatibility for Talos, Kubernetes, Cilium and KubeVirt;
 latest stable versions need not have overlapping tested support.
 
-Never set `talosVersion: v1.14.x` under talhelper v3.1.17 (archived, built on
-Talos machinery v1.14.0-alpha.2). It emits the multi-doc Kubernetes layout whose
-`KubeEtcdEncryptionConfig` names the secretbox key `key1`; live data is under
-`key2`, so applying it makes every Secret unreadable (fixed upstream in
-siderolabs/talos 570fe34f0, after alpha.2). It also drops the apiserver
-`certExtraSANs` and adds `FilesystemTrimConfig`.
+A v1.14 `CONTRACT` is the multi-doc move, not a version bump: it renders the
+Kubernetes documents, adds `FilesystemTrimConfig` (weekly trim; sea1's SN200s
+latch on large deallocates) and default flannel/kube-proxy documents, and
+`talosctl validate` rejects every legacy `.cluster.apiServer` patch. Plan in
+`docs/talos-config-generator-options.md`. Never render it with talhelper
+v3.1.17 (pre-GA machinery): its `KubeEtcdEncryptionConfig` names the secretbox
+key `key1` while live data is under `key2`, so every Secret becomes unreadable.
 
 No-op proof without sops: copy the live secret fields into a generated config
 and `apply-config --dry-run` it. The diff is document-order sensitive; a
@@ -69,8 +70,9 @@ Patch only `machine.install.image` with `--mode=no-reboot`, dry-run first, and
 use a strategic merge patch file (`-p @patch.yaml`): JSON6902 patches are
 rejected on multi-document configs, and the error is easy to grep away. Then
 compare parsed live configuration against the backup allowing only that field.
-Do not regenerate and apply full configs with an older talhelper: it has dropped
-network fields before. Upgrade one node at a time with a matching talosctl.
+Do not apply full regenerated configs as part of the roll; land config
+changes separately after `just diff`. Upgrade one node at a time with a
+matching talosctl (the devenv pins the node version).
 
 - Cordon the node. Move CNPG primaries to Ready replicas on other hosts with
   `kubectl cnpg promote` (not in the devenv: `nix build nixpkgs#kubectl-cnpg`), then wait for the cluster's full replica count.

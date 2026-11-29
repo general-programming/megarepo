@@ -1,0 +1,13 @@
+# Both SATA SSDs share a model, so the choice is otherwise arbitrary.
+#
+# Pin by WWID, NOT serial: behind the megaraid_sas HBA Talos reports an
+# EMPTY serial for both (`talosctl get disks` SERIAL column is blank), so
+# any serial selector matches nothing and the install falls back to picking
+# a disk itself. The udev-visible ID_SERIAL_SHORT under Proxmox (A0063F20)
+# is not what Talos sees. Device names are not stable either -- this disk
+# is sda under Proxmox and sdb under Talos.
+# This value is PER HOST.
+machine:
+  install:
+    diskSelector:
+      wwid: naa.5001173100a30ce8

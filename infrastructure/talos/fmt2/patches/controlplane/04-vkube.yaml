@@ -1,0 +1,38 @@
+# vkube (docs/vkube.md). On the legacy .cluster.apiServer path Talos never
+# passes --authentication-config, so the flag is ours and there is no anonymous block.
+cluster:
+  apiServer:
+    extraArgs:
+      authentication-config: /system/config/kubernetes/kube-apiserver/authentication-config.yaml
+---
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: 10.65.67.27
+hostnames:
+  - vault-proxy.catgirls.dev
+---
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+configuration:
+  jwt:
+    - issuer:
+        url: https://vault-proxy.catgirls.dev:8200/v1/identity/oidc
+        audiences:
+          - k8s-fmt2
+      claimValidationRules:
+        - expression: "has(claims.username) && claims.username.matches('^[a-z0-9][a-z0-9._-]{0,62}$')"
+          message: username claim must be the LDAP alias name
+      claimMappings:
+        username:
+          claim: username
+          prefix: "vault:"
+        groups:
+          claim: groups
+          prefix: "vault:"
+        uid:
+          claim: sub
+      userValidationRules:
+        - expression: "!user.username.startsWith('system:')"
+          message: username must not carry the system prefix
+        - expression: "user.groups.all(g, !g.startsWith('system:'))"
+          message: groups must not carry the system prefix

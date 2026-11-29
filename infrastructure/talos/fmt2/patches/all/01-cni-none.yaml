@@ -1,0 +1,9 @@
+# DO NOT REMOVE. Cilium is the CNI (argocd/apps/infra/cilium/fmt2);
+# dropping this reinstalls flannel under a running Cilium cluster.
+# Cilium also replaces kube-proxy, reaching the API via KubePrism.
+cluster:
+  network:
+    cni:
+      name: none
+  proxy:
+    disabled: true

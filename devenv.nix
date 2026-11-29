@@ -46,6 +46,45 @@ let
       platforms = builtins.attrNames pulumiHashes;
     };
   };
+
+  # Pinned to the version the Talos nodes run (nixpkgs lags); config rendering and
+  # rotate-ca need a matching client. Bump talosctlVersion + talosctlHashes together.
+  talosctlVersion = "1.14.6";
+  talosctlHashes = {
+    x86_64-linux = "sha256-Eazef3V4/+nL5vuDSbNFlQZfWX3ghCYVmC41CzZd6Yc=";
+    aarch64-linux = "sha256-/SLgZ414MQVkbYJMI+5Fz3pX9zftridMpBN20DpN72U=";
+    x86_64-darwin = "sha256-y0YOOI3gBijX1CvrbKA3YDAlGVwFEV3p7CVEKocKoe0=";
+    aarch64-darwin = "sha256-3SkHmHAtYM6MH1n0wiPVvbycBjjbRamCfX9stL1KPzk=";
+  };
+  talosctlPlatform = {
+    x86_64-linux = "linux-amd64";
+    aarch64-linux = "linux-arm64";
+    x86_64-darwin = "darwin-amd64";
+    aarch64-darwin = "darwin-arm64";
+  }.${pkgs.stdenv.hostPlatform.system};
+
+  talosctl-pinned = pkgs.stdenvNoCC.mkDerivation {
+    pname = "talosctl";
+    version = talosctlVersion;
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/siderolabs/talos/releases/download/v${talosctlVersion}/talosctl-${talosctlPlatform}";
+      hash = talosctlHashes.${pkgs.stdenv.hostPlatform.system};
+    };
+
+    dontUnpack = true;
+    dontFixup = true;
+    installPhase = ''
+      install -Dm755 $src $out/bin/talosctl
+    '';
+
+    meta = {
+      description = "talosctl release binary, pinned to the cluster's Talos version";
+      homepage = "https://github.com/siderolabs/talos";
+      license = lib.licenses.mpl20;
+      platforms = builtins.attrNames talosctlHashes;
+    };
+  };
 in
 {
   # https://devenv.sh/basics/
@@ -55,8 +94,7 @@ in
   packages = with pkgs; [
     coder
     git
-    talosctl
-    talhelper
+    talosctl-pinned
     kubevirt
     # machine provisioning (nix/justfile)
     attic-client

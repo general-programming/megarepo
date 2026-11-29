@@ -1,0 +1,6 @@
+# Enforcement. Keep LAST -- with it absent the rules above are inert, which
+# is how a change to them is staged. Applied per-node with --mode=try first;
+# rollout order in the PR / skill, never all eight at once.
+apiVersion: v1alpha1
+kind: NetworkDefaultActionConfig
+ingress: block

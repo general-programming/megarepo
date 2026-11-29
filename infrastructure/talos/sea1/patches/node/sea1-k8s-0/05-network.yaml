@@ -1,0 +1,31 @@
+# Read off the running host: eno1np0 98:03:9b:6a:7f:b2 / eno2np1 ...:b3.
+apiVersion: v1alpha1
+kind: BondConfig
+name: bond0
+links:
+  - eno1np0
+  - eno2np1
+bondMode: 802.3ad
+miimon: 100
+xmitHashPolicy: layer3+4
+lacpRate: slow
+mtu: 9000
+---
+apiVersion: v1alpha1
+kind: BridgeConfig
+name: br0
+links:
+  - bond0
+stp:
+  enabled: false
+mtu: 9000
+addresses:
+  - address: 10.3.2.10/23
+  - address: 2602:fa6d:10:ffff::110/116
+routes:
+  # A default route has no destination.
+  - gateway: 10.3.2.1
+    # See sea1-core: 10.3.2.1 drops oversized DF packets without
+    # returning frag-needed, so jumbo egress black-holes.
+    mtu: 1500
+  - gateway: 2602:fa6d:10:ffff::1

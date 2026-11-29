@@ -6,8 +6,8 @@ description: Vault-gated kubectl for fmt2 and sea1 — bin/vkube mints Vault ide
 # vkube
 
 Design, file map and the per-node steps: `docs/vkube.md`. Live on every
-control plane of both clusters. End state: the vkube patch in each
-`talconfig.yaml` `controlPlane.patches`; staged rollout and rollback patches:
+control plane of both clusters. End state:
+`infrastructure/talos/<cluster>/patches/controlplane/04-vkube.yaml`; staged rollout and rollback patches:
 `infrastructure/talos/vkube/`.
 
 ## Talos 1.14 on these clusters
@@ -25,9 +25,9 @@ control plane of both clusters. End state: the vkube patch in each
   if it fails there the file stays `{}` and the flag would crashloop the pod.
 - Each config change restarts the static pod. `KubeAuthenticationConfig`
   `configuration` is replaced whole by a patch, never merged.
-- talconfig pins talhelper to contract v1.13 (legacy layout); with
-  `talosVersion: v1.14.x` talhelper v3.1.17 emits multi-doc Kubernetes config
-  and rejects every `.cluster.apiServer` patch. See `talos-rolling-upgrades`.
+- `CONTRACT=v1.13.0` in `cluster.env` keeps the legacy layout; under a v1.14
+  contract `talosctl validate` rejects every `.cluster.apiServer` patch. See
+  `talos-rolling-upgrades`.
 - After a migration to `KubeAPIServerConfig`, Talos passes the flag itself and
   enables probes, so the document must then restate the stock anonymous block
   (`/livez`, `/readyz`, `/healthz`).

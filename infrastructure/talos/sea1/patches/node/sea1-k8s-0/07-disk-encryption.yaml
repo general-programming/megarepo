@@ -1,0 +1,14 @@
+# nodeID LUKS, NOT tpm -- hv-0 has a working TPM (/dev/tpm0) but Talos
+# seals to PCR 11, which systemd-stub only measures under Secure Boot.
+machine:
+  systemDiskEncryption:
+    ephemeral:
+      provider: luks2
+      keys:
+        - slot: 0
+          nodeID: {}
+    state:
+      provider: luks2
+      keys:
+        - slot: 0
+          nodeID: {}

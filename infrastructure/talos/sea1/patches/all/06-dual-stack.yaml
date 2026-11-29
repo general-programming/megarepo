@@ -1,0 +1,9 @@
+# IPv6 support
+cluster:
+  network:
+    podSubnets:
+      - 10.244.0.0/16
+      - fd40:10:244::/56
+    serviceSubnets:
+      - 10.96.0.0/12
+      - fd40:10:96::/108

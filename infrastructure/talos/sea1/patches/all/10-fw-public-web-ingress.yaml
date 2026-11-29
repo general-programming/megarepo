@@ -1,0 +1,18 @@
+# The only deliberately public listener. Traffic for the traefik LB VIP
+# (2602:fa6d:10:ffff::e00) arrives on a node before Cilium translates it, so
+# 80/443 must be open here or every public site behind traefik goes dark.
+# The NodePort range goes with it -- Cilium may or may not hand these to
+# nftables at all (see the hostPort/NodePort caveat in docs/), and a rule
+# that is never consulted is harmless while a missing one is an outage.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: public-web-ingress
+portSelector:
+  ports:
+    - 80
+    - 443
+    - 30000-32767
+  protocol: tcp
+ingress:
+  - subnet: 0.0.0.0/0
+  - subnet: ::/0

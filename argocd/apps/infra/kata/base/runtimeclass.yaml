@@ -13,6 +13,6 @@ overhead:
     cpu: 250m
 scheduling:
   # Merged into every kata pod's nodeSelector. Talos sets this label from
-  # talconfig nodeLabels, applied per node only after it boots the kata schematic.
+  # the node patches in infrastructure/talos, applied per node only after it boots the kata schematic.
   nodeSelector:
     generalprogramming.org/kata: "true"

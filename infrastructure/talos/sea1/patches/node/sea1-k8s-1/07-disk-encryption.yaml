@@ -1,0 +1,19 @@
+# nodeID LUKS, NOT tpm -- even though hv-1's TPM 2.0 works (/dev/tpm0,
+# tpm_version_major 2). Talos seals against PCR 11, the UKI measurement
+# made by systemd-stub, and that only happens under Secure Boot. With
+# Secure Boot off the node fails at boot with "PCR 11 not available" and
+# leaves a HALF-FORMED LUKS header behind, recoverable only via
+# `talosctl reset --system-labels-to-wipe EPHEMERAL`. Do not "fix" this
+# by enabling tpm without also enrolling Secure Boot keys.
+machine:
+  systemDiskEncryption:
+    ephemeral:
+      provider: luks2
+      keys:
+        - slot: 0
+          nodeID: {}
+    state:
+      provider: luks2
+      keys:
+        - slot: 0
+          nodeID: {}

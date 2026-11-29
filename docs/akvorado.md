@@ -79,7 +79,7 @@ We add an **L2** overlay for SEA1, which needs no router-side config:
   or it will ARP for an address it cannot own.
 
   This is expressed as a node label, `generalprogramming.org/no-lan-vip`, set in
-  `infrastructure/talos/sea1/talconfig.yaml` and selected with `DoesNotExist` —
+  `infrastructure/talos/sea1/patches/` and selected with `DoesNotExist` —
   the same shape as the existing `no-database` label. Not reused: `no-database`
   happens to sit on the right node today, but it means "no databases here", so
   keying VIP placement off it would break silently the moment it moves for
@@ -87,8 +87,8 @@ We add an **L2** overlay for SEA1, which needs no router-side config:
   generalises to a second off-LAN node without touching every consumer.
 
   `DoesNotExist` is deliberate: it selects every node until the label is
-  applied, so a talconfig that has not been rolled out yet degrades to today's
-  behaviour instead of leaving the DaemonSet unschedulable. The talconfig change
+  applied, so a Talos config that has not been rolled out yet degrades to today's
+  behaviour instead of leaving the DaemonSet unschedulable. The Talos config change
   needs a `talosctl` apply — it is not gitops-delivered, so it will not happen
   as a side effect of merging this.
 
@@ -202,7 +202,7 @@ and is strictly additive — leave it out of the first cut.
 ## Rollout phases
 
 **Phase 0 — MetalLB in SEA1**
-- Apply the talconfig label first (`talosctl`/talhelper) so
+- Apply the Talos node label first (`talosctl`) so
   `generalprogramming.org/no-lan-vip` exists on `sea1-k8s-103-0`. Until then the
   selectors match every node, including one that cannot own the VIP.
 - `argocd/apps/infra/metallb/sea1/{kustomization,l2.yaml}` — pool `10.3.3.0/28`

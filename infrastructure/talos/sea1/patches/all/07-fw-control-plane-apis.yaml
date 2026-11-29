@@ -1,0 +1,37 @@
+# Ingress firewall:
+# These nodes carry globally routable GUAs (2602:fa6d:10:ffff::110/111/112)
+# and nothing filters upstream, so every host service was reachable from the
+# public internet -- including ceph-mgr :9283, ceph-exporter :9926, cilium
+# :9962 and consul :8500, all of which answer unauthenticated. Rook runs ceph
+# as hostNetwork, so the ceph daemons bind those GUAs directly.
+#
+# Policy: anything internal (RFC1918, CGNAT/tailnet, ULA, the sea1 GUA /116,
+# fmt2) may reach every host service. The public internet gets only the web
+# ingress path. The default action lives in its own patch at the end so it can
+# be flipped independently of the rules.
+#
+# NOTE: `ingress: block` makes Talos add an unconditional
+#   meta l4proto ipv6-icmp limit rate 5/second accept
+# The 5 is hardcoded in the nftables chain controller and no config field
+# feeds it (siderolabs/talos#11546 is open, nothing shipped). The rule is an
+# `accept` with a limit, so over-budget packets do NOT drop there -- they fall
+# through to the rules below, which is what the icmpv6-ndp-pmtud rule exploits.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: control-plane-apis
+portSelector:
+  ports:
+    - 6443          # kube-apiserver
+    - 50000         # apid -- the talosctl path; losing it loses the cluster
+    - 50001         # trustd, node-to-node cert issuance
+    - 2379-2380     # etcd peer + client
+    - 10250         # kubelet; POD is required or the cadvisor scrape breaks
+  protocol: tcp
+ingress:
+  - subnet: 10.0.0.0/8
+  - subnet: 172.16.0.0/12
+  - subnet: 192.168.0.0/16
+  - subnet: 100.64.0.0/10
+  - subnet: fd00::/8
+  - subnet: 2602:fa6d:10:ffff::/116
+  - subnet: 2a0d:1a43::/32

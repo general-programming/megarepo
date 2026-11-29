@@ -164,7 +164,7 @@ Look inside the guest.
 | `sea1-k8s-2` | nvme7 | `KNGND122` | — | **latched**, `state=resetting` |
 
 **The DISCARD suppression protects only the broken one.** The udev rule lives in
-`sea1-k8s-2`'s *node* patch (`infrastructure/talos/sea1/talconfig.yaml`), not in
+`sea1-k8s-2`'s *node* patch (`infrastructure/talos/sea1/patches/node/sea1-k8s-2/`), not in
 a shared one, so the two drives still holding data are the two with DISCARD
 fully enabled at 2 TiB — and a whole-device TRIM is the one trigger demonstrated
 in the field. `sea1-k8s-1` also still carries `KNGND112`, which has the

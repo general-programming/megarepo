@@ -326,9 +326,8 @@ new_ca $P/$C-rotate.out key | sed 's/.*/"&"/' | sops set --value-stdin $f '["cer
 # talsecret == live, comparing hashes only
 sops decrypt --extract '["certs"]["k8s"]["key"]' $f | tr -d '\n' | sha256sum
 t -n $CP1 get mc v1alpha1 -o json | jq -r .spec | yq -r 'select(.version=="v1alpha1") | .cluster.ca.key' | tr -d '\n' | sha256sum
-cp infrastructure/talos/$C/clusterconfig/talosconfig $P/$C-talosconfig.bak   # talhelper rewrites it
 (cd infrastructure/talos && just gen $C)                        # runs check-ca.sh
-(cd infrastructure/talos/$C && talhelper gencommand apply --extra-flags="--dry-run -e 127.0.0.1:$PORT" | bash) > $P/$C-gen-diff.txt 2>&1
+(cd infrastructure/talos && just diff-all $C -e 127.0.0.1:$PORT) > $P/$C-gen-diff.txt 2>&1
 grep -E '^[-+]' $P/$C-gen-diff.txt | grep -c -E 'crt:|key:|acceptedCAs'   # 0; review the rest privately
 kill $PROXY; unset HTTPS_PROXY NO_PROXY
 git add infrastructure/talos/$C/kubernetes-ca.crt infrastructure/talos/$C/talsecret.sops.yaml   # one commit per cluster
@@ -337,11 +336,11 @@ git add infrastructure/talos/$C/kubernetes-ca.crt infrastructure/talos/$C/talsec
 sops dials the `vault_address` stored in the file
 (`https://vault-proxy.catgirls.dev:8200`) and ignores `VAULT_ADDR`. That name is
 gated from here while the same listener answers on 10.65.67.27:8200, and sops
-honours `HTTPS_PROXY`: hence the CONNECT proxy. talhelper also calls the image
-factory: hence `NO_PROXY`.
+honours `HTTPS_PROXY`: hence the CONNECT proxy (`just gen` starts its own if
+none is listening).
 
 The trap this closes: a talsecret still holding the old CA makes the next
-`talhelper genconfig` + apply put the old CA back and re-trust every revoked
+`just gen` + apply put the old CA back and re-trust every revoked
 cert. Updating `kubernetes-ca.crt` first arms `check-ca.sh`, which `just gen/diff/apply`
 run, so a stale talsecret fails loudly. A plain `talosctl apply-config` of an
 old generated file is not guarded: delete any `clusterconfig/*.yaml` from before

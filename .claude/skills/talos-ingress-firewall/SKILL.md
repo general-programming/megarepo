@@ -7,8 +7,8 @@ description: Filter the sea1 Talos nodes' host services with the Talos ingress f
 
 The sea1 nodes carry globally routable GUAs (`2602:fa6d:10:ffff::110/111/112`) and
 nothing filters upstream. Without this firewall every host service is on the
-public internet. Config lives in `infrastructure/talos/sea1/talconfig.yaml` under
-the cluster-wide `patches:` list.
+public internet. Config lives in `infrastructure/talos/sea1/patches/all/`, one
+`NN-fw-*.yaml` per document; the default action is the last file.
 
 ## What Talos generates that you must not duplicate
 
@@ -54,7 +54,7 @@ outside the cluster.
   `NetworkRuleConfig` with `protocol: icmpv6` and `ports: [1-65535]` accepts them
   (`ports` is mandatory and compiles to a match on the ICMPv6 checksum bytes, so
   the full range matches everything). Verified: 0% loss at 100 pps. See
-  `icmpv6-ndp-pmtud` in `talconfig.yaml`. Scope it to internal subnets, not
+  `12-fw-icmpv6-ndp-pmtud.yaml`. Scope it to internal subnets, not
   `::/0`, or you hand the internet an unmetered ICMP path.
 - **Established/related is accepted ahead of the limit**, so a single ping
   session runs at 100 pps loss-free and PMTUD Packet-Too-Big for a node flow is
@@ -91,13 +91,12 @@ talosctl -n 10.3.2.10 patch machineconfig --mode=try --timeout=5m -p @fw.yaml
 `--mode=try` reverts itself, so a bad config self-heals. It does not protect
 against a valid-but-wrong rule — have BMC before starting.
 
-Verify, then repeat with `--mode=no-reboot`, then land it in `talconfig.yaml`
-and confirm the repo renders what is live:
+Verify, then repeat with `--mode=no-reboot`, then land it under `patches/all/`
+and confirm the repo renders what is live (no content change; a pure document
+reorder is not one):
 
 ```bash
-talhelper genconfig -c talconfig.yaml -s talsecret.sops.yaml -o /tmp/gen
-# must equal the NetworkRuleConfig count in talconfig.yaml
-grep -c 'kind: NetworkRuleConfig' /tmp/gen/sea1-sea1-k8s-0.yaml
+cd infrastructure/talos && just gen sea1 && just diff-all sea1 -e 127.0.0.1:<relay-port>
 ```
 
 ## Verification set

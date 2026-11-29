@@ -1,0 +1,6 @@
+# Raise kubelet max pods from the Talos default of 110. 200 absorbs a whole
+# node's workload during a drain. Each node gets one /24, so ~250 is the ceiling.
+machine:
+  kubelet:
+    extraConfig:
+      maxPods: 200

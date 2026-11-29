@@ -1,0 +1,10 @@
+# Disable NIC tx checksum offload — works around the flannel VXLAN bad-UDP-checksum
+# bug (virtio_net + kernel offload corrupts inner checksums on encapsulated traffic,
+# silently dropping cross-node UDP/DNS). ref: flannel-io/flannel#1279, siderolabs/talos#8873
+# Confirmed 2026-08-08: ens18 is the only up ether device on all 8 nodes, and
+# this patch has never actually been applied (no ethernetspecs on any node).
+apiVersion: v1alpha1
+kind: EthernetConfig
+name: ens18
+features:
+  tx-checksum-ip-generic: false

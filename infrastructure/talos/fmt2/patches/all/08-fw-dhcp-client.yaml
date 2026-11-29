@@ -1,0 +1,12 @@
+# These nodes are DHCP clients (no static networkInterfaces above). A
+# renewal OFFER/ACK from the server does not always match conntrack, so
+# without this a lease expiry silently costs the node its address.
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: dhcp-client
+portSelector:
+  ports:
+    - 68
+  protocol: udp
+ingress:
+  - subnet: 10.0.0.0/8
