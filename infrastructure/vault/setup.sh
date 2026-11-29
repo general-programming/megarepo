@@ -11,3 +11,5 @@ vault policy write nomad-tls-policy nomad-tls-policy.hcl
 vault policy write nomad-server nomad-server-policy.hcl
 vault policy write k8s-read policy-k8s-read.hcl
 vault policy write k8s-read-fmt2 policy-k8s-read-fmt2.hcl
+vault policy write vkube-admin policy-vkube-admin.hcl
+vault policy write vkube-view policy-vkube-view.hcl
