@@ -14,6 +14,7 @@ spec:
       labels:
         app: docspell-joex
     spec:
+      automountServiceAccountToken: false
       dnsConfig:
         options:
           - name: ndots

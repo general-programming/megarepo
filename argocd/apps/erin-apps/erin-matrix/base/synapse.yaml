@@ -17,6 +17,7 @@ spec:
         prometheus.io/path: /_synapse/metrics
         reloader.stakater.com/auto: "true"
     spec:
+      automountServiceAccountToken: false
       securityContext:
         fsGroup: 991
         fsGroupChangePolicy: "OnRootMismatch"

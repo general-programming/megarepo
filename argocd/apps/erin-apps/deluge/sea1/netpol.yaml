@@ -61,10 +61,8 @@ spec:
     - toEntities:
         - host
         - remote-node
-    # deluge runs as the default ServiceAccount with its token automounted, so
-    # without this it can talk to the API server as that SA. The allow-list below
-    # would already exclude the API server, but egressDeny is the rule that
-    # survives someone later adding a broader allow.
+    # The pod mounts no API token and the allow-list below excludes the API
+    # server; egressDeny is the rule that survives someone later adding a broader allow.
     - toEntities:
         - kube-apiserver
   egress:

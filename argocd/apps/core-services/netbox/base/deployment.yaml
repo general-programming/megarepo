@@ -14,6 +14,7 @@ spec:
       labels:
         app: netbox
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: netbox
         image: netboxcommunity/netbox:v4.5-4.0.1
@@ -86,6 +87,7 @@ spec:
       labels:
         app: netbox-worker
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: netbox-worker
         image: netboxcommunity/netbox:v4.5-4.0.1

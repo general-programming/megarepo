@@ -13,6 +13,7 @@ spec:
       annotations:
         reloader.stakater.com/auto: "true"
     spec:
+      automountServiceAccountToken: false
       initContainers:
       - name: initialize-secrets
         image: docker.io/library/python:3

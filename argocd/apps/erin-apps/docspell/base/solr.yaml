@@ -15,6 +15,7 @@ spec:
       labels:
         app: solr
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: solr
           image: solr:9

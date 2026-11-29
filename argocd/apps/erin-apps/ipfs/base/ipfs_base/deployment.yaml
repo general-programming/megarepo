@@ -20,6 +20,7 @@ spec:
       labels:
         app: ipfs
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: ipfs
         image: ipfs/kubo:v0.39.0

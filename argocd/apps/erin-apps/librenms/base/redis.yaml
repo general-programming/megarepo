@@ -16,6 +16,7 @@ spec:
       labels:
         app: librenms-redis
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: redis
         image: redis:alpine

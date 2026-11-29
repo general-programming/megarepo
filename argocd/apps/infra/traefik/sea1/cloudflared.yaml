@@ -20,6 +20,7 @@ spec:
         prometheus.io/port: '2000'
         reloader.stakater.com/auto: "true"
     spec:
+      automountServiceAccountToken: false
       # Prefer spreading the 2 tunnel replicas across nodes for ingress HA, but
       # never block scheduling — a running tunnel matters more than perfect spread.
       topologySpreadConstraints:

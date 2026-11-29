@@ -53,7 +53,7 @@ spec:
     - toEntities:
         - host
         - remote-node
-    # Runs as the default ServiceAccount with its token automounted.
+    # The pod mounts no API token; deny the API server anyway.
     - toEntities:
         - kube-apiserver
   egress:

@@ -31,6 +31,7 @@ spec:
       labels:
         app: netbox-redis
     spec:
+      automountServiceAccountToken: false
       containers:
       - name: valkey
         image: valkey/valkey:9.0-alpine

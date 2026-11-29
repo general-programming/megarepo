@@ -28,6 +28,7 @@ spec:
       labels:
         app: rrdcached
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: rrdcached
           image: crazymax/rrdcached:edge
