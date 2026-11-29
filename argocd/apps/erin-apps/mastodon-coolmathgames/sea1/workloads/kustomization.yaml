@@ -97,7 +97,7 @@ patches:
   # with the runtime. Datastores, exporters and Argo hooks stay on runc.
   - target:
       kind: Deployment
-      name: mastodon-(web|streaming|sidekiq-all-queues)
+      name: mastodon-(web|streaming|sidekiq-(all-queues|scheduler))
     patch: |-
       - op: add
         path: /spec/template/spec/runtimeClassName
