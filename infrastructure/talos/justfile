@@ -11,7 +11,8 @@
 #
 # Always `just diff` before `just apply`. talhelper has silently dropped fields
 # before (bridgePort.master in v3.1.15), so the generated config is the source
-# of truth, not talconfig.yaml.
+# of truth, not talconfig.yaml. gen, diff and apply refuse configs whose
+# Kubernetes CA is not <cluster>/kubernetes-ca.crt (check-ca.sh).
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -21,23 +22,28 @@ default:
 # Render clusterconfig/ from talconfig.yaml. Validates disk selectors and CEL.
 gen cluster:
     cd {{cluster}} && talhelper genconfig
+    ./check-ca.sh {{cluster}}
 
 # Show what applying would change on one node. Never mutates.
 diff cluster node:
+    ./check-ca.sh {{cluster}}
     cd {{cluster}} && talhelper gencommand apply --node {{node}} --extra-flags=--dry-run | bash
 
 # Dry-run every node.
 diff-all cluster:
+    ./check-ca.sh {{cluster}}
     cd {{cluster}} && talhelper gencommand apply --extra-flags=--dry-run | bash
 
 # Apply one node's config.
 apply cluster node:
+    ./check-ca.sh {{cluster}}
     cd {{cluster}} && talhelper gencommand apply --node {{node}} | bash
 
 # Apply to every node in sequence, stopping at the first failure.
 apply-all cluster:
     #!/usr/bin/env bash
     set -euo pipefail
+    ./check-ca.sh {{cluster}}
     cd {{cluster}}
     talhelper gencommand apply | while read -r cmd; do
         [ -z "$cmd" ] && continue
