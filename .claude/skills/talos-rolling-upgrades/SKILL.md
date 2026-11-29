@@ -5,9 +5,25 @@ description: Upgrade the fmt2 and sea1 Talos clusters while preserving live conf
 
 # Rolling Talos and Kubernetes upgrades
 
-Commit version targets in `infrastructure/talos/<cluster>/talconfig.yaml`.
+Commit version targets in `infrastructure/talos/<cluster>/talconfig.yaml`, but
+not in `talosVersion`/`kubernetesVersion`: those pin talhelper's config
+contract (v1.13, the legacy layout both clusters run). Talos is the tag in
+`imageFactory.installerURLTmpl`; Kubernetes is the image pins in the "Running
+Kubernetes version" patches. `talhelper gencommand upgrade-k8s` and `genurl`
+use the anchors, so they name older versions: pass `--to` yourself.
 Check current upstream compatibility for Talos, Kubernetes, Cilium and KubeVirt;
 latest stable versions need not have overlapping tested support.
+
+Never set `talosVersion: v1.14.x` under talhelper v3.1.17 (archived, built on
+Talos machinery v1.14.0-alpha.2). It emits the multi-doc Kubernetes layout whose
+`KubeEtcdEncryptionConfig` names the secretbox key `key1`; live data is under
+`key2`, so applying it makes every Secret unreadable (fixed upstream in
+siderolabs/talos 570fe34f0, after alpha.2). It also drops the apiserver
+`certExtraSANs` and adds `FilesystemTrimConfig`.
+
+No-op proof without sops: copy the live secret fields into a generated config
+and `apply-config --dry-run` it. The diff is document-order sensitive; a
+reorder alone is not a content change.
 
 ## Reachability and backups
 

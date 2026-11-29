@@ -3,8 +3,16 @@ clusterName: sea1
 # tainted NoSchedule and nothing lands on them.
 allowSchedulingOnControlPlanes: true
 endpoint: https://kube.sea1.generalprogramming.org:6443
-talosVersion: v1.14.6
-kubernetesVersion: v1.37.2
+# Contract pins, not the running versions: talhelper v3.1.17 (archived) takes
+# the config layout from talosVersion, and v1.14 means its pre-release multi-doc
+# output (see .claude/skills/talos-rolling-upgrades). v1.13 is the layout live.
+talosVersion: v1.13.0
+# talhelper refuses Kubernetes > 1.36 for contract v1.13; the running images are
+# pinned in the "Running Kubernetes version" patches.
+kubernetesVersion: v1.36.0
+imageFactory:
+  # The running Talos version is this tag. Bump it, never talosVersion.
+  installerURLTmpl: "{{.RegistryURL}}/{{.Mode}}-installer{{if .Secureboot}}-secureboot{{end}}/{{.ID}}:v1.14.6"
 additionalMachineCertSans:
   - kube.sea1.generalprogramming.org
 nodes:
@@ -24,11 +32,6 @@ nodes:
     # A0070D8D, sdb is A0062F31, and both are halves of the live rpool mirror.
     installDiskSelector:
       wwid: "naa.5001173100a5f280"
-
-    # Secure Boot is off in firmware (mokutil: SecureBoot disabled), so this
-    # must be the NON-secureboot image. Node-level machineSpec.secureboot is
-    # silently ignored; pinning the URL is the only reliable override.
-    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
       customization:
@@ -172,12 +175,6 @@ nodes:
     # This value is PER HOST; verified on hv-1 2026-08-05.
     installDiskSelector:
       wwid: "naa.5001173100a329d8"
-
-    # Non-secureboot image: Secure Boot is off in firmware and enrolling the
-    # Sidero key needs a console we do not have. Node-level
-    # `machineSpec: {secureboot: false}` is silently ignored -- the controlPlane
-    # block's `secureboot: true` wins -- so the URL must be pinned explicitly.
-    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
       # Same schematic as sea1-k8s-2 -- same chassis, same extensions.
@@ -389,16 +386,6 @@ nodes:
     # This value is PER HOST.
     installDiskSelector:
       wwid: "naa.5001173100a30ce8"
-
-    # Secure Boot is off in firmware on these R640s and enrolling the Sidero key
-    # needs a console we do not have, so this must be the NON-secureboot image.
-    #
-    # `machineSpec: {secureboot: false}` at node level DOES NOT WORK -- verified:
-    # talhelper still emitted metal-installer-secureboot because the controlPlane
-    # block's `secureboot: true` wins (false is indistinguishable from unset).
-    # Pinning the image URL explicitly is the only reliable override. talhelper
-    # appends the version tag from talosVersion.
-    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
       # factory.talos.dev schematic c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
@@ -662,7 +649,9 @@ worker:
           - siderolabs/qemu-guest-agent
 controlPlane:
   machineSpec:
-    secureboot: true
+    # Secure Boot is off in firmware on every sea1 node, so the non-secureboot
+    # installer. talhelper ignores a node-level false; it must be set here.
+    secureboot: false
   machineFiles:
     - content: |
         -----BEGIN CERTIFICATE-----
@@ -759,6 +748,64 @@ controlPlane:
                 verbs: ["get", "list", "watch"]
               # -- everything else --
               - level: Metadata
+    - # Running Kubernetes version; kubernetesVersion above is only talhelper's anchor.
+      |-
+      machine:
+        kubelet:
+          image: ghcr.io/siderolabs/kubelet:v1.37.2
+      cluster:
+        apiServer:
+          image: registry.k8s.io/kube-apiserver:v1.37.2
+        controllerManager:
+          image: registry.k8s.io/kube-controller-manager:v1.37.2
+        scheduler:
+          image: registry.k8s.io/kube-scheduler:v1.37.2
+        proxy:
+          image: registry.k8s.io/kube-proxy:v1.37.2
+    - # Break-glass admin kubeconfigs from `talosctl kubeconfig` expire after an hour.
+      |-
+      cluster:
+        adminKubeconfig:
+          certLifetime: 1h
+    - # vkube (docs/vkube.md). On the legacy .cluster.apiServer path Talos never
+      # passes --authentication-config, so the flag is ours and there is no anonymous block.
+      |-
+      cluster:
+        apiServer:
+          extraArgs:
+            authentication-config: /system/config/kubernetes/kube-apiserver/authentication-config.yaml
+      ---
+      apiVersion: v1alpha1
+      kind: StaticHostConfig
+      name: 10.65.67.27
+      hostnames:
+        - vault-proxy.catgirls.dev
+      ---
+      apiVersion: v1alpha1
+      kind: KubeAuthenticationConfig
+      configuration:
+        jwt:
+          - issuer:
+              url: https://vault-proxy.catgirls.dev:8200/v1/identity/oidc
+              audiences:
+                - k8s-sea1
+            claimValidationRules:
+              - expression: "has(claims.username) && claims.username.matches('^[a-z0-9][a-z0-9._-]{0,62}$')"
+                message: username claim must be the LDAP alias name
+            claimMappings:
+              username:
+                claim: username
+                prefix: "vault:"
+              groups:
+                claim: groups
+                prefix: "vault:"
+              uid:
+                claim: sub
+            userValidationRules:
+              - expression: "!user.username.startsWith('system:')"
+                message: username must not carry the system prefix
+              - expression: "user.groups.all(g, !g.startsWith('system:'))"
+                message: groups must not carry the system prefix
 patches:
   - # DO NOT REMOVE. Cilium is the CNI (argocd/apps/infra/cilium/sea1);
     # dropping this reinstalls flannel under a running Cilium cluster.
