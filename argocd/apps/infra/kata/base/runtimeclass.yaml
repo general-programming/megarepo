@@ -1,0 +1,17 @@
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: kata
+# Cloud Hypervisor handler registered by the siderolabs/kata-containers extension.
+handler: kata
+# kata-deploy 4.3.1's clh default, same as the extension README.
+overhead:
+  podFixed:
+    memory: 130Mi
+    cpu: 250m
+scheduling:
+  # Merged into every kata pod's nodeSelector. Talos sets this label from
+  # talconfig nodeLabels, applied per node only after it boots the kata schematic.
+  nodeSelector:
+    generalprogramming.org/kata: "true"

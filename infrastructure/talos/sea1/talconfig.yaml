@@ -28,7 +28,7 @@ nodes:
     # Secure Boot is off in firmware (mokutil: SecureBoot disabled), so this
     # must be the NON-secureboot image. Node-level machineSpec.secureboot is
     # silently ignored; pinning the URL is the only reliable override.
-    talosImageURL: factory.talos.dev/metal-installer/7e1f6386358eb4d68cf5a947ce712411b656380140d20539357e4a9a627b76a5
+    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
       customization:
@@ -42,6 +42,7 @@ nodes:
             - siderolabs/util-linux-tools
             - siderolabs/nvme-cli
             - siderolabs/mellanox-mstflint
+            - siderolabs/kata-containers
 
     nodeLabels:
       generalprogramming.org/lan-bridge: "true"
@@ -175,7 +176,7 @@ nodes:
     # Sidero key needs a console we do not have. Node-level
     # `machineSpec: {secureboot: false}` is silently ignored -- the controlPlane
     # block's `secureboot: true` wins -- so the URL must be pinned explicitly.
-    talosImageURL: factory.talos.dev/metal-installer/7e1f6386358eb4d68cf5a947ce712411b656380140d20539357e4a9a627b76a5
+    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
       # Same schematic as sea1-k8s-2 -- same chassis, same extensions.
@@ -190,6 +191,7 @@ nodes:
             - siderolabs/util-linux-tools
             - siderolabs/nvme-cli
             - siderolabs/mellanox-mstflint
+            - siderolabs/kata-containers
 
     nodeLabels:
       generalprogramming.org/lan-bridge: "true"
@@ -393,10 +395,10 @@ nodes:
     # block's `secureboot: true` wins (false is indistinguishable from unset).
     # Pinning the image URL explicitly is the only reliable override. talhelper
     # appends the version tag from talosVersion.
-    talosImageURL: factory.talos.dev/metal-installer/7e1f6386358eb4d68cf5a947ce712411b656380140d20539357e4a9a627b76a5
+    talosImageURL: factory.talos.dev/metal-installer/c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
 
     schematic:
-      # factory.talos.dev schematic 7e1f6386358eb4d68cf5a947ce712411b656380140d20539357e4a9a627b76a5
+      # factory.talos.dev schematic c3f20cf1885655accabb93b0b48c0de0cd4d64dcf5c43852f23cadfdcaedac53
       customization:
         extraKernelArgs:
           # There is no console at sea1 today. These make iDRAC Serial-over-LAN
@@ -413,6 +415,7 @@ nodes:
                                             # OSD-prepare pod and Talos lacks these
             - siderolabs/nvme-cli           # 8 NVMe per host
             - siderolabs/mellanox-mstflint  # CX4 Lx firmware
+            - siderolabs/kata-containers    # containerd handlers kata (CLH), kata-qemu
           # NOT included: qemu-guest-agent (meaningless on metal), mellanox-ofed
           # (mlx5_core is in-kernel), iscsi-tools, mei.
 
