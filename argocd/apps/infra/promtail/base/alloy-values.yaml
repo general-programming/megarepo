@@ -216,3 +216,15 @@ controller:
       - name: alloy-wal
         persistentVolumeClaim:
           claimName: alloy-wal
+
+# Only discovery.kubernetes (role pod) and loki.source.kubernetes talk to the API.
+# clusterRules must stay non-empty: the chart concatenates both lists, so [] renders invalid YAML.
+rbac:
+  rules:
+    - apiGroups: [""]
+      resources: ["pods"]
+      verbs: ["get", "list", "watch"]
+  clusterRules:
+    - apiGroups: [""]
+      resources: ["pods/log"]
+      verbs: ["get"]
