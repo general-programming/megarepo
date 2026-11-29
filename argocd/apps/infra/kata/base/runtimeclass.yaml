@@ -5,10 +5,11 @@ metadata:
   name: kata
 # Cloud Hypervisor handler registered by the siderolabs/kata-containers extension.
 handler: kata
-# kata-deploy 4.3.1's clh default, same as the extension README.
+# An idle sandbox measured ~270 MB of host RSS (VMM, shim, virtiofsd) on sea1;
+# upstream's 130Mi undercounts it. CPU is kata-deploy's clh default.
 overhead:
   podFixed:
-    memory: 130Mi
+    memory: 300Mi
     cpu: 250m
 scheduling:
   # Merged into every kata pod's nodeSelector. Talos sets this label from
