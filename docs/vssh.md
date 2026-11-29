@@ -24,6 +24,16 @@ Deriving one from the other is wrong in both directions — `vssh root@host` mus
 still ask the CA for an `admin` certificate, because a `root` principal is
 refused.
 
+Hosts that need a specific path:
+
+| Host | Path |
+| --- | --- |
+| `fmt2-hv-14-07-52-100..104` (PVE) | `vssh localadmin@10.65.67.100`…`.104`. The public DNS record says 10.65.57.x; only the internal resolver (10.65.67.5) has the right address |
+| `fmt2-core-0` | `vssh localadmin@79.110.170.4` |
+| Talos nodes | no direct Talos API from workstations; `kubectl --context vkube-admin@<site> get nodes -o wide` for versions (the view role cannot list nodes) |
+| KubeVirt guests | OS and kernel without a login: `kubectl get vmi -A`, `.status.guestOSInfo` |
+| `fmt2-vault-00..02` | no QEMU guest agent and no trusted host key yet |
+
 `bin/` is already on `PATH` inside the devenv shell — `.envrc` appends both
 `bin/` and `scripts/`, so `direnv allow` is all that is needed.
 
