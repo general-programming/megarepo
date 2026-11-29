@@ -20,7 +20,7 @@ policy: drop
   - matchConntrackState: [established, related]   <- all node egress works
   - matchConntrackState: [invalid]                <- dropped
   - matchSourceAddress: [10.244.0.0/16, fd40:10:244::/56,
-                         10.96.0.0/12, d40:10:96::/108]
+                         10.96.0.0/12, fd40:10:96::/108]
 ```
 
 So **node egress, pod→node, and pod→pod need no rules**. Talos auto-allows the

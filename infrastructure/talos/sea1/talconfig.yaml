@@ -853,7 +853,7 @@ patches:
           - fd40:10:244::/56
         serviceSubnets:
           - 10.96.0.0/12
-          - d40:10:96::/108
+          - fd40:10:96::/108
 
   # Ingress firewall:
   # These nodes carry globally routable GUAs (2602:fa6d:10:ffff::110/111/112)

@@ -78,9 +78,8 @@ podSubnets:     [10.244.0.0/16, fd00:cafe:cafe:1::/56]
 serviceSubnets: [10.96.0.0/12,  fd00:cafe:cafe:2::/108]
 ```
 
-> **Do not copy sea1's service prefix literally.** Its talconfig reads
-> `d40:10:96::/108`, which parses as `0d40:…` — outside ULA entirely, almost
-> certainly a typo for `fd40:10:96::/108`. Worth raising on sea1 separately.
+> sea1's service prefix was `d40:10:96::/108` (`0d40:…`, outside ULA) and is now
+> `fd40:10:96::/108`; see `docs/sea1-service-cidr-migration.md`.
 
 ---
 

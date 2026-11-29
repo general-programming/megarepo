@@ -11,6 +11,10 @@ spec:
           # Chart 41 puts ServiceSpec fields under spec; service.type is ignored.
           spec:
             type: ClusterIP
+            # cloudflared's origin. Unpinned, a recreate comes back SingleStack IPv4.
+            ipFamilyPolicy: SingleStack
+            ipFamilies:
+              - IPv6
         ports:
           # asDefault declared so any future non-default entrypoint is opt-in:
           # with defaults present, a router with no entryPoints binds only to
