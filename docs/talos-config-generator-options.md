@@ -47,10 +47,10 @@ From `fmt2/talconfig.yaml` (432 lines), `sea1/talconfig.yaml` (1018 lines) and t
 | Option | Health | Legacy contract on 1.14 nodes | Secrets (sops + Vault transit) | Diff before apply | Upgrades | Schematics | Migration | Lock-in |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **talosctl + justfile** | Sidero upstream; v1.14.7 2026-11-24, 1.15 in beta [P] | Yes, `--talos-version` [T] | `--with-secrets <(sops -d …)`; sops 3.13.3 already uses the transit key | `apply-config --dry-run` [T] | `talosctl upgrade --image`, `upgrade-k8s` (what the skill already does) | wrapper builds the image from a recorded ID | ~1 day; prototype matches live on 11/11 [T] | none |
-| **topf** (postfinance) | MIT, v0.6.2 2026-10-23, ~monthly; 2 main committers; machinery 1.14.7 [P] | **No**: contract = node's running version first (`internal/topf/node.go`, v0.6.2 and main) [P] | sops auto-decrypt, vals `ref+vault://`; reads talsecret as-is [P] | `apply --dry-run` (exit 2 on change), redacted [P] | `topf upgrade` with drain/staging; k8s via talosctl [P] | `@schematic.yaml`, local ID, per node [P] | forces the multi-doc move at adoption | low (patch dirs) |
-| talstomize | 1 maintainer, created 2026-08-06, v1.0.5 2026-11-28 [P] | Partly: one `talosVersion` is contract and tag; an explicit install-image patch wins, then `diff` reports a version mismatch [P] | sops for the bundle; `${VAR}` substitution over whole files, comments included [P] | `diff` vs live config, version, extensions [P] | none by design [P] | POSTs schematic each build; secure-boot not documented [P] | medium; adds an implicit hostname patch (fmt2 uses `auto: stable`) [S] | low; bus factor 1 |
+| **topf** (postfinance) | MIT, v0.6.2 2026-10-23, ~monthly; 2 main committers; machinery 1.14.7 on main [P] | **No**: contract = live node's version, then `talosVersion` (`Node.TalosVersion()`, v0.6.2 and main b77dc60). Only offline `render` honours `talosVersion`, which also sets the installer tag; no override for `apply`/`upgrade` [P] | shells out to `sops` for every file, then `vals`; reads `talsecret.sops.yaml` as-is via `secretsPath` [P] | `apply --dry-run` (exit 2 on change), redacted [P] | `topf upgrade` with drain/staging; k8s via talosctl [P] | `@schematic.yaml`, local ID, per node [P] | forces the multi-doc move at adoption | low (patch dirs) |
+| talstomize | 1 maintainer (plus a bot), created 2026-08-06, v1.0.5 2026-11-28 [P] | Yes, with an explicit `machine.install.image` patch: `talosVersion: v1.13.0` is then contract only. `diff` compares the running version to that patch's tag and skips its extension and kernel-arg checks [P] | `sops --decrypt` for the bundle only; patches get `${VAR}` substitution over the whole file, comments included [P] | `diff` vs live config, version, extensions [P] | none by design [P] | POSTs schematic each build; secure-boot not documented [P] | medium; an unconditional static hostname patch from the node name runs first (fmt2 uses `auto: stable`) [P] | low; bus factor 1 |
 | talm (cozystack) | Apache-2.0, v0.36.0 2026-10-20, monthly minors [P] | Yes, `templateOptions.talosVersion` [P] | own age key (`talm.key`), no sops/Vault [P] | drift preview on apply [P] | wraps `upgrade`; no `upgrade-k8s` [P] | chart values | high: rewrite as Helm-style charts + node files | medium (vendored charts) |
-| Omni SaaS / self-hosted | BSL-1.1 (MPL-2.0 on 2030-11-20), v1.14.1 2026-11-27 [P] | import keeps the initial contract [P] | Omni holds the PKI in its etcd; self-hosted storage key can sit in Vault [P]; no sops | UI/omnictl [S] | Omni-orchestrated | native | `omnictl cluster import`; cluster locked, SideroLink docs added, CA rotation to clear `tainted-by-importing` [P] | high |
+| Omni SaaS / self-hosted | BSL-1.1 (MPL-2.0 on 2030-11-20), v1.14.1 2026-11-27 [P] | Yes: base config is generated against the cluster's initial Talos version for life (`client/pkg/machineconfig`) [P] | Omni generates and keeps the PKI; no API caller, Admin included, can read it [P]; no sops | `omnictl cluster template diff` (resources), UI config history [P] | Omni-orchestrated; control planes roll one at a time and cannot be locked [P] | `ExtensionsConfigurations` + `KernelArgs` [P] | in-place `omnictl cluster import`, then CA rotation [P] | high: no release path, PKI not exportable [P] |
 | OpenTofu `siderolabs/talos` | MPL, v0.12.0 2026-09-21, v0.13 alphas [P] | Yes, `talos_version` [P] | secrets land in state unless ephemeral + write-only (OpenTofu ≥ 1.11) [P] | the config is a Sensitive attribute: plan shows a hash, not a config diff [P] | `talos_machine` image upgrade + drain, `talos_cluster` upgrade-k8s [P] | `talos_image_factory_schematic` [P] | adopt 11 machines into state; `talos_machine` import is v0.13-alpha [P] | medium |
 | Pulumi `pulumiverse/talos` | v0.8.1 2026-07-29, bridges TF provider v0.11.0 + machinery v1.13.0 [P] | — | as TF | — | — | — | `pulumi/` is an empty skeleton | drop |
 | CABPT / CACPPT / Sidero Metal | READMEs: "no longer actively developing", use Omni [P] | | | | | | | drop |
@@ -65,21 +65,167 @@ Terraform state here lives in an R2 bucket with no state encryption configured
 documented as compatible with Vault 1.14 only, not later BUSL Vault such as this 2.0.1
 server [P].
 
-Omni pricing [P, siderolabs.com/pricing]: Hobby free up to 10 nodes and 2 users (this
-estate has 11 nodes); Startup $25/node/month. The BSL grant allows "personal use in a
-home lab", but not use for "any environment on which Customer's own development,
-operations, or business depends".
+## Secrets in topf and talstomize
+
+Neither embeds sops: both run the `sops` binary, so anything sops decrypts works,
+`hc_vault_transit` included, and neither needs sops glue of its own [P].
+
+| | topf v0.6.2 / main | talstomize v1.0.5 |
+| --- | --- | --- |
+| Where the bundle lives | `secretsPath` (default `secrets.yaml` beside `topf.yaml`), or a `secretsProvider` binary run as `<bin> secrets get\|put <cluster>` (stdout/stdin YAML) | `secrets:` path |
+| Decryption | every non-template file (bundle, `topf.yaml`, patches, schematics): `sops filestatus`, then `sops decrypt`, then `vals eval` if a value starts `ref+<scheme>://` (`internal/secrets/resolver.go`) | bundle only, when it has a top-level `sops:` key (`internal/sops/sops.go`); no vals |
+| Generation | a missing bundle is generated (prompt unless `--confirm=false`) and written via `sops encrypt --filename-override`. v0.6.2 writes plaintext if that call fails for any reason; main (4726397, unreleased) aborts unless sops is absent or no creation rule matches | never |
+| Output | bundle keys, sops- and vals-resolved values and the live node's secrets are masked (`--redact`, default on) | not masked |
+
+- A wrong `secretsPath` reads as a new cluster and topf offers a fresh PKI. Keep
+  `check-ca.sh` in front of every apply and never pass `--confirm=false`.
+- sops honours `HTTPS_PROXY`, so `vault-connect-proxy.py` works unchanged. The Talos
+  client honours it too (`pkg/machinery/client/dialer/proxy.go`, `x/net/http/httpproxy`),
+  as does the talosctl talstomize runs: with only `NO_PROXY=factory.talos.dev`, every
+  node connection goes to the CONNECT proxy and gets 403. Add the node subnets to
+  `NO_PROXY` (CIDRs work), or put a `sops` wrapper that sets the proxy first on `PATH`.
+- topf re-renders against the live node on every `apply`, `apply --dry-run` and
+  `upgrade`, so Vault and the proxy sit on every diff. The talosctl wrapper needs them
+  only for `gen`.
+- topf dials each node's apid on :50000 itself, with an os:admin cert minted from the
+  bundle (`internal/topf/client.go`). It has no `-e` relay, so the port-forward path
+  in talos-rolling-upgrades does not apply.
+
+topf, concretely: `<cluster>/topf.yaml` (clusterName, clusterEndpoint,
+kubernetesVersion, talosVersion, `schematicId: "@schematics/<name>.yaml"`,
+`secretsPath: talsecret.sops.yaml`, nodes with host/ip/role) beside the same
+`all/`, `control-plane/`, `worker/`, `node/<host>/` patch files, and recipes such as
+
+```bash
+HTTPS_PROXY=http://127.0.0.1:15079 NO_PROXY=factory.talos.dev,<node subnets> \
+  topf --topfconfig sea1/topf.yaml --nodes-filter '^sea1-k8s-2$' apply --dry-run
+```
+
+That replaces `render.sh`, `cluster.env` and `nodes.tsv`: about the same amount of
+glue, plus a binary in `devenv.nix`. talstomize needs `secrets: talsecret.sops.yaml`,
+every patch listed by path per role or node, a per-node install-image patch, and the
+same `NO_PROXY` (it shells out to talosctl and POSTs schematics on every build).
+
+## Omni for sea1
+
+### Licence and price [P]
+
+- SaaS Hobby: free, "up to 10 nodes · 2 users", "solo and small setups", clusters on
+  Talos community edition; announced at TalosCon (Sidero blog, 2026-10-23). The pricing
+  page states no use restriction, support level or SLA; a third-party issue reports
+  community support only [S]. Three nodes fit.
+- SaaS Startup: $25/node/month, up to 50 nodes: $75/month for sea1.
+- SaaS terms (siderolabs.com/omni-msa, EULA effective March 2026): use "solely for
+  Customer's internal business operations"; free-of-charge services are "AS IS", can be
+  terminated at Sidero's discretion, and their "Customer Data may be deleted after
+  thirty (30) days". Whether Hobby counts as that free trial is not stated. The 99%
+  monthly SLA credits 2% of fees, so nothing on Hobby, and excludes self-hosted.
+- Self-hosted: the BSL grant covers only evaluation and "personal use in a home lab";
+  "any environment on which Customer's own development, operations, or business
+  depends ... requires a commercial license, regardless of how that environment is
+  designated". Sidero's guidance adds "there is no free production tier regardless of
+  size". sea1 carries the public ingress, databases and Ceph, so self-hosting it needs
+  a licence. No self-hosted list price; Enterprise Linux ($25/core/year, unstated
+  minimums) and the Director plans include Omni Enterprise; Director Plus on-prem starts
+  at 100 cores. The BSL does not govern SaaS use.
+
+### What Omni takes over
+
+- **PKI.** Import reads the cluster secrets into Omni's state (SaaS: AES-256 at rest,
+  master key in Sidero's Vault). No API caller, Admin included, can read
+  `ClusterSecrets` (`internal/pkg/authz/decide_test.go`), so `talsecret.sops.yaml` stops
+  being authoritative and cannot be refreshed. With etcd backups enabled the vendor
+  holds both the snapshots and the secretbox key [inference].
+- **Import.** `omnictl cluster import --nodes … --initial-talos-version …
+  --initial-kubernetes-version … --dry-run`, then without `--dry-run`: no reinstall,
+  no Omni image. It saves a zip of the live configs, adds `SideroLinkConfig`,
+  `EventSinkConfig` and `KmsgLogConfig` documents, keeps factory schematics, turns
+  each node's difference from a generated default into a patch and locks the cluster.
+  `omnictl cluster unlock` hands over. The cluster stays `tainted-by-importing` until
+  `secret rotate talos-ca` and `secret rotate kubernetes-ca`, which repeats the
+  k8s-ca-rotation work (Vault kubernetes auth CA, `kubernetes-ca.crt`, pod restarts).
+- **Endpoint.** `cluster.controlPlane.endpoint` is forbidden; Omni sets it to its own
+  per-cluster load balancer on the SideroLink address (`cluster_loadbalancer.go`) and
+  rewrites the control-plane static pods at unlock. Workloads keep running while Omni is
+  unreachable (KubePrism, discovery). vkube's direct path to :6443 is untouched [S].
+- **Config.** Patches at cluster, machine-set or machine scope. sea1's
+  `.cluster.apiServer.extraArgs`, `auditPolicy`, `KubeAuthenticationConfig`,
+  `StaticHostConfig`, `NetworkRuleConfig`, `ExtensionServiceConfig`, sysctls, udev,
+  bond/bridge/addresses and `UserVolumeConfig` are all outside the forbidden list
+  (`client/pkg/omni/resources/omni/config_patch.go`); only `audit-log-*` extraArgs are
+  silently dropped. Forbidden: CAs, tokens, `KubeEtcdEncryptionConfig`,
+  `machine.install.disk`/`image`/`extensions`, `UnattendedInstallConfig` (install disk
+  is `MachineInstallDiskConfig`; static IPs for a fresh install go in `KernelArgs`).
+  Extensions (kata included) and console args move to `ExtensionsConfigurations` and
+  `KernelArgs`; changing either re-images the node. The installer tag follows the
+  cluster's Talos version while the contract stays the initial one, which meets the
+  legacy-layout requirement. `talosctl apply-config` is blocked.
+- **Network.** Each node dials the Omni endpoint on 443/tcp and 51820/udp, or carries
+  WireGuard in gRPC over 443 through a CONNECT proxy. This is host traffic on a separate
+  `siderolink` interface, which Talos's ingress firewall already accepts; br0 and pod
+  egress are not in its path. Check Cilium's device auto-detection does not adopt
+  `siderolink` before importing [S]. Losing that egress, which sea1 has had trouble with,
+  loses management, not workloads.
+- **Access and break glass.** talosctl and kubectl go through Omni's proxy with Omni
+  login. Break glass on SaaS is enabled by Sidero support, and yields `os:operator`,
+  which "does not permit `ApplyConfiguration`"; the os:admin talosconfig exists only in
+  debug builds (`management.go` `getRaw`). Until talos-ca is rotated the existing
+  os:admin talosconfig still works: keeping it means living with the taint.
+- **Upgrades.** Omni drains, upgrades and uncordons, control planes first with etcd
+  checks, and runs `upgrade-k8s`-like steps. Control-plane machine sets roll one machine
+  at a time and cannot be locked; every sea1 node is a control plane, so the per-node
+  steps in talos-rolling-upgrades (cordon-ahead guest migration, CNPG promote, Ceph
+  `noout`, sentinel failover) can only be sequenced with healthcheck Jobs, which gate
+  Talos upgrades only, not config changes or Kubernetes upgrades. A cluster patch rolls
+  to all three nodes; one-node trials need machine-scoped patches.
+- **GitOps.** Cluster templates in git (`omnictl cluster template validate`, `diff`,
+  `sync`) with a service-account token; machines are named by UUID. Whether an imported
+  cluster can be put under a template is not documented.
+- **Identity.** SaaS logs in through Auth0 (GitHub and others), SAML by support ticket;
+  self-hosted needs Auth0, OIDC or SAML. authentik runs on sea1, so as Omni's IdP it
+  would make sea1's recovery depend on sea1; SaaS's own login avoids that. Audit log for
+  Auditor and Admin roles, exportable.
+- **Leaving.** No release path for an unlocked cluster: `import abort` works only while
+  locked, `cluster delete` tears machines down. After CA rotation no os:admin credential
+  exists outside Omni, so the exit is a node-by-node reinstall into a new cluster, with
+  Ceph and KubeVirt moved each time.
+
+### Hybrid against one toolchain
+
+What sea1 would gain: a management path that does not need apid reachable from the
+desktop (nodes dial out, replacing the port-forward and socat relays), streamed machine
+logs, config history, an audit log, one-command CA rotation and S3 etcd backups.
+
+What it costs:
+
+- **Hybrid (Omni sea1, talosctl fmt2).** Two toolchains, accounts and mental models;
+  talos-rolling-upgrades, k8s-ca-rotation, vkube and talos-ingress-firewall fork per
+  cluster. The cluster with public ingress, Ceph and KubeVirt is the one that gains an
+  outbound dependency and a vendor-held PKI, and its upgrade constraints are the ones
+  Omni's automation cannot sequence. An Omni outage stops sea1 management; losing the
+  account loses sea1's PKI.
+- **talosctl for both.** One procedure set, PKI in git under sops, no outbound
+  dependency. The blast radius is an operator mistake, bounded by `apply-config --dry-run`
+  and one-node applies.
+- **topf for both.** One toolchain with redacted diffs and drain-aware upgrades, at the
+  price of the multi-doc move at adoption and Vault on every diff.
+
+The hybrid is not worth it. If remote reachability is the pain, give the desktop a
+tailnet route to apid first.
 
 ## Recommendation
 
-1. **Plain `talosctl gen config` + `talosctl machineconfig patch` behind the justfile.**
-   It is Sidero's documented "Reproducible Machine Configuration" workflow (pinned
-   `--talos-version`, `--with-secrets`, patch files) [P], keeps contract v1.13 as long
-   as needed, uses the same binary for the later multi-doc move, keeps sops + Vault
-   transit unchanged, and adds no dependency. Proven equal to live on all 11 nodes [T].
+1. **Plain `talosctl gen config` + `talosctl machineconfig patch` behind the justfile,
+   for both clusters.** It is Sidero's documented "Reproducible Machine Configuration"
+   workflow (pinned `--talos-version`, `--with-secrets`, patch files) [P], keeps contract
+   v1.13 as long as needed, uses the same binary for the later multi-doc move, keeps
+   sops + Vault transit unchanged with the proxy needed only at render, and adds no
+   dependency. Proven equal to live on all 11 nodes [T].
 2. **topf**, if the wrapper grows into a tool. Best-maintained dedicated generator, same
-   patch-directory model, sops and vals built in. Adopt it together with the contract
-   bump, since it cannot keep v1.13 on nodes running 1.14.
+   patch-directory model, sops and vals through the binaries, redacted diffs. Adopt it
+   together with the contract bump, since it cannot keep v1.13 on nodes running 1.14.
+
+Not Omni, for sea1 alone or both: see [Hybrid against one toolchain](#hybrid-against-one-toolchain).
 
 ## Migration sketch (talosctl + justfile)
 
@@ -188,8 +334,9 @@ talos-rolling-upgrades skill. Applying is optional: a no-op on fmt2, a reorder o
 
 About one focused day: half a day moving patches with comments, two hours on the
 justfile, one to two hours on the proof, an hour on skill and devenv updates. topf would
-be two to three days because the multi-doc move comes with it; Omni is several days plus
-licensing and a CA rotation.
+be two to three days because the multi-doc move comes with it. Omni for sea1 is two to
+four days (import, both CA rotations with the Vault and vkube follow-up, patch cleanup,
+forked skills) before any licensing question.
 
 ## Later: multi-doc layout
 
@@ -214,10 +361,13 @@ v1.15, avoids two rewrites.
 
 ## Not verified
 
-- Omni beyond its docs: interaction with vkube's `KubeAuthenticationConfig`, diff UX,
-  air-gapped operation with Vault.
-- topf and talstomize against live nodes (read from source and docs only);
-  talstomize's hostname patch on fmt2.
+- Omni against sea1: Cilium device detection with a `siderolink` interface, vkube after
+  the endpoint rewrite, whether multi-document patches work as `file:` template patches,
+  putting an imported cluster under a template, and the SideroLink endpoint's address
+  families.
+- Whether Hobby is a "trial" under the Omni terms' free-of-charge clause (30-day data
+  deletion), and its support level beyond third-party reports.
+- topf and talstomize against live nodes (read from source and docs only).
 - Whether the multi-doc rewrite needs reboots, and whether Talos then passes
   `--authentication-config` itself (the patch comments say the legacy path does not).
 - OpenTofu's `openbao` key provider against Vault 2.0.1.
@@ -230,8 +380,8 @@ v1.15, avoids two rewrites.
 2. When to leave contract v1.13: with Talos 1.15 (one rewrite) or on 1.14 now.
 3. Drop the 1.36 anchor and the five image patches for a single `K8S` value.
 4. Keep rendered configs in `clusterconfig/` or render to tmpfs and pipe to `apply-config`.
-5. Omni only if paying (11 nodes is past Hobby) or if the BSL home-lab grant covers
-   this use.
+5. Omni: not recommended. If trialled, use SaaS Hobby on a throwaway cluster (free and
+   licence-clean as evaluation), not an import of sea1.
 6. Unrelated, found while diffing: sea1's IPv6 Service CIDR is `d40:10:96::/108` (live,
    six Services use it), outside `fd00::/8` while pods use `fd40:10:244::/56`. It looks
    like a dropped `f`.
