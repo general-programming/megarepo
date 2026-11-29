@@ -41,6 +41,11 @@ jobs:
           fail=0
           for d in $(find . -name kustomization.yaml -not -path '*/charts/*' \
               | sed 's|/kustomization.yaml||;s|^\./||' | grep -v '/base' | sort); do
+            # Components only build inside an overlay that supplies their targets.
+            if grep -q '^kind: Component' "$d/kustomization.yaml"; then
+              echo "SKIP $d (component)"
+              continue
+            fi
             if kustomize build --enable-helm "$d" > /dev/null 2> "$RUNNER_TEMP/err.txt"; then
               echo "OK   $d"
             else
