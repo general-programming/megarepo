@@ -93,3 +93,12 @@ patches:
                     command: [curl, --fail, --silent, --output, /dev/null, --max-time, "2", "http://127.0.0.1:4000/api/v1/streaming/health"]
                   timeoutSeconds: 3
                   periodSeconds: 10
+  # Pods that parse remote input run in a Kata microVM; sea1 is the only cluster
+  # with the runtime. Datastores, exporters and Argo hooks stay on runc.
+  - target:
+      kind: Deployment
+      name: mastodon-sidekiq-all-queues
+    patch: |-
+      - op: add
+        path: /spec/template/spec/runtimeClassName
+        value: kata
