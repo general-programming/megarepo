@@ -54,9 +54,9 @@ control plane of both clusters. End state: the vkube patch in each
   claims; a missing alias renders `""`. kube-apiserver must reject both,
   hence the `claims.username` validation rule.
 - JWKS lists only keys referenced by a role or mount. kube-apiserver caches
-  the key list for the `Cache-Control` max-age Vault sent at fetch time (seen
-  from 9 minutes to over an hour) and does not refetch for an unknown `kid`
-  before then. Daily rotation is safe: the next key is published a full period
+  the key list for the `Cache-Control` max-age Vault sent at fetch time (Vault
+  has advertised 9 minutes to 10 hours) and does not refetch for an unknown
+  `kid` before then. Daily rotation is safe: the next key is published a full period
   ahead. **Two manual rotations in a row, or recreating the key, strand an
   apiserver** (`failed to verify id token signature`) until its cache expires
   or it restarts. Create key and roles before enabling the authenticator.
