@@ -7,3 +7,27 @@ resources:
   - upstream/service-account.yaml
   - upstream/service.yaml
   - scrape-kube-state-metrics.yaml
+patches:
+  # No resource denylist upstream: this is v2.20.0 DefaultResources (pkg/options/resource.go)
+  # minus secrets, so re-sync it on upgrade or new resource types go unexported.
+  - target:
+      kind: Deployment
+      name: kube-state-metrics
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: kube-state-metrics
+      - op: add
+        path: /spec/template/spec/containers/0/args
+        value:
+          - --resources=certificatesigningrequests,configmaps,cronjobs,daemonsets,deployments,endpointslices,horizontalpodautoscalers,ingresses,jobs,leases,limitranges,mutatingadmissionpolicies,mutatingadmissionpolicybindings,mutatingwebhookconfigurations,namespaces,networkpolicies,nodes,persistentvolumes,persistentvolumeclaims,poddisruptionbudgets,pods,replicasets,replicationcontrollers,resourcequotas,services,statefulsets,storageclasses,validatingadmissionpolicies,validatingadmissionpolicybindings,validatingwebhookconfigurations,volumeattachments
+  # The test op fails the build if upstream reorders the core-group list.
+  - target:
+      kind: ClusterRole
+      name: kube-state-metrics
+    patch: |-
+      - op: test
+        path: /rules/0/resources/1
+        value: secrets
+      - op: remove
+        path: /rules/0/resources/1
