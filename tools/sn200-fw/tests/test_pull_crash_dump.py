@@ -63,6 +63,7 @@ def run(tmp_path, drive, *args, offset="cdw13", fail_at=None, fail_once=False):
         env=env,
         capture_output=True,
         text=True,
+        check=False,
         cwd=str(tmp_path),
     )
 

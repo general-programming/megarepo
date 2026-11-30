@@ -121,7 +121,7 @@ def build_sla(force: bool = False) -> str:
             continue
         shutil.copy(p, out)
     shutil.copy(flix, os.path.join(out, "flix.sinc"))
-    r = subprocess.run([sleigh, "-a", out], capture_output=True, text=True)
+    r = subprocess.run([sleigh, "-a", out], capture_output=True, text=True, check=False)
     if r.returncode != 0 or not os.path.exists(os.path.join(out, "xtensa_le.sla")):
         raise RuntimeError(f"sleigh failed:\n{r.stdout}\n{r.stderr}")
     with open(stampfile, "w") as f:
@@ -151,7 +151,7 @@ class Image:
     overlay: int | None = None
 
     @classmethod
-    def load(cls, proc: str, overlay: int | None = None) -> "Image":
+    def load(cls, proc: str, overlay: int | None = None) -> Image:
         name, _, want = proc.partition("@")
         paths = sorted(glob.glob(os.path.join(FW_DIR, "flat", f"{name}_*.bin")))
         if want:
@@ -600,7 +600,7 @@ class Emu:
             self._alu(o, insn)
         return fallthrough
 
-    def _alu(self, o: PcodeOp, insn: "Insn") -> None:
+    def _alu(self, o: PcodeOp, insn: Insn) -> None:
         oc = o.opcode
         out = o.output
         ins = o.inputs
@@ -649,7 +649,7 @@ class Emu:
             OpCode.BOOL_XOR: lambda: int(bool(a) != bool(b)),
             OpCode.BOOL_NEGATE: lambda: int(not a),
             OpCode.SUBPIECE: lambda: a >> (8 * b),
-            OpCode.POPCOUNT: lambda: bin(a).count("1"),
+            OpCode.POPCOUNT: lambda: a.bit_count(),
             OpCode.INT_DIV: lambda: a // b if b else 0,
             OpCode.INT_REM: lambda: a % b if b else 0,
             OpCode.INT_SDIV: lambda: int(sa / sb) if sb else 0,

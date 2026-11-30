@@ -1,18 +1,17 @@
-from typing import List
-
 from zuscale.cli.commands.base import BaseCommand
 from zuscale.providers import ALL_CLOUDS
+from zuscale.util import ZuscaleError
 
 
 class PurgeCommand(BaseCommand):
     MATCH_REGEX = "purge"
 
-    async def run(self, cmd: List[str]):
+    async def run(self, cmd: list[str]):
         # Get the cloud provider for the given argument.
         provider = cmd[0]
 
         if provider not in ALL_CLOUDS:
-            raise Exception(f"{provider} is not a valid provider.")
+            raise ZuscaleError(f"{provider} is not a valid provider.")
 
         provider = ALL_CLOUDS[provider]()
 

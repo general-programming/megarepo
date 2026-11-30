@@ -13,10 +13,10 @@ independent objective functions are scored against every candidate width:
 Usage:  python3 flix_analysis.py [image_dir]     (default /Users/nep/sn200fw/flat)
 """
 
-import sys
-import os
-import glob
 import collections
+import glob
+import os
+import sys
 
 
 def sx(v, b):

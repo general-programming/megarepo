@@ -24,7 +24,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from fake_nvme_fw import DEFAULT  # noqa: E402
+from fake_nvme_fw import DEFAULT
 
 TOOLS = os.path.dirname(HERE)
 SCRIPT = os.path.join(TOOLS, "fill-fw-slots.sh")
@@ -96,7 +96,7 @@ def run(tmp_path, *args, state=None, image=None, skip_sha=True):
         argv += ["--skip-sha"]
     argv += list(args)
     return subprocess.run(
-        argv, env=env, capture_output=True, text=True, cwd=str(tmp_path)
+        argv, env=env, capture_output=True, text=True, check=False, cwd=str(tmp_path)
     )
 
 

@@ -36,7 +36,7 @@ OK = "OK"
 
 def kubectl(args: list[str]) -> dict:
     out = subprocess.run(
-        ["kubectl"] + args + ["-o", "json"], capture_output=True, text=True
+        ["kubectl"] + args + ["-o", "json"], capture_output=True, text=True, check=False
     )
     if out.returncode != 0:
         sys.stderr.write(out.stderr)

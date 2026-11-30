@@ -47,9 +47,7 @@ def leases(prefix: str) -> list[dict]:
             {
                 "ip": ip,
                 "mac": os.environ.get(f"{at}HWADDR", "") or "N/A",
-                "hostname": (
-                    os.environ.get(f"{at}HOSTNAME", "").rstrip(".") or "N/A"
-                ),
+                "hostname": (os.environ.get(f"{at}HOSTNAME", "").rstrip(".") or "N/A"),
             }
         )
     return found
@@ -74,8 +72,7 @@ def post(url: str, lease: dict) -> None:
 
     try:
         urllib.request.urlopen(request, timeout=2)
-    except Exception:
-        # Swallow everything; a dead webhook must not break DHCP.
+    except Exception:  # noqa: BLE001, S110 -- a dead webhook must not break DHCP
         pass
 
 

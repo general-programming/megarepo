@@ -85,7 +85,9 @@ def env(tmp_path: Path, ca_key: Path) -> dict[str, str]:
 
 
 def run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(VSSH), *args], env=env, capture_output=True, text=True)
+    return subprocess.run(
+        [str(VSSH), *args], env=env, capture_output=True, text=True, check=False
+    )
 
 
 def ssh_argv(env: dict[str, str]) -> list[str]:

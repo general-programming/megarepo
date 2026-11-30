@@ -3,6 +3,7 @@ import asyncio
 import os
 
 from zuscale.cli.commands import ALL_COMMANDS
+from zuscale.util import ZuscaleError
 
 parser = argparse.ArgumentParser(description="bad cli")
 
@@ -14,7 +15,7 @@ async def main():
 
     command = ALL_COMMANDS.get(args.command[0], None)()
     if not command:
-        raise Exception("Command not valid?")
+        raise ZuscaleError("Command not valid?")
 
     await command.run(args.command[1:])
 

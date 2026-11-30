@@ -1,1 +1,10 @@
 builtins = ["__salt__"]
+
+[lint.per-file-ignores]
+# Firmware reverse-engineering scripts, not services.
+"tools/sn200-fw/**" = [
+    "UP031",  # %-format is the idiom for hex dumps; the bulk rewrite is an unsafe fix
+    "SIM115", # one-shot open(...).read()/.write() in throwaway analysis scripts
+    "BLE001", # decoders probe arbitrary bytes: any exception means "not code here"
+    "S112",   # same: skip undecodable bytes and keep scanning
+]

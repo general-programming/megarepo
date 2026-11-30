@@ -1,7 +1,7 @@
+import os
+import re
 import struct
 import sys
-import re
-import os
 
 # Root of the unpacked SN200 firmware working tree. Override with $SN200_FW.
 # Expected layout:  $SN200_FW/fw/KNGND122/StringTable.csv
@@ -86,4 +86,4 @@ if __name__ == "__main__":
     if a.isdigit():
         q(lambda i, s: i == int(a))
     else:
-        q(lambda i, s: re.search(a, s, re.I) is not None)
+        q(lambda i, s: re.search(a, s, re.IGNORECASE) is not None)

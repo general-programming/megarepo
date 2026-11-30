@@ -75,7 +75,7 @@ def flix_slotA(q, pc):
         | ((q >> 12) & 0xF) << 12
         | ((q >> 16) & 0xFF) << 16
     )
-    n, t = dis(bytes([w & 0xFF, (w >> 8) & 0xFF, (w >> 16) & 0xFF]), pc, pc)
+    _n, t = dis(bytes([w & 0xFF, (w >> 8) & 0xFF, (w >> 16) & 0xFF]), pc, pc)
     return t
 
 

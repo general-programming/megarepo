@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import sn200_container
 from sn200_dump import (
     ascii_runs,
     find_frame_layout,
@@ -31,8 +32,6 @@ from sn200_dump import (
     sniff,
 )
 from sn200_strtab import StringTable
-
-import sn200_container
 
 
 def decode_container(data: bytes, table: StringTable, args) -> int:
@@ -224,6 +223,7 @@ def main() -> int:
         # buffer that wraps or a dump with several log regions
         off = 0
         import struct as _s
+
         from sn200_dump import _is_descriptor
 
         while off <= len(data) - 4:

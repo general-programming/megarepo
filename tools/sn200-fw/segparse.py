@@ -1,6 +1,6 @@
+import os
 import struct
 import sys
-import os
 
 
 def parse(d):

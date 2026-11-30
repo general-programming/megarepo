@@ -20,12 +20,7 @@ proxmox = ProxmoxAPI(
 
 
 def get_proxmox_hosts():
-    nodes = []
-
-    for node in proxmox.cluster.config.nodes.get():
-        nodes.append(node)
-
-    return nodes
+    return list(proxmox.cluster.config.nodes.get())
 
 
 for node in get_proxmox_hosts():
@@ -40,10 +35,10 @@ for node in get_proxmox_hosts():
         remaining_cert_time = cert["notafter"] - time.time()
 
     if remaining_cert_time > THIRTY_ONE_DAYS:
-        print("Certificate for node {} is good.".format(node_hostname))
+        print(f"Certificate for node {node_hostname} is good.")
         continue
 
-    print("Updating certificate on node {}".format(node_hostname))
+    print(f"Updating certificate on node {node_hostname}")
 
     alt_names = [
         node_hostname,
@@ -53,12 +48,12 @@ for node in get_proxmox_hosts():
         mount_point="pki_internal",
         name="genprog",
         common_name="proxmox-fmt2.generalprogramming.org",
-        extra_params=dict(
-            alt_names=",".join(alt_names),
-            ttl="8766h",
-        ),
+        extra_params={
+            "alt_names": ",".join(alt_names),
+            "ttl": "8766h",
+        },
     )
-    print("Generated certificate for {}".format(node_hostname))
+    print(f"Generated certificate for {node_hostname}")
 
     chain = [generate_certificate_response["data"]["certificate"]]
     chain.extend(generate_certificate_response["data"]["ca_chain"])
@@ -73,4 +68,4 @@ for node in get_proxmox_hosts():
     }
 
     proxmox_node.certificates.custom.post(**cert_options)
-    print("Certificate updated on node {}".format(node_hostname))
+    print(f"Certificate updated on node {node_hostname}")

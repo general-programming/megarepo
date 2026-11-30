@@ -11,8 +11,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import litref  # noqa: E402
-
+import litref
 
 BASE = 0x7FF80000
 LIT = BASE + 0x04  # literal pool sits below the code; l32r only reaches backwards

@@ -14,9 +14,8 @@ class PsCommand(BaseCommand):
         total_nodes = 0
 
         for provider, _cloud in ALL_CLOUDS.items():
-            if "CLOUD" in os.environ:
-                if provider != os.environ["CLOUD"]:
-                    continue
+            if "CLOUD" in os.environ and provider != os.environ["CLOUD"]:
+                continue
 
             total_hourly = 0
             total_data_out = 0

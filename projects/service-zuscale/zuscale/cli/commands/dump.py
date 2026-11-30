@@ -8,7 +8,7 @@ class DumpCommand(BaseCommand):
     MATCH_REGEX = "dump"
 
     async def run(self, cmd: str):
-        for provider, _cloud in ALL_CLOUDS.items():
+        for _cloud in ALL_CLOUDS.values():
             cloud = _cloud()
             print(cloud.NAME)
 

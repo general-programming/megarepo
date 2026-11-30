@@ -5,7 +5,6 @@ import json
 import os
 from dataclasses import dataclass
 from enum import Enum
-from typing import List, Union
 
 import hvac
 import yaml
@@ -37,7 +36,7 @@ class ServerType:
     """A type of server that can be launched by a provider."""
 
     name: str
-    datacenters: List[str]
+    datacenters: list[str]
 
     # Hourly Price: Units dependent on account.
     price_hourly: float
@@ -92,34 +91,34 @@ class SSHKey:
 class QuotaExceeded(Exception):
     """A quota exceeded error given by a provider's API."""
 
-    pass
-
 
 class BackendError(Exception):
     """An error happened in the backend of a provider."""
 
-    pass
+
+class ZuscaleError(Exception):
+    """A zuscale usage or lookup error."""
 
 
-def get_env(key: str, default: str = None) -> str:
+def get_env(key: str, default: str | None = None) -> str:
     """Get a variable from the environment and returns it.
 
     Args:
         key (str): The key to get from the environment.
 
     Raises:
-        EnvironmentError: Thrown when the variable is not set in the environment.
+        OSError: Thrown when the variable is not set in the environment.
 
     Returns:
         str: The value of the key in the environment.
     """
     if key not in os.environ and not default:
-        raise EnvironmentError(f"{key} is not set in the environment.")
+        raise OSError(f"{key} is not set in the environment.")
 
     return os.environ.get(key, default)
 
 
-def chunks(lst: List[any], n: int):
+def chunks(lst: list[any], n: int):
     """Yield successive n-sized chunks from lst."""
     for i in range(0, len(lst), n):
         yield lst[i : i + n]
@@ -148,14 +147,12 @@ def get_hvac() -> hvac.Client:
     client.secrets.kv.default_kv_version = 2
 
     if not client.is_authenticated():
-        raise Exception("'vault login' is required to deploy.")
+        raise ZuscaleError("'vault login' is required to deploy.")
 
     return client
 
 
-def get_from_vault(
-    client: hvac.Client, key: str, get_file: bool = True
-) -> Union[str, dict]:
+def get_from_vault(client: hvac.Client, key: str, get_file: bool = True) -> str | dict:
     response = client.secrets.kv.v2.read_secret_version(
         path=key,
         mount_point="webscale-scrape",
@@ -176,7 +173,7 @@ def build_cloud_init(template_name: str) -> str:
     template_base_dir = os.path.dirname(os.path.abspath(template_name))
 
     # File building, the nasty bits.
-    files: List[dict] = []
+    files: list[dict] = []
 
     def add_file(filename, content, file=False, **kwargs):
         data = {

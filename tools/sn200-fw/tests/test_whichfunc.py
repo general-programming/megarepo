@@ -75,7 +75,7 @@ def data():
 def test_entry_point_hit(data):
     hits = whichfunc.lookup(data, 0x7FFA7A68)
     assert len(hits) == 1
-    name, f, off = hits[0]
+    name, _f, off = hits[0]
     assert name == "PROC_B_7ff80000"
     assert off == 0
 
@@ -167,6 +167,6 @@ def test_cli_reports_marker8_correctly():
 @needs_map
 def test_cli_no_args_shows_usage():
     r = subprocess.run(
-        [sys.executable, SCRIPT], cwd=TOOLS, capture_output=True, text=True
+        [sys.executable, SCRIPT], cwd=TOOLS, capture_output=True, text=True, check=False
     )
     assert r.returncode != 0

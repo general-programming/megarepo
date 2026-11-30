@@ -444,7 +444,7 @@ def ca_dispatch(sub: int) -> CaDispatch:
     if not hs or not ovl:
         d.resident = True
         return d
-    d.handler_rt = sorted(hs)[0]
+    d.handler_rt = min(hs)
     d.overlay = ovl[0]
     _, _, src2 = img.overlay_descriptors()[d.overlay]
     d.static = src2 + (d.handler_rt - pcode.OVERLAY_WINDOW)
@@ -603,17 +603,17 @@ _CA_RULES = (
         re.compile(
             r"VUC Erase|Multiplane Erase|Multiplane Write|WritePageRaw"
             r"|ProgNANDPage|erasure",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
-    (CATASTROPHIC, re.compile(r"Set Features addr|SetTestModeRegister", re.I)),
-    (MUTATES, re.compile(r"VucFlashReset", re.I)),
+    (CATASTROPHIC, re.compile(r"Set Features addr|SetTestModeRegister", re.IGNORECASE)),
+    (MUTATES, re.compile(r"VucFlashReset", re.IGNORECASE)),
     (
         READ_ONLY,
         re.compile(
             r"Read|\bGet|UID|Histogram|Lot ID|LotID|ToPhysical|Status"
             r"|Erase Count|FuseRom|MT Info",
-            re.I,
+            re.IGNORECASE,
         ),
     ),
 )

@@ -18,6 +18,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import sn200_vuc
 from sn200_strtab import (
     KNOWN_LEVELS,
     MAX_NARGS,
@@ -28,7 +29,6 @@ from sn200_strtab import (
     scan_descriptors,
     unescape,
 )
-import sn200_vuc
 
 FW = os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw"))
 CSV = os.path.join(FW, "fw", "KNGND122", "StringTable.csv")

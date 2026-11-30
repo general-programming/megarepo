@@ -78,7 +78,7 @@ def is_hard_unknown(txt: str) -> bool:
     slot-B ALU sub-op. `op0=%x ???` is different: op0 3 and 4 are reserved
     encodings barely used by any real compiler, so hitting one is a real
     warning sign, as is a hard decode exception."""
-    return txt.startswith("op0=") or txt.startswith("ERR")
+    return txt.startswith(("op0=", "ERR"))
 
 
 MAX_FRAME = 0x400  # bytes; see docs/sn200-function-map.md "entry sanity filter"

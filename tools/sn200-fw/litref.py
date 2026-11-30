@@ -41,7 +41,7 @@ def l32r_target(pc: int, imm16: int) -> int:
 def l32rs(base: int, d: bytes):
     """Yield (pc, reg, literal_addr, kind) for every l32r, plain or FLIX slot A."""
     n = len(d)
-    for o in range(0, n - 2):
+    for o in range(n - 2):
         pc = base + o
         if (d[o] & 0xF) == 1:  # plain 3-byte l32r
             yield (

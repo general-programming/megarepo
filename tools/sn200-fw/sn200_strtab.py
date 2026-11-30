@@ -70,7 +70,7 @@ class LogDescriptor:
     emitted: bool = False
 
     @classmethod
-    def unpack(cls, word: int) -> "LogDescriptor":
+    def unpack(cls, word: int) -> LogDescriptor:
         """Decode a descriptor from either a firmware literal pool or an
         emitted on-media log record."""
         emitted = bool(word & EMITTED_FLAG)
@@ -142,12 +142,12 @@ class StringTable:
         return bool(s) and not s.startswith("# StrId ")
 
     def search(self, pattern: str) -> list[tuple[int, str]]:
-        rx = re.compile(pattern, re.I)
+        rx = re.compile(pattern, re.IGNORECASE)
         return [(i, s) for i, s in enumerate(self.lines) if i and rx.search(s)]
 
     # -- loaders --------------------------------------------------------------
     @classmethod
-    def from_csv_bytes(cls, data: bytes) -> "StringTable":
+    def from_csv_bytes(cls, data: bytes) -> StringTable:
         text = data.decode("latin1")
         raw = text.split("\n")
         # lines[0] is the header; lines[N] is StrId N because the header
@@ -155,7 +155,7 @@ class StringTable:
         return cls([ln.rstrip("\r") for ln in raw], raw[0] if raw else "")
 
     @classmethod
-    def load(cls, path_or_bytes) -> "StringTable":
+    def load(cls, path_or_bytes) -> StringTable:
         """Accept a path, a .gz path, or raw bytes from the on-drive STRTBL blob."""
         if isinstance(path_or_bytes, (bytes, bytearray)):
             data = bytes(path_or_bytes)
@@ -165,7 +165,7 @@ class StringTable:
         return cls.from_blob(data)
 
     @classmethod
-    def from_blob(cls, data: bytes) -> "StringTable":
+    def from_blob(cls, data: bytes) -> StringTable:
         """Auto-detect the container the string table arrived in.
 
         Handles, in order:
@@ -183,7 +183,7 @@ class StringTable:
         if data[:8].startswith(b"VERSION="):
             return cls.from_csv_bytes(data)
         # bounded search for an embedded gzip member
-        for off in range(0, min(len(data), 4096)):
+        for off in range(min(len(data), 4096)):
             if data[off : off + 3] == b"\x1f\x8b\x08":
                 try:
                     with gzip.GzipFile(fileobj=io.BytesIO(data[off:])) as gz:
@@ -240,7 +240,7 @@ def count_args(fmt: str) -> int:
     return sum(1 for m in _FMT.finditer(unescape(fmt)) if m.group(1) != "%")
 
 
-def render(fmt: str, args: list[int], table: "StringTable | None" = None) -> str:
+def render(fmt: str, args: list[int], table: StringTable | None = None) -> str:
     """Render a firmware printf format with integer arguments.
 
     Firmware args are all raw 32-bit words on the wire.

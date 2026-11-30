@@ -8,12 +8,13 @@ loaded at the base encoded in the filename. Point $SN200_FW at OUTDIR for drv.py
 and logmap3.py.
 """
 
-import sys
-import os
-import gzip
 import glob
+import gzip
+import os
 import re
+import sys
 import tarfile
+
 from segparse import parse
 
 

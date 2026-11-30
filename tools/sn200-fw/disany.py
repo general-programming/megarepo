@@ -4,10 +4,10 @@ SN200_FW=~/sn200fw python3 disany.py PROC0 7ffaae00 7ffab000
 SN200_FW=~/sn200fw python3 disany.py PROC8@30000000 300336c6 300336f5
 """
 
-import os
-import sys
-import struct
 import glob
+import os
+import struct
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xdis import run

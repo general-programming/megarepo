@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass
-from typing import List
+from typing import ClassVar
 
 from zuscale.providers.base import BaseProvider, BaseServer, OSArch, VMImage
 from zuscale.util import BackendError, QuotaExceeded, ServerType, SSHKey, get_env
@@ -10,7 +10,7 @@ log = logging.getLogger("provider.scaleway")
 
 @dataclass
 class ScalewayImage(VMImage):
-    server_types: List[str]
+    server_types: list[str]
 
 
 class Scaleway(BaseProvider):
@@ -18,7 +18,7 @@ class Scaleway(BaseProvider):
     BASE_DOMAIN = "https://api.scaleway.com/instance/v1/zones/"
     REQUESTS_LIMIT = 4
 
-    ZONES = ["fr-par-1", "fr-par-2", "nl-ams-1", "pl-waw-1"]
+    ZONES: ClassVar[list[str]] = ["fr-par-1", "fr-par-2", "nl-ams-1", "pl-waw-1"]
 
     def __init__(self, loop=None):
         self.token = get_env("SCALEWAY_TOKEN")
@@ -30,7 +30,7 @@ class Scaleway(BaseProvider):
         return {"X-Auth-Token": self.token}
 
     @staticmethod
-    def _check_error(error: dict, response: dict = None):
+    def _check_error(error: dict, response: dict | None = None):
         if not error:
             error = {}
 
@@ -50,10 +50,10 @@ class Scaleway(BaseProvider):
 
     # XXX Implement this later using the undocumented Go API.
     # https://github.com/scaleway/scaleway-sdk-go/blob/2a50b0604db3dd9e132f79d395ff8aa3f16c4a27/api/account/v2alpha1/account_sdk.go
-    async def list_ssh_keys(self) -> List[dict]:
+    async def list_ssh_keys(self) -> list[dict]:
         return []
 
-    async def list_images(self) -> List[ScalewayImage]:
+    async def list_images(self) -> list[ScalewayImage]:
         result = []
 
         # images = await self._get_marketplace_images()
@@ -75,7 +75,7 @@ class Scaleway(BaseProvider):
 
         return result
 
-    async def list_servers(self) -> List[BaseServer]:
+    async def list_servers(self) -> list[BaseServer]:
         result = []
 
         for zone in self.ZONES:
@@ -97,7 +97,7 @@ class Scaleway(BaseProvider):
 
         return result
 
-    async def _list_types(self) -> List[ServerType]:
+    async def _list_types(self) -> list[ServerType]:
         # We store the result as a dict and return it as a list so we can update the datacenters per zone.
         result = {}
 
@@ -138,12 +138,14 @@ class Scaleway(BaseProvider):
         hostname: str = "",
         image: VMImage = "",
         server_type: ServerType = None,
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
+        tags = [] if tags is None else tags
+        server_meta = {} if server_meta is None else server_meta
         zone = self.ZONES[0]
         image = await self._get_marketplace_image(zone, image, server_type)
 
@@ -247,10 +249,10 @@ class Scaleway(BaseProvider):
         elif arch in ("arm", "arm64"):
             return OSArch.ARM64
         else:
-            raise Exception("Unknown arch " + arch)
+            raise BackendError("Unknown arch " + arch)
 
     # XXX/TODO: Duplication of pagination functions, can it be merged?
-    async def _paginate_get(self, endpoint, field: str = None):
+    async def _paginate_get(self, endpoint, field: str | None = None):
         complete = False
         page = 1
 

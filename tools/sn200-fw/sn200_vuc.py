@@ -40,30 +40,30 @@ def cdw12(subcmd: int, cmd_id: int = CMD_GET_DRIVE_LOG) -> int:
 # tags the firmware uses in its E6 manifest at PROC8:0x7ff80570.
 #   size_dword: which u32 of the 8-byte size-probe reply carries this size.
 SECTIONS = {
-    "crash": dict(
-        tag="CRSHDMP ",
-        size_cdw12=cdw12(SUB_CRASH_SIZE),  # 0x0320
-        body_cdw12=cdw12(SUB_CRASH_BODY),  # 0x0420
-        size_dword=0,
-    ),
-    "pfail": dict(
-        tag="PFCRDMP ",
-        size_cdw12=cdw12(SUB_PFAIL_SIZE),  # 0x0520
-        body_cdw12=cdw12(SUB_PFAIL_BODY),  # 0x0620
-        size_dword=0,
-    ),
-    "strtbl": dict(
-        tag="STRTBL  ",
-        size_cdw12=cdw12(SUB_STRTBL_SIZE),  # 0x0120
-        body_cdw12=cdw12(SUB_STRTBL_BODY),  # 0x0220
-        size_dword=1,
-    ),
-    "drvlog": dict(
-        tag="DRVLOG  ",
-        size_cdw12=cdw12(SUB_DRVLOG_SIZE),  # 0x0120
-        body_cdw12=cdw12(SUB_DRVLOG_BODY),  # 0x0020
-        size_dword=0,
-    ),
+    "crash": {
+        "tag": "CRSHDMP ",
+        "size_cdw12": cdw12(SUB_CRASH_SIZE),  # 0x0320
+        "body_cdw12": cdw12(SUB_CRASH_BODY),  # 0x0420
+        "size_dword": 0,
+    },
+    "pfail": {
+        "tag": "PFCRDMP ",
+        "size_cdw12": cdw12(SUB_PFAIL_SIZE),  # 0x0520
+        "body_cdw12": cdw12(SUB_PFAIL_BODY),  # 0x0620
+        "size_dword": 0,
+    },
+    "strtbl": {
+        "tag": "STRTBL  ",
+        "size_cdw12": cdw12(SUB_STRTBL_SIZE),  # 0x0120
+        "body_cdw12": cdw12(SUB_STRTBL_BODY),  # 0x0220
+        "size_dword": 1,
+    },
+    "drvlog": {
+        "tag": "DRVLOG  ",
+        "size_cdw12": cdw12(SUB_DRVLOG_SIZE),  # 0x0120
+        "body_cdw12": cdw12(SUB_DRVLOG_BODY),  # 0x0020
+        "size_dword": 0,
+    },
 }
 
 # The body read's byte offset is carried in CDW13 as a DWORD count.

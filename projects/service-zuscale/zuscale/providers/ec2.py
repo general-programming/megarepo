@@ -1,5 +1,4 @@
 import logging
-from typing import List
 
 import aiobotocore
 
@@ -28,7 +27,7 @@ class Ec2(BaseProvider):
 
     # async def get_server_type(self, type_name: str) -> Ec2ServerType:
 
-    async def _list_types(self) -> List[Ec2ServerType]:
+    async def _list_types(self) -> list[Ec2ServerType]:
         instances = []
 
         async with self.session.create_client(
@@ -68,7 +67,7 @@ class Ec2(BaseProvider):
 
         return instances
 
-    async def list_servers(self) -> List[BaseServer]:
+    async def list_servers(self) -> list[BaseServer]:
         instances = []
 
         for region in self.regions:
@@ -113,7 +112,7 @@ class Ec2(BaseProvider):
 
             return instances
 
-    async def list_images(self) -> List[VMImage]:
+    async def list_images(self) -> list[VMImage]:
         raise NotImplementedError
 
     # async def list_servers(self) -> List[BaseServer]:
@@ -149,10 +148,10 @@ class Ec2(BaseProvider):
         hostname: str = "",
         image: VMImage = "",
         server_type: ServerType = None,
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
         raise NotImplementedError
@@ -160,5 +159,5 @@ class Ec2(BaseProvider):
     async def delete_server(self, server: BaseServer):
         raise NotImplementedError
 
-    async def list_ssh_keys(self) -> List[SSHKey]:
+    async def list_ssh_keys(self) -> list[SSHKey]:
         raise NotImplementedError

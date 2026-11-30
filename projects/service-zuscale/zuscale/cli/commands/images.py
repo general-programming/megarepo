@@ -12,6 +12,6 @@ class ImagesCommand(BaseCommand):
 
             print(f"All {provider} images ({len(images)} count)")
             for image in images:
-                print("%s [%s]" % (image.name, image.arch))
+                print(f"{image.name} [{image.arch}]")
 
             await cloud.cleanup()

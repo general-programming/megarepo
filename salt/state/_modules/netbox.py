@@ -1,6 +1,6 @@
 import logging
+from collections.abc import Generator
 from dataclasses import dataclass
-from typing import Generator
 
 from gql import Client, gql
 from gql.transport.aiohttp import AIOHTTPTransport
@@ -221,7 +221,7 @@ def get_leases():
                 "imm",
             ]:
                 if not interface["ip_addresses"]:
-                    log.warn("No IPMI IP for %s", host_name)
+                    log.warning("No IPMI IP for %s", host_name)
                     continue
                 ipmi_ip = interface["ip_addresses"][0]["address"].split("/")[0]
                 break

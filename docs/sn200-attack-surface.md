@@ -1074,26 +1074,29 @@ displacement formula is the part that is easy to get wrong:
 
 ```python
 import glob, os, struct, sys
+
 targets = set(int(x, 16) for x in sys.argv[1:])
-for p in sorted(glob.glob(os.path.expanduser('~/sn200fw/flat/*.bin'))):
-    base = int(os.path.basename(p)[:-4].rsplit('_', 1)[1], 16)
-    d = open(p, 'rb').read()
+for p in sorted(glob.glob(os.path.expanduser("~/sn200fw/flat/*.bin"))):
+    base = int(os.path.basename(p)[:-4].rsplit("_", 1)[1], 16)
+    d = open(p, "rb").read()
     lits = {}
     for o in range(0, len(d) - 3, 4):
-        w = struct.unpack_from('<I', d, o)[0]
+        w = struct.unpack_from("<I", d, o)[0]
         if w in targets:
             lits[base + o] = w
     if not lits:
         continue
     for o in range(0, len(d) - 2):
-        if (d[o] & 0xF) != 1:            # l32r, narrow form
+        if (d[o] & 0xF) != 1:  # l32r, narrow form
             continue
         imm16 = d[o + 1] | (d[o + 2] << 8)
         pc = base + o
         lit = ((pc + 3) & ~3) + ((imm16 - 0x10000) * 4)
         if lit in lits:
-            print("%-22s %08x: l32r a%-2d,[%08x] = %08x"
-                  % (os.path.basename(p), pc, d[o] >> 4, lit, lits[lit]))
+            print(
+                "%-22s %08x: l32r a%-2d,[%08x] = %08x"
+                % (os.path.basename(p), pc, d[o] >> 4, lit, lits[lit])
+            )
 ```
 
 **Match literals per image, never by address across images.** Every core has its

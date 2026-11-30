@@ -9,6 +9,7 @@ from the task, so a future change to the scoring heuristics can't quietly
 reintroduce either failure mode.
 """
 
+import itertools
 import os
 import sys
 
@@ -185,7 +186,7 @@ def test_bnall_incident_address_is_not_an_entry(all_entries):
 def test_functions_within_an_image_do_not_overlap(result):
     for img in result["images"]:
         entries = sorted(img["functions"])
-        for a, b in zip(entries, entries[1:]):
+        for a, b in itertools.pairwise(entries):
             assert img["functions"][a]["end"] <= b, (
                 img["name"],
                 hex(a),
@@ -197,7 +198,7 @@ def test_functions_within_an_image_do_not_overlap(result):
 @needs_fw
 def test_function_extents_are_well_formed(result):
     for img in result["images"]:
-        for e, f in img["functions"].items():
+        for f in img["functions"].values():
             assert f["end"] >= f["entry"]
             assert f["size"] == f["end"] - f["entry"]
 

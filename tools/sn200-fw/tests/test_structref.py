@@ -12,8 +12,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import structref  # noqa: E402
-
+import structref
 
 BASE = 0x7FF80000
 FLAT = os.path.join(os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw")), "flat")

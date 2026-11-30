@@ -51,7 +51,7 @@ def map_to_keypad(number: str) -> str:
 if os.path.exists(sys.argv[1]):
     countries = ["US"]
     with open(sys.argv[1]) as f:
-        numbers = [map_to_keypad(line.strip()) for line in f.readlines()]
+        numbers = [map_to_keypad(line.strip()) for line in f]
     print(numbers)
 else:
     countries = get_countries()

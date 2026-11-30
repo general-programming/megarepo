@@ -191,8 +191,7 @@ def find_frame_layout(
             if s < layout.pre * 4:
                 continue
             n, _ = _chain_len(data, s, layout, table)
-            if n > longest:
-                longest = n
+            longest = max(longest, n)
             if longest > 512:
                 break
         if longest > best_len:

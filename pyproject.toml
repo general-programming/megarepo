@@ -4,7 +4,8 @@ members = ["scripts"]
 [tool.ty.src]
 include = ["nix", "scripts"]
 # Not ty-clean yet; drop these from the exclude list as they get fixed.
-# scripts/twilio imports a `create_twilio` that common.py does not define.
+# scripts/twilio does `from common import ...` expecting its own dir on sys.path;
+# ty resolves it from the repo root instead.
 exclude = ["scripts/twilio"]
 
 [tool.ruff]

@@ -52,7 +52,7 @@ def get_static_hosts():
         return
 
     with open("./static_hosts.txt", "r") as f:
-        for host in f.readlines():
+        for host in f:
             host = host.strip()
             if not host:
                 continue

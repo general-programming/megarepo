@@ -1,8 +1,7 @@
 import logging
-from typing import List
 
 from zuscale.providers.base import BaseProvider, BaseServer, OSArch, VMImage
-from zuscale.util import ServerType, SSHKey, get_env
+from zuscale.util import BackendError, ServerType, SSHKey, get_env
 
 log = logging.getLogger("provider.hetzner_cloud")
 
@@ -21,7 +20,7 @@ class HetznerCloud(BaseProvider):
         return {"Authorization": "Bearer " + self.token}
 
     @staticmethod
-    def _check_error(error: dict, response: dict = None):
+    def _check_error(error: dict, response: dict | None = None):
         if not error:
             error = {}
 
@@ -30,7 +29,7 @@ class HetznerCloud(BaseProvider):
 
         if error_code:
             log.error(response)
-            raise Exception(f"Hetzner error '{error_code}': {error_message}")
+            raise BackendError(f"Hetzner error '{error_code}': {error_message}")
 
     async def pre_hook(self, response):
         self._check_error(response.get("error", {}), response)
@@ -57,12 +56,14 @@ class HetznerCloud(BaseProvider):
         hostname: str = "",
         image: VMImage = "",
         server_type: ServerType = None,
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
+        tags = [] if tags is None else tags
+        server_meta = {} if server_meta is None else server_meta
         # Add the SSH keys if they exist.
         if ssh_keys:
             kwargs["ssh_keys"] = [x.name for x in ssh_keys]
@@ -99,7 +100,7 @@ class HetznerCloud(BaseProvider):
         log.debug("deleted server %s", server)
         await self.delete("servers/" + server.server_id)
 
-    async def list_ssh_keys(self) -> List[SSHKey]:
+    async def list_ssh_keys(self) -> list[SSHKey]:
         keys = await self.get("/ssh_keys")
 
         return [
@@ -110,7 +111,7 @@ class HetznerCloud(BaseProvider):
             for key in keys["ssh_keys"]
         ]
 
-    async def list_images(self) -> List[VMImage]:
+    async def list_images(self) -> list[VMImage]:
         images_result = await self.get("/images")
         # print(__import__("json").dumps(images_result, indent=2))
 
@@ -124,7 +125,7 @@ class HetznerCloud(BaseProvider):
             for image in images_result["images"]
         ]
 
-    async def _list_types(self) -> List[ServerType]:
+    async def _list_types(self) -> list[ServerType]:
         server_types_result = await self.get("/server_types")
 
         return [
@@ -142,7 +143,7 @@ class HetznerCloud(BaseProvider):
 
     # Internal use functions
     # XXX/TODO: Duplication of pagination functions, can it be merged?
-    async def _paginate_get(self, endpoint, field: str = None):
+    async def _paginate_get(self, endpoint, field: str | None = None):
         complete = False
         page = 1
 

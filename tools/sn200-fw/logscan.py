@@ -5,11 +5,11 @@ and every l32r that loads them.
     SN200_FW=~/sn200fw python3 logscan.py 3520
 """
 
+import glob
 import os
-import sys
 import re
 import struct
-import glob
+import sys
 
 BD = os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw"))
 REV = os.environ.get("SN200_REV", "KNGND122")
@@ -21,7 +21,7 @@ def images() -> dict[str, tuple[int, bytes]]:
     out = {}
     for p in sorted(glob.glob(f"{BD}/flat/*.bin")):
         b = os.path.basename(p)[:-4]
-        name, base = b.rsplit("_", 1)
+        _name, base = b.rsplit("_", 1)
         out[b] = (int(base, 16), open(p, "rb").read())
     return out
 
@@ -87,4 +87,4 @@ if __name__ == "__main__":
     if a.isdigit():
         scan(lambda i, s: i == int(a))
     else:
-        scan(lambda i, s: re.search(a, s, re.I) is not None)
+        scan(lambda i, s: re.search(a, s, re.IGNORECASE) is not None)

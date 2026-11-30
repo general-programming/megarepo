@@ -20,7 +20,7 @@ def get_twilio_credentials_from_vault():
         secret = client.secrets.kv.read_secret_version(path="secret/twilio-discord")
         data = secret["data"]["data"]
         return data.get("sid"), data.get("auth_token")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- any Vault failure falls back to the environment
         log.warning(
             f"Failed to retrieve Twilio credentials from Vault: {e}, falling back to environment variables"
         )

@@ -44,7 +44,7 @@ def run(tmp_path, empty="", sizes=None):
     env["FAKE_NVME_DIR"] = str(drive)
     env["FAKE_NVME_EMPTY"] = empty
     return subprocess.run(
-        ["bash", SCRIPT, str(dev)], env=env, capture_output=True, text=True
+        ["bash", SCRIPT, str(dev)], env=env, capture_output=True, text=True, check=False
     )
 
 

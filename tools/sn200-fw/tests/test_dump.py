@@ -173,7 +173,7 @@ def test_random_noise_does_not_yield_a_confident_layout(table):
 
 @needs_fw
 def test_erased_flash_yields_nothing(table):
-    layout, chain = find_frame_layout(b"\xff" * 65536, table)
+    layout, _chain = find_frame_layout(b"\xff" * 65536, table)
     assert layout is None
     assert "erased flash" in " ".join(sniff(b"\xff" * 65536))
 
@@ -269,6 +269,7 @@ def test_cli_runs_end_to_end(table, tmp_path):
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert r.returncode == 0, r.stdout + r.stderr
     assert "SN200 crash dump decode" in r.stdout
@@ -296,6 +297,7 @@ def test_cli_warns_on_a_mismatched_firmware_revision(table, tmp_path):
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert r.returncode == 0
     assert "StrIds are NOT stable" in r.stdout
@@ -330,7 +332,7 @@ def test_emitted_descriptor_has_bit31_and_still_decodes(table):
 
 @needs_fw
 def test_real_sn200_layout_is_recovered_and_preferred(table):
-    data, expected = build_dump(
+    data, _expected = build_dump(
         table, SN200_LOG_LAYOUT, pick_strids(table, 60), emitted=True
     )
     found, chain = find_frame_layout(data, table)
@@ -357,7 +359,7 @@ def test_real_layout_recovers_args_and_ccount_exactly(table):
 
 @needs_fw
 def test_record_length_is_0x14_plus_4_nargs(table):
-    for nargs in range(0, 16):
+    for nargs in range(16):
         assert SN200_LOG_LAYOUT.record_words(nargs) * 4 == 0x14 + 4 * nargs
 
 
@@ -476,7 +478,7 @@ def test_realistic_dump_names_the_assert(table):
         if table.plausible(sid):
             buf += rec(sid, lvl, a)
 
-    layout, chain = find_frame_layout(bytes(buf), table)
+    layout, _chain = find_frame_layout(bytes(buf), table)
     assert layout == SN200_LOG_LAYOUT, "framing not recovered past the header"
     recs = []
     off = 0

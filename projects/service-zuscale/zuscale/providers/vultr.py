@@ -1,9 +1,8 @@
 import logging
 import random
-from typing import List, Optional
 
 from zuscale.providers.base import BaseProvider, BaseServer, OSArch, VMImage
-from zuscale.util import ServerType, SSHKey, get_env, to_b64
+from zuscale.util import BackendError, ServerType, SSHKey, ZuscaleError, get_env, to_b64
 
 log = logging.getLogger("provider.vultr")
 
@@ -22,10 +21,11 @@ class Vultr(BaseProvider):
         return {"Authorization": "Bearer " + self.token}
 
     async def pre_hook(self, response):
-        if "error" in response and response["error"]:
-            raise Exception(response["error"])
+        # Vultr can answer with a bare JSON list, which has no .get().
+        if isinstance(response, dict) and response.get("error"):
+            raise BackendError(response["error"])
 
-    async def _list_types(self) -> List[ServerType]:
+    async def _list_types(self) -> list[ServerType]:
         result = {}
         server_types_result = await self.get("/plans")
 
@@ -46,7 +46,7 @@ class Vultr(BaseProvider):
 
         return list(result.values())
 
-    async def list_images(self) -> List[VMImage]:
+    async def list_images(self) -> list[VMImage]:
         images_result = await self.get("/os")
         return [
             VMImage(
@@ -58,7 +58,7 @@ class Vultr(BaseProvider):
             for os in images_result["os"]
         ]
 
-    async def list_servers(self) -> List[BaseServer]:
+    async def list_servers(self) -> list[BaseServer]:
         # XXX/TODO Implement pagination because this will easily return more results than 100-500.
         instances_result = await self.get("/instances")
         return [
@@ -80,12 +80,14 @@ class Vultr(BaseProvider):
         hostname: str = "",
         image: VMImage = "",
         server_type: ServerType = None,
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
+        tags = [] if tags is None else tags
+        server_meta = {} if server_meta is None else server_meta
         # Pick any region from the safe regions.
         safe_regions = await self._list_regions()
         picked_region = None
@@ -98,21 +100,21 @@ class Vultr(BaseProvider):
         if not picked_region:
             log.error(safe_regions)
             log.error(server_type.datacenters)
-            raise Exception("Was unable to pick a region for " + server_type)
+            raise ZuscaleError("Was unable to pick a region for " + server_type)
 
         # Deploy the server.
-        create_data = dict(
-            region=picked_region,
-            plan=server_type.name,
-            os_id=image.image_id,
-            label=hostname,
-            hostname=hostname,
-            enable_ipv6=True,
-            sshkey_id=[x.key_id for x in ssh_keys],
-            user_data=to_b64(cloud_init),
-            tag=",".join(tags),
-            script_id=server_meta.get("startup_script"),
-        )
+        create_data = {
+            "region": picked_region,
+            "plan": server_type.name,
+            "os_id": image.image_id,
+            "label": hostname,
+            "hostname": hostname,
+            "enable_ipv6": True,
+            "sshkey_id": [x.key_id for x in ssh_keys],
+            "user_data": to_b64(cloud_init),
+            "tag": ",".join(tags),
+            "script_id": server_meta.get("startup_script"),
+        }
 
         result = await self.post("/instances", data=create_data, json=True)
 
@@ -121,7 +123,7 @@ class Vultr(BaseProvider):
     async def delete_server(self, server: BaseServer):
         await self.delete("/instances/" + server.server_id)
 
-    async def list_ssh_keys(self) -> List[SSHKey]:
+    async def list_ssh_keys(self) -> list[SSHKey]:
         ssh_keys_result = await self.get("/ssh-keys")
         print(ssh_keys_result)
         return [
@@ -134,7 +136,7 @@ class Vultr(BaseProvider):
         ]
 
     # Internal methods
-    async def _list_regions(self, country: Optional[str] = "US") -> List[str]:
+    async def _list_regions(self, country: str | None = "US") -> list[str]:
         """Lists all region codes for Vultr.
 
         Country filter defaults to US because bandwidth overages is cheaper in the USA.

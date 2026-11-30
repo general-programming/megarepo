@@ -12,9 +12,9 @@ as "call12" and made the frame chain in docs/sn200-proc9-fault.md look inconsist
 with the CALLINC bits (31:30) of the saved return addresses until it was caught.
 """
 
+import glob
 import os
 import sys
-import glob
 
 BD = os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw"))
 
@@ -33,7 +33,7 @@ def load(sel: str) -> tuple[int, bytes]:
 
 def calls(base: int, d: bytes):
     """Yield (pc, n, target) for every CALLn-shaped 3 bytes."""
-    for o in range(0, len(d) - 2):
+    for o in range(len(d) - 2):
         b0 = d[o]
         if (b0 & 0x0F) != 5:
             continue

@@ -22,8 +22,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import pcode  # noqa: E402
-import xdis  # noqa: E402
+import pcode
+import xdis
 
 FW = os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw"))
 pytestmark = pytest.mark.skipif(

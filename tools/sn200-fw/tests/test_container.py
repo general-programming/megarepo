@@ -15,8 +15,8 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-import sn200_container as C  # noqa: E402  -- needs sys.path set above
-from sn200_strtab import StringTable  # noqa: E402
+import sn200_container as C
+from sn200_strtab import StringTable
 
 FWREV = b"KNGND122"
 HASHVAL = 0xA1E928AB

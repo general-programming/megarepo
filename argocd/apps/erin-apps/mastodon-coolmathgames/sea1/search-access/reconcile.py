@@ -1,8 +1,9 @@
 """Reconcile native search roles/users from roles.json and the three Vault-backed Secrets."""
+
 import base64
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 KUBECTL = ["kubectl", "-n", "mastodon-coolmathgames"]
 USERS = {
@@ -22,9 +23,24 @@ curl --silent --show-error --fail -X PUT -H @/dev/fd/3 \
 
 def put(path, payload):
     subprocess.run(
-        [*KUBECTL, "exec", "-i", "sts/mastodon-elasticsearch-master", "-c", "elasticsearch",
-         "--", "bash", "-c", PUT, "reconcile", path],
-        input=json.dumps(payload), text=True, stdout=subprocess.DEVNULL, check=True,
+        [
+            *KUBECTL,
+            "exec",
+            "-i",
+            "sts/mastodon-elasticsearch-master",
+            "-c",
+            "elasticsearch",
+            "--",
+            "bash",
+            "-c",
+            PUT,
+            "reconcile",
+            path,
+        ],
+        input=json.dumps(payload),
+        text=True,
+        stdout=subprocess.DEVNULL,
+        check=True,
     )
 
 

@@ -14,13 +14,11 @@ class PricingCommand(BaseCommand):
 
         for provider_name, _cloud in ALL_CLOUDS.items():
             # Allow us to select only single provider.
-            if provider:
-                if provider_name != provider:
-                    continue
+            if provider and provider_name != provider:
+                continue
 
             cloud = _cloud()
-            for i in await cloud.list_types():
-                instances.append(i)
+            instances.extend(await cloud.list_types())
             await cloud.cleanup()
 
         for instance in sorted(instances, key=lambda x: x.price_hourly):

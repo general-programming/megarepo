@@ -2,7 +2,8 @@ import asyncio
 import dataclasses
 import logging
 import uuid
-from typing import List
+from pathlib import Path
+from typing import ClassVar
 from urllib.parse import urljoin
 
 import aiohttp
@@ -13,6 +14,7 @@ from zuscale.util import (
     QuotaExceeded,
     ServerType,
     SSHKey,
+    ZuscaleError,
     build_cloud_init,
     name_cleaner,
 )
@@ -58,7 +60,7 @@ class BaseServer:
     data_out: int = 0
 
     # server_tags: List of tags set on the provider side.
-    server_tags: List[str] = dataclasses.field(default_factory=list)
+    server_tags: list[str] = dataclasses.field(default_factory=list)
 
     @property
     def is_persistent(self):
@@ -68,7 +70,8 @@ class BaseServer:
 class BaseProvider:
     NAME = "base"
     BASE_DOMAIN = ""
-    BASE_CACHE = {}
+    # Shared across instances on purpose: one cache per process.
+    BASE_CACHE: ClassVar[dict] = {}
 
     # Requests / sec limit
     REQUESTS_LIMIT = 5
@@ -132,11 +135,11 @@ class BaseProvider:
         try:
             result_json = await result.json()
             await self.pre_hook(result_json)
-        except Exception as e:
+        except Exception:
             print("Unknown error getting JSON.")
             print(await result.text())
             print(result.status)
-            raise e
+            raise
 
         if return_headers:
             return result.headers, result_json
@@ -165,7 +168,7 @@ class BaseProvider:
         return result
 
     # Server type + pricing
-    async def list_types(self) -> List[ServerType]:
+    async def list_types(self) -> list[ServerType]:
         cache_key = f"{self.NAME}_server_types"
 
         if cache_key not in self.BASE_CACHE:
@@ -173,11 +176,11 @@ class BaseProvider:
 
         return self.BASE_CACHE[cache_key]
 
-    async def _list_types(self) -> List[ServerType]:
+    async def _list_types(self) -> list[ServerType]:
         raise NotImplementedError
 
     # Images
-    async def list_images(self) -> List[VMImage]:
+    async def list_images(self) -> list[VMImage]:
         raise NotImplementedError
 
     async def get_image(self, image_name: str) -> VMImage:
@@ -185,10 +188,10 @@ class BaseProvider:
             if image.equals(image_name):
                 return image
 
-        raise Exception(f"Image {image_name} could not be found.")
+        raise ZuscaleError(f"Image {image_name} could not be found.")
 
     # Server management
-    async def list_servers(self) -> List[BaseServer]:
+    async def list_servers(self) -> list[BaseServer]:
         raise NotImplementedError
 
     async def _create_server(
@@ -196,10 +199,10 @@ class BaseProvider:
         hostname: str = "",
         image: VMImage = "",
         server_type: ServerType = None,
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
         raise NotImplementedError
@@ -208,11 +211,11 @@ class BaseProvider:
         self,
         hostname: str = "",
         image: VMImage = "",
-        server_types: List[ServerType] = "",
-        cloud_init: str = None,
-        ssh_keys: List[SSHKey] = None,
-        tags: List[str] = [],
-        server_meta: dict = {},
+        server_types: list[ServerType] = "",
+        cloud_init: str | None = None,
+        ssh_keys: list[SSHKey] | None = None,
+        tags: list[str] | None = None,
+        server_meta: dict | None = None,
         **kwargs,
     ):
         if not hostname:
@@ -286,7 +289,7 @@ class BaseProvider:
                 return server_type
 
         # Return nothing if the server type could not be found.
-        raise Exception(f"Server type {type_name} could not be found.")
+        raise ZuscaleError(f"Server type {type_name} could not be found.")
 
     async def pick_server_type(self, specs: dict):
         eligible = []
@@ -340,8 +343,7 @@ class BaseProvider:
         # Read the cloud-config from the config or from a file, depending on the format.
         cloud_init = config.get("cloud_init", "")
         if cloud_init.endswith(".yml"):
-            with open(cloud_init, "r") as f:
-                cloud_init = f.read()
+            cloud_init = await asyncio.to_thread(Path(cloud_init).read_text)
         elif cloud_init == "builder":
             cloud_init_template = server_provider_info.get(
                 "cloud_init_template", config["cloud_init_template"]
@@ -367,7 +369,7 @@ class BaseProvider:
         # Do the creation of the servers.
         tasks = []
 
-        for x in range(0, launch_amount):
+        for x in range(launch_amount):
             tasks.append(
                 self.create_server(
                     hostname=config.get("hostname", ""),
@@ -383,7 +385,7 @@ class BaseProvider:
         await asyncio.gather(*tasks)
 
     # SSH key management
-    async def list_ssh_keys(self) -> List[SSHKey]:
+    async def list_ssh_keys(self) -> list[SSHKey]:
         raise NotImplementedError
 
     async def add_ssh_key(self, ssh_key: str) -> bool:

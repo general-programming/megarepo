@@ -1,6 +1,6 @@
-import sys
-import struct
 import os
+import struct
+import sys
 
 # Root of the unpacked SN200 firmware working tree. Override with $SN200_FW.
 # Expected layout:  $SN200_FW/fw/KNGND122/StringTable.csv
@@ -9,7 +9,7 @@ import os
 # Build it with:  segparse.py (container) then the flat-image loop in the notes.
 BD = os.environ.get("SN200_FW", os.path.expanduser("~/sn200fw"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from xdis import run  # noqa: E402  -- needs sys.path set above
+from xdis import run
 
 lines = (
     open(BD + "/fw/KNGND122/StringTable.csv", "rb").read().decode("latin1").split("\n")

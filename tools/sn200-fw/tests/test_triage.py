@@ -55,6 +55,7 @@ def run(tmp_path, args=None, **env_over):
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
@@ -181,6 +182,7 @@ def test_unreadable_identify_is_never_reported_as_data_loss(tmp_path):
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
     out = r.stdout
     assert "COULD NOT READ" in out
@@ -214,6 +216,7 @@ def test_ansi_bolded_usage_text_is_still_stripped(tmp_path):
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert "Usage:" not in r.stdout
     assert "return results" not in r.stdout
@@ -249,7 +252,9 @@ def test_no_device_lists_and_explains_the_lookalike_failure(tmp_path):
     (bindir / "nvme").chmod(0o755)
     env = dict(os.environ)
     env["PATH"] = "%s:%s" % (bindir, env["PATH"])
-    r = subprocess.run(["bash", SCRIPT], env=env, capture_output=True, text=True)
+    r = subprocess.run(
+        ["bash", SCRIPT], env=env, capture_output=True, text=True, check=False
+    )
     assert r.returncode == 0
     assert "UEFI0067" in r.stdout or "none found" in r.stdout
 
@@ -268,6 +273,7 @@ def test_namespace_suffix_is_stripped_from_the_basename_only(tmp_path):
         env={**os.environ, "PATH": "%s:%s" % (tmp_path / "bin", os.environ["PATH"])},
         capture_output=True,
         text=True,
+        check=False,
     )
     assert str(d / "nvme7") in proc.stdout
     assert "run_n0" in proc.stdout
