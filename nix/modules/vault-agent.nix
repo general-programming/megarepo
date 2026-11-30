@@ -1,5 +1,4 @@
-# Vault Agent with AppRole auth, mirroring the ansible
-# setup_cluster_vault_agent role used on the Nomad cluster nodes.
+# Vault Agent with AppRole auth.
 #
 # The agent authenticates with role_id/secret_id files from
 # vaultAgent.credentialsDir (seeded by `just provision` / `just rekey`),

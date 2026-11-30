@@ -2,8 +2,5 @@
   strategy: free
   roles:
     - role: setup_cluster_network
-    - role: setup_consul_template
-    - role: setup_cluster_vault_agent
-    - role: setup_nomad
   vars_files:
     - /tmp/infra_vars.json

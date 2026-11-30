@@ -109,7 +109,7 @@ replacing the OS under the same cluster.
 ### Post-migration verification (all engines intact)
 
 ```
-vault secrets list                 # ssh-client-signer, pki, pki_internal, pki_nomad, sops
+vault secrets list                 # ssh-client-signer, pki, pki_internal, sops
 vault write ssh-client-signer/sign/... # sign a throwaway key
 vault write pki_internal/issue/...     # issue a throwaway cert
 sops -d <some file>                    # transit sops/keys/firstkey works

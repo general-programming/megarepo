@@ -29,10 +29,6 @@ path "pki_internal/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }
 
-path "pki_nomad/*" {
-  capabilities = ["create", "read", "update", "delete", "list"]
-}
-
 # sops encrypts and decrypts with the transit key here.
 path "sops/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
