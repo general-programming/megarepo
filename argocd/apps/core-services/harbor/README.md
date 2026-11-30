@@ -99,12 +99,12 @@ must exist before core first starts or Harbor comes up in `db_auth` mode.
   ones — rejects updates from the UI and the API with "current config is init by
   env variable". Change them in `terraform/auth/authentik/app-harbor` and
   restart core.
-- **The ingress must be Cloudflare-proxied.** `sea1-traefik-k8s` is a proxied
-  record in front of a cloudflared tunnel, so an unproxied CNAME to it resolves
-  to an unroutable ULA and nothing connects. The cost is CF's 100MB request body
-  cap: pushing a layer larger than that returns 413. If that starts to bite, the
-  fix is a second hostname pointed straight at the node GUAs (the Talos
-  `public-web-ingress` rule already allows 80/443), not unproxying this one.
+- **Ingress is direct, not Cloudflare.** `sea1/ingress-public.yaml` routes hub
+  through the hostNetwork `traefik-direct` and owns its DNS (unproxied A to the
+  vpn-leaf DNAT addresses, AAAA to the node GUAs), so there is no 100MB body
+  cap. `sea1/ingress.yaml` is the cloudflared fallback; using it means
+  re-pointing hub at `sea1-traefik-k8s`, proxied, since an unproxied record to
+  that name resolves to an unroutable ULA. See `docs/docker-registry.md`.
 - **Registry redirects are disabled** (`disableredirect: true`). Otherwise the
   registry answers layer GETs with a 307 to a presigned URL on an in-cluster
   Service name that no external docker client can resolve.

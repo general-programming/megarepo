@@ -118,6 +118,29 @@ matching talosctl (the devenv pins the node version).
   three mons and 314 PGs at this writing. Remove `noout` after all PGs are
   active+clean (scrubbing variants count) and require HEALTH_OK; leave maintenance stopped if recovery fails.
 
+## sea1: retire the old v6 Service range after the next roll
+
+sea1's v6 Service range is `fd40:10:96::/108`. Two leftovers of the old
+`d40:10:96::/108` wait for every pod to be recreated: Service
+`kube-system/kube-dns-legacy-v6` keeps `d40:10:96::a` answering for pods whose
+`resolv.conf` predates the move, and its IPAddress holds the old default
+`ServiceCIDR kubernetes` in Terminating. Delete the Service early and musl
+pods send their parallel v6 DNS queries to the upstream router instead.
+
+```sh
+cut=$(kubectl get servicecidr kubernetes -o jsonpath='{.metadata.deletionTimestamp}')
+kubectl get pods -A -o json | jq --arg c "$cut" \
+  '[.items[]|select(.spec.hostNetwork!=true and .metadata.creationTimestamp < $c)]|length'   # must be 0
+kubectl -n kube-system delete svc kube-dns-legacy-v6
+kubectl get servicecidr kubernetes -o wide   # recreated within ~20 s as 10.96.0.0/12,fd40:10:96::/108, Ready
+kubectl delete servicecidr sea1-next          # the bridge; inside the new default
+kubectl get ipaddress | grep -c '^d40'        # 0
+```
+
+Then delete this section. `upgrade-k8s` server-side applies `kube-dns` with
+the clusterIPs rendered from `serviceSubnets`; those are immutable, so it
+fails if they ever differ from the live Service.
+
 ## Ceph CLI inside Rook mgr
 
 The default admin keyring path may not exist. Read-only commands can use

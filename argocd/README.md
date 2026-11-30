@@ -4,7 +4,7 @@ This repo stores all the Argo configuration files for our Kubernetes clusters.
 ## Deploying ArgoCD
 ```
 kubectl create namespace argocd
-kubectl apply -k argocd/<datacenter>
+kubectl apply -k argocd/argocd/<datacenter>
 
 # start port forward
 kubectl port-forward svc/argocd-server -n argocd 8080:443
@@ -42,4 +42,4 @@ kubectl -n argocd get -o json secret argocd-initial-admin-secret | jq .data.pass
 Login is via authentik (OIDC through dex). Members of the `admins` group get `role:admin`; everyone else is read-only.
 
 ## Adding a namespace
-Namespaces should be added in `apps/infra/namespace/base/` in order to keep track of all the namespaces that is sprayed in our cluster.
+Register every namespace with its PSA level in `apps/infra/namespace/`, unless another app already declares it; see `apps/infra/namespace/README.md`.

@@ -1,6 +1,6 @@
-# Arista EOS adoption — slice 1 bootstrap
+# Arista EOS adoption: slice 1 bootstrap
 
-barf now manages Arista devices one config slice at a time
+barf manages Arista devices one config slice at a time
 (`go/pkg/barf/scope/eos.go`, `go/pkg/barf/device/eos_writer.go`). Slice 1 owns exactly three
 things: the `admin` user (privilege 15, network-admin, sha512 secret), its
 SSH key(s) from `global_meta.ssh_keys`, and the `enable` password. barf
@@ -12,14 +12,14 @@ Devices in scope today:
 
 | device | model | mgmt | state |
 |---|---|---|---|
-| fmt2-cor-r-140752-1 | DCS-7050QX-32S (40G) | 10.65.67.1 | in network.yml; needs bootstrap |
+| fmt2-cor-r-140752-1 | DCS-7050QX-32S (40G) | 10.65.67.1 | in network.yml; eAPI answers on 443 (confirm convergence with `barf diff`) |
 | fmt2 100G router | ? | ? | **not in NetBox or network.yml — needs identification first** |
 
 ## Step 0 — prerequisites per device
 
-- **Privileged CLI access.** For fmt2-cor-r-140752-1 the enable secret is
-  effectively lost (every candidate in `cluster-secrets/host-…` was
-  rejected on 2026-07-26). If you don't remember it, do EOS password
+- **Privileged CLI access.** If the enable secret is lost (the pre-barf
+  values in `cluster-secrets/host-…` history were all rejected on
+  fmt2-cor-r-140752-1), do EOS password
   recovery from the console: power-cycle, `Ctrl-C` into Aboot, boot with
   `console_speed`… standard Aboot recovery (`password_reset` / boot with
   `sfe` flag per Arista KB) — physical/console access required. `erin`'s
@@ -56,10 +56,8 @@ end
 copy running-config startup-config
 ```
 
-eAPI notes for fmt2-cor-r-140752-1 specifically: `show management api
-http-commands` currently reports `SSL Profile: main, invalid` (no server
-certificate) with 443 closed. Clear the broken profile binding so the
-default self-signed certificate is used:
+If `show management api http-commands` reports `SSL Profile: main, invalid`
+(no server certificate) with 443 closed, clear the broken profile binding:
 
 ```text
 configure
@@ -70,12 +68,12 @@ management api http-commands
 end
 ```
 
-**Certificate gotcha (fmt2-cor-r hit this):** eAPI will not start without a
+**Certificate gotcha:** eAPI will not start without a
 valid server certificate, and "no profile bound" does NOT mean "use a
 self-signed default" — the API sits in `HTTPS server: starting` forever
-with `! No server certificate configured`. The stock `main` profile on
-fmt2-cor-r was invalid (`ssl_host.crt` expired in 2022). Mint a fresh
-self-signed cert and bind it:
+with `! No server certificate configured`. A stock `main` profile can be
+invalid (fmt2-cor-r's `ssl_host.crt` had expired). Mint a fresh self-signed
+cert and bind it:
 
 ```text
 security pki key generate rsa 2048 eapi.key
@@ -97,9 +95,8 @@ after each change — `show management api http-commands` may still say
 `starting` / `VRFs: None` immediately afterwards. Wait and re-check before
 concluding it failed.
 
-**VRF gotcha (this bit is what makes 443 answer on the internal side):**
-EOS serves eAPI only in the default VRF unless each VRF is enabled
-explicitly. fmt2-cor-r's internal addresses (10.65.67.1, 10.255.1.1) live
+**VRF gotcha:** EOS serves eAPI only in the default VRF unless each VRF is
+enabled explicitly. fmt2-cor-r's internal addresses (10.65.67.1, 10.255.1.1) live
 in `vrf internal`, so also:
 
 ```text

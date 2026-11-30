@@ -5,7 +5,7 @@
 # 47.8% of all events, and of what remains, leases are 38.9%, the argocd
 # app-controller 10.9%, and system:nodes/apiserver reads 15.5%. Dropping
 # those leaves ~17% of the volume and keeps the security signal.
-# See docs/k8s-security-review-2026-08.md.
+# See docs/k8s-security-open-findings.md.
 #
 # Rule order matters -- first match wins. Keep rules come first so a
 # later blanket `None` cannot swallow them: system:nodes does watch

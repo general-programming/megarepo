@@ -62,9 +62,7 @@ How it hangs together:
   `/home/coder`. Home Manager activation asserts `home.username == $USER`
   and `home.homeDirectory == $HOME`, so the flake output named by
   `hm_config` must declare `home.username = "coder"` and
-  `home.homeDirectory = "/home/coder"`. (A previous iteration renamed uid
-  1000 at boot to a user-chosen name; it required rewriting
-  passwd/group/shadow on every boot and was abandoned as too fragile.)
+  `home.homeDirectory = "/home/coder"`.
 - **`repo_url` + `flake_dir` + `hm_config`**: the repo is cloned to
   `$HOME/.home_repo`, a checkout *owned by the startup script* — it is
   force-reset (`fetch` + `reset --hard @{upstream}`) to the remote on every

@@ -103,7 +103,7 @@ A namespace was assigned the tightest level that produced no violation warning,
 then the **looser** of the sea1 and fmt2 results was taken, because `base/` is
 shared. Re-run the sweep after adding workloads.
 
-Two limits of that method, worth knowing before you trust it:
+Three limits of that method, worth knowing before you trust it:
 
 1. **It only evaluates pods that exist right now.** A CronJob between runs has no
    pod and is invisible to the check. The only CronJobs in this repo live in

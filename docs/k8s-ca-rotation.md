@@ -2,7 +2,7 @@
 
 Rotates the Kubernetes API CA (`cluster.ca`) on a Talos cluster so every client
 certificate it ever issued stops working. Run fmt2 first, then sea1, never both
-at once. Prepared 2026-11-29 against Talos v1.14.6, Kubernetes v1.37.2, Cilium
+at once. Written against Talos v1.14.6, Kubernetes v1.37.2, Cilium
 1.20.5, Vault 2.0.1 (kubernetes auth plugin v0.24.1).
 
 ## What `talosctl rotate-ca --kubernetes` does (v1.14.6 source)
@@ -66,7 +66,7 @@ Run everything in bash: the snippets rely on word splitting (`$KB`, `$WFLAG`, `$
 ```sh
 cd ~/src/megarepo
 export VAULT_ADDR=http://10.65.67.27:8201 BAO_ADDR=http://10.65.67.27:8201
-P=~/tmp/k8s-ca-rotation-2026-11-29; umask 077     # chmod 700; all secrets live here
+P=~/tmp/k8s-ca-rotation-$(date +%F); umask 077     # chmod 700; all secrets live here
 TC=$P/bin/talosctl-linux-amd64; $TC version --client --short   # must say v1.14.6
 OPENSSL=$(nix build --no-link --print-out-paths nixpkgs#openssl.bin)/bin/openssl
 fp() { $OPENSSL x509 -in "$1" -noout -fingerprint -sha256 | cut -d= -f2; }
@@ -79,10 +79,10 @@ Per cluster:
 
 ```sh
 # fmt2
-C=fmt2 CTX=admin@genprog-fmt2 MOUNT=kubernetes PORT=15071
+C=fmt2 CTX=vkube-admin@fmt2 MOUNT=kubernetes PORT=15071
 CPS=10.65.67.45,10.65.67.44,10.65.67.46 WORKERS=10.65.67.47,10.65.67.48,10.65.67.49,10.65.67.50,10.65.67.51
 # sea1
-C=sea1 CTX=admin@sea1 MOUNT=kubernetes-sea1 PORT=15072 CPS=10.3.2.11,10.3.2.10,10.3.2.12 WORKERS=
+C=sea1 CTX=vkube-admin@sea1 MOUNT=kubernetes-sea1 PORT=15072 CPS=10.3.2.11,10.3.2.10,10.3.2.12 WORKERS=
 
 t() { $TC --talosconfig infrastructure/talos/$C/clusterconfig/talosconfig -e 127.0.0.1:$PORT "$@"; }
 NODES="${CPS//,/ } ${WORKERS//,/ }"; CP1=${CPS%%,*}
@@ -115,14 +115,15 @@ t -n $CP1 rotate-ca --dry-run=true --talos=false --kubernetes=true --with-docs=f
 grep -v -E '^\s*(crt|key):' $P/$C-dry.out; shred -u $P/$C-dry.out
 ```
 
-Rotated on 2026-11-29: fmt2 took about 2.5 minutes and sea1 about 90 seconds,
-with no node NotReady and no guest moved.
+The rotation takes about 2.5 minutes on fmt2 and 90 seconds on sea1, with no
+node NotReady and no guest moved.
 
 Backups and staged inputs (the first two hold the old CA key; keep them until
 the run is closed, then shred):
 
 ```sh
 t -n $CP1 etcd snapshot $P/$C-etcd-pre.db
+t -n $CP1 kubeconfig $P/$C-old.kubeconfig --force --merge=false   # old-CA client cert, to prove revocation
 for n in $NODES; do t -n $n get mc v1alpha1 -o json | jq -r .spec > $P/$C-mc-$n.yaml; done
 kubectl --context $CTX -n vault get secret vault-auth -o jsonpath='{.data.token}' | base64 -d > $P/$C-reviewer.jwt
 infrastructure/vault/k8s-auth-config.sh $MOUNT infrastructure/talos/$C/kubernetes-ca.crt $P/$C-reviewer.jwt   # plan only
@@ -185,7 +186,8 @@ and standbys pick it up within 30 s. If this write is late only *new* VSO logins
 fail: existing Vault tokens live up to 32 days and VaultStaticSecrets go stale
 rather than being deleted.
 
-From phase 2 on the old admin context fails TLS; watch with the new CA, which
+From phase 2 on every context embedding the old CA, vkube included, fails TLS;
+watch with the new CA, which
 `--certificate-authority` substitutes for the embedded one:
 
 ```sh
@@ -210,7 +212,7 @@ kubectl $KB -n kube-system get cm kube-root-ca.crt -o jsonpath='{.data.ca\.crt}'
 kubectl $KB -n kube-system get cm extension-apiserver-authentication -o jsonpath='{.data.client-ca-file}' | grep -c BEGIN   # 2: see below
 kubectl $KB -n kube-system get pods -l tier=control-plane
 # the old system:masters cert must be refused, not merely fail TLS:
-kubectl --context $CTX --certificate-authority=$P/$C-new-ca.crt get nodes   # error: You must be logged in to the server (Unauthorized)
+kubectl --kubeconfig $P/$C-old.kubeconfig --certificate-authority=$P/$C-new-ca.crt get nodes   # error: You must be logged in to the server (Unauthorized)
 ```
 
 kube-apiserver only ever merges into `extension-apiserver-authentication`, so
@@ -252,7 +254,7 @@ kubectl $KB -n local-path-storage rollout restart deploy/local-path-provisioner 
 kubectl $KB -n kube-system rollout restart deploy/metrics-server                       # sea1 only, v0.29.0
 kubectl $KB -n vault rollout restart deploy/vault-secrets-operator-controller-manager   # fresh Vault logins on the new CA
 kubectl $KB -n argocd get deploy,sts -o name | grep -E 'argocd-(application-controller|applicationset-controller|notifications-controller|server|repo-server|dex-server)' |
-  xargs -n1 kubectl $KB -n argocd rollout restart   # still logging x509 nine minutes after the flip on fmt2
+  xargs -n1 kubectl $KB -n argocd rollout restart   # keeps logging x509 long after the flip
 ```
 
 A handful of x509 lines from Cilium, alloy, metallb or a CNPG instance in the
@@ -346,16 +348,13 @@ run, so a stale talsecret fails loudly. A plain `talosctl apply-config` of an
 old generated file is not guarded: delete any `clusterconfig/*.yaml` from before
 the rotation.
 
-The default kubeconfig context stops working at phase 2 along with every
-script that relies on it; switch to `vkube-admin@<cluster>` once vkube has
-been re-pointed. Unset `HTTPS_PROXY` before running kubectl again.
+Contexts and scripts on the old CA stop working at phase 2; `vkube kubeconfig`
+above re-points vkube at the new `kubernetes-ca.crt`. Unset `HTTPS_PROXY` before running kubectl again.
 
-Local cleanup: drop the `admin@genprog-fmt2`, `admin@sea1` and expired `sea1`
-(`erin-sea1-admin`) users and contexts from `~/.kube/config`; delete
-`~/.kube/config.bak-2026-11-28*` (they hold the 1-year admin cert) and the
-expired `infrastructure/talos/*/clusterconfig/kubeconfig` (`just kubeconfig`
-mints 1 h certs). When both clusters are closed:
-`shred -u $P/*-rotate.out $P/*-reviewer.jwt $P/*-admin.kubeconfig $P/*-gen-diff.txt`,
+Local cleanup: remove every kubeconfig context, backup and
+`infrastructure/talos/*/clusterconfig/kubeconfig` that holds an old-CA client
+cert. When both clusters are closed:
+`shred -u $P/*-rotate.out $P/*-reviewer.jwt $P/*-admin.kubeconfig $P/*-old.kubeconfig $P/*-gen-diff.txt`,
 and later the pre-rotation backups.
 
 ## Stopped half way
@@ -382,10 +381,10 @@ issuing CA afterwards. Last resort: `$P/$C-etcd-pre.db` (rolls cluster state bac
 
 ## Blast radius
 
-- Every certificate the old CA issued stops authenticating: both 1-year
-  `system:masters` admin certs, all `talosctl kubeconfig` output, CSR-API certs
-  (none outstanding; approved CSRs are garbage-collected, so past issuance
-  cannot be enumerated), kubelet client certs (reissued automatically).
+- Every certificate the old CA issued stops authenticating: every
+  `system:masters` admin cert, all `talosctl kubeconfig` output, CSR-API certs
+  (approved CSRs are garbage-collected, so past issuance cannot be
+  enumerated), kubelet client certs (reissued automatically).
 - Every kubeconfig embedding the old CA (any copy, vkube contexts) fails TLS
   from phase 2 until rewritten.
 - Kubelets restart 3× per node: exec/logs/port-forward and probes pause for

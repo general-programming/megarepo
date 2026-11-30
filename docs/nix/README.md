@@ -10,12 +10,13 @@ We run [Lix](https://lix.systems) instead of upstream Nix on all machines.
 
 Current machines:
 
-| Machine         | Role                          |
-| --------------- | ----------------------------- |
-| `sea1-core`     | sea1 core services host       |
-| `fmt2-core`     | fmt2 core services host       |
-| `proxmox`       | hypervisor                    |
-| `sea420-desktop`| desktop                       |
+| Machine | Role |
+| --- | --- |
+| `sea1-core` | sea1 core services host |
+| `fmt2-core` | fmt2 core services host |
+| `sea420-core` | sea420 core services host |
+| `fmt2-vault-0`..`2` | OpenBao raft nodes (`docs/nix/vault-server.md`) |
+| `proxmox` | hypervisor |
 
 ## Pages
 

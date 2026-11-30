@@ -1,7 +1,6 @@
 # Not rendered: render.sh reads only all/, <role>/ and node/<host>/. Move to all/ to activate.
 # IPv6 / dual-stack — STAGED, NOT ACTIVE:
-# Activated in phase D of docs/fmt2-talos-k8s-update.md. Deliberately inert
-# until then so the sizing below is reviewed on its own terms.
+# Blocked on node IPv6 addressing; see docs/fmt2-dual-stack.md.
 #
 # The previous values were fc00:cafe:cafe:1::/64 and fc00:cafe:cafe:2::/64.
 # BOTH WERE UNUSABLE, which is why this never reached a control plane:

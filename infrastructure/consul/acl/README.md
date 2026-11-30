@@ -1,57 +1,33 @@
 # sea1 Consul ACLs
 
-**Status: phases 1-3 applied and verified. Phase 4 not started and gated on
-human sign-off.**
+Phases 1-3 are applied: ACLs on in permissive mode (`default_policy = "allow"`),
+the bootstrap token stored, and scoped policies and tokens wired into vmagent
+and sea1-core. **Phase 4, the flip to deny, needs human sign-off.** Re-check its
+preconditions right before it:
 
-| phase | state |
-|---|---|
-| 1 — permissive | done. `acl.enabled = true`, `default_policy = "allow"`, in the sea1 overlay's `server.extraConfig`. Verified: 3 raft voters, agent banner reads `ACL Enabled: true` / `Default Policy: allow`. |
-| 2 — bootstrap | done. SecretID in Vault at `secret/infra/consul-sea1/bootstrap-token`, and in the `consul-bootstrap-acl-token` Secret in the `consul` namespace for phase 4. |
-| 3 — policies and tokens | policies `anonymous`, `metrics-discovery`, `agent-sea1-core` created; `anonymous` attached to the built-in anonymous token; both tokens minted and in Vault under `secret/infra/consul-sea1/`. vmagent and sea1-core are wired and verified; `node_exporter` is registered with passing checks. |
-| 4 — flip to deny | **not started. Do not start it.** |
-
-sea1 uses BPF masquerading with Talos pod hostDNS forwarding and bridge
-netfilter disabled. Consul RPC succeeds from sea1-core, `.consul` DNS resolves,
-and the catalog contains the passing `node_exporter` registration. See
-`docs/bpf-masquerade-sea1.md` and `.claude/skills/consul-sea1/SKILL.md`.
-The temporary static exporter scrape is removed; Consul SD owns that target.
-
-**Phase 4 preconditions, all of which must hold:**
-
-1. `bpf.masquerade` landed and sea1-core's `consul catalog services` succeeds.
-2. sea1-core holds `acl.tokens.agent` (token already minted; render it through
-   `nix/modules/vault-agent.nix`, never in `consul.nix` directly) and its
-   `node_exporter` registration is back in the catalog.
+1. sea1-core's `consul catalog services` succeeds (BPF masquerading; see
+   `docs/bpf-masquerade-sea1.md` and `.claude/skills/consul-sea1/SKILL.md`).
+2. sea1-core runs with `acl.tokens.agent` (rendered by `nix/modules/vault-agent.nix`,
+   never in `consul.nix` directly) and its `node_exporter` registration passes.
 3. vmagent's consul SD returns a non-empty target list *with* its token.
 
-## What changed since this was first written
+## Topology
 
-The original plan targeted three salt-managed Proxmox hypervisors
-(`sea1-hv-0/1/2`) that held the raft quorum. Those hosts were rebuilt as
-bare-metal Talos nodes, which cannot run a packaged consul, and the DC ran with
-zero servers until the servers were moved into Kubernetes as a chart-managed
-StatefulSet on the same three machines
-(`argocd/apps/infra/consul/sea1/consul.yaml`).
+The servers are a chart-managed StatefulSet on the three Talos nodes
+(`argocd/apps/infra/consul/sea1/consul.yaml`); sea1-core is the only agent
+outside the chart. So:
 
-Three consequences, all of which make this work *easier* than the first draft
-assumed:
+1. **The chart can manage ACLs.** `global.acls.manageSystemACLs` drives a
+   `server-acl-init` job that reaches the servers; chart-managed tokens are the
+   default answer.
+2. **No agent HTTP API on the LAN.** Server pods publish only
+   8300/8301/8302/8502 as hostPorts; `:8500` is the `consul-http` ClusterIP,
+   in-cluster only.
+3. **firewalld is not the network control.** The Talos ingress firewall is; see
+   `talos-ingress-firewall.draft.yaml`.
 
-1. **The chart can manage ACLs now.** `global.acls.manageSystemACLs` drives a
-   `server-acl-init` job that has to reach the servers. It could not reach the
-   salt hypervisors; it owns the servers outright today. Chart-managed tokens
-   are now the default answer, not the fallback.
-2. **The agent HTTP API is no longer exposed on the LAN.** The old client
-   DaemonSet ran `hostNetwork: true` and published a wide-open `:8500` on every
-   node. That DaemonSet is gone — every node runs a server instead, and the
-   server pods publish only 8300/8301/8302/8502 as hostPorts. `:8500` is
-   reachable only through the `consul-http` ClusterIP, from inside the cluster.
-   The single largest pre-ACL exposure closed itself.
-3. **firewalld is not the network control any more.** Salt's `managed_firewall`
-   tag has nothing left to apply to in sea1. Talos' own ingress firewall
-   replaces it — see `talos-ingress-firewall.draft.yaml`.
-
-The gossip pool is now IPv4 on `10.3.2.0/23`; the servers bind `0.0.0.0` and
-advertise `status.hostIP`. Anything below that names an address uses that.
+The gossip pool is IPv4 on `10.3.2.0/23`; the servers bind `0.0.0.0` and
+advertise `status.hostIP`.
 
 ## Why bother
 
@@ -70,7 +46,7 @@ deregister catalog entries, and force other agents to leave. Permissive mode
 does not close that — only phase 4 does. What phases 1-3 buy is the ability to
 reach phase 4 without an outage.
 
-## Phase 1 — enable ACLs in permissive mode — DONE
+## Phase 1 — enable ACLs in permissive mode
 
 Lives in `argocd/apps/infra/consul/sea1/consul.yaml` as `server.extraConfig`.
 `acl.enabled = true` with `default_policy = "allow"`, so nothing breaks yet.
@@ -83,7 +59,7 @@ confirm quorum between each:
 kubectl -n consul exec sea1-server-0 -- consul operator raft list-peers
 ```
 
-## Phase 2 — bootstrap, still permissive — DONE
+## Phase 2 — bootstrap, still permissive
 
 `consul acl bootstrap` prints the SecretID exactly once and cannot be repeated.
 Losing it before phase 4 means a `consul acl bootstrap-reset` against the raft
@@ -96,7 +72,7 @@ index — recoverable, but only with server filesystem access. It is stored twic
 The Secret is deliberately **not** in git and not ArgoCD-managed; it is
 annotated with its Vault source.
 
-## Phase 3 — policies and tokens, still permissive — DONE
+## Phase 3 — policies and tokens, still permissive
 
 ```sh
 consul acl policy create -name anonymous         -rules @policies/anonymous.hcl
@@ -140,9 +116,9 @@ An explicit read policy overrides the permissive default for writes. The
 anonymous node/service read rules therefore already reject registration:
 `default_policy = "allow"` does not make a missing agent token harmless.
 
-## Phase 4 — flip to deny — NOT STARTED, needs sign-off
+## Phase 4 — flip to deny (needs sign-off)
 
-Do not begin until all three preconditions at the top of this file hold. This is
+Do not begin until the three preconditions at the top of this file hold. This is
 the lockout step: it is the only phase that can take `.consul` DNS down
 fleet-wide, and it does so silently.
 

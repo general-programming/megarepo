@@ -83,34 +83,23 @@ principal: `admin`.
   account also exists on IPA-joined hosts, but that one comes from IPA, not
   Salt.
 
-## Fixed 2026-07-27: what was actually broken
+## When certificate auth breaks
 
-Two independent faults, neither of them in the client:
+Known failure modes:
 
-**1. NixOS: the directives never took effect.** `nix/modules/ssh-ca` first set
-them via `services.openssh.extraConfig`, which renders *below* NixOS's own
-`AuthorizedPrincipalsFile none`. OpenSSH keeps the first value for a keyword,
-so the setting was visibly present in the file and completely inert. Fixed by
-going through `settings`; the `sshd-ca-config` flake check now asserts the
-effective value.
+- **NixOS: a directive present but inert.** Setting the CA directives through
+  `services.openssh.extraConfig` renders them *below* NixOS's own
+  `AuthorizedPrincipalsFile none`, and OpenSSH keeps the first value. `nix/modules/ssh-ca`
+  goes through `settings`; the `sshd-ca-config` flake check asserts the effective value.
+- **Salt: `TrustedUserCAKeys` naming a missing file.** The CA is written to
+  `/etc/ssh/ssh_vault_ca.pub`; a stale `/etc/sshd/sshd_config.d/10-genprog.conf`
+  naming `/etc/ssh/vault_ssh_ca.pub` survives on hosts that have not run the state
+  since. Fix with `salt <targets> state.apply sshd_config`. `fmt2-core-0` is not
+  an enrolled minion and keeps the stale path (it is being retired).
+- **Client: principal derived from the login user.** `vssh root@host` must still
+  request `admin`; a `root` principal is refused.
 
-**2. Salt: `TrustedUserCAKeys` pointed at a file that does not exist.** Roughly
-half the fleet had a stale `/etc/sshd/sshd_config.d/10-genprog.conf` naming
-`/etc/ssh/vault_ssh_ca.pub`, while the CA is actually written to
-`/etc/ssh/ssh_vault_ca.pub` (note the transposition). The template in this repo
-was correct all along — those hosts simply had not run the state since the path
-changed. Converged with `salt <targets> state.apply sshd_config`; all 16
-connected minions now agree.
-
-`fmt2-core-0` still has the stale path and cannot be fixed this way: it is not
-an enrolled minion, so highstate never reaches it. It is being decommissioned
-(`docs/fmt2/fmt2-core-0-retirement.md`), so it was left alone.
-
-The third fault was mine and lived in vssh itself: it derived the certificate
-principal from the login user, so `vssh root@host` asked the CA for a `root`
-principal and was refused. Principal and login user are now independent.
-
-If certificate auth breaks again, check in this order:
+Check in this order:
 
 1. `sshd -T | grep -iE 'trusteduserca|authorizedprincipalsfile'` — the
    *effective* values, not what any one config file says.
@@ -138,10 +127,6 @@ The Terraform resources adopt the existing mount and role — import them before
 the first apply, per the header comment in `ssh_ca.tf`. The CA *signing key* is
 intentionally not Terraform-managed: a destroy/recreate would invalidate every
 issued certificate and lock the fleet out.
-
-This replaced `infrastructure/vault/ssh-admin.sh` and `ssh-role.json`, which
-were removed. The shell script's heredoc used typographic quotes and was never
-valid JSON, so the live role had been created by hand and drifted from both.
 
 ## Related
 

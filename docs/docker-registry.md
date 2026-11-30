@@ -1,7 +1,6 @@
 # Docker registry (Harbor, SEA1)
 
-`https://hub.generalprogramming.org` — Harbor v2.15.2 on the SEA1 Talos
-cluster. Image blobs live in an S3 bucket on SEA1's shared radosgw; metadata in
+`https://hub.generalprogramming.org` — Harbor on the SEA1 Talos cluster. Image blobs live in an S3 bucket on SEA1's shared radosgw; metadata in
 a dedicated CNPG postgres. Login is OIDC against Authentik; the local `admin`
 account exists for bootstrap and API automation only.
 

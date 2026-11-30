@@ -36,7 +36,7 @@ spec:
 
         # Single-stack. fmt2 nodes have no routable IPv6 -- ens18 carries only
         # 10.65.67.x/24 and a link-local fe80::. Dual-stack is blocked on node
-        # addressing, not on Cilium; see docs/fmt2-talos-k8s-update.md phase D.
+        # addressing, not on Cilium; see docs/fmt2-dual-stack.md.
         ipv4:
           enabled: true
         ipv6:

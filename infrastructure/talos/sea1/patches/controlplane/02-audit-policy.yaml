@@ -2,7 +2,7 @@
 # everything, both stages -- which measured 7.3 GB/day across these three
 # control planes, on the ephemeral partition, with the busiest node
 # holding only six hours before rotation. Measured composition over
-# 14000 events (see docs/k8s-security-review-2026-08.md):
+# 14000 events (see docs/k8s-security-open-findings.md):
 #
 #   RequestReceived duplicate of every request   47.8%
 #   leases (leader election churn)               38.9% of what remains

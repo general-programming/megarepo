@@ -46,7 +46,7 @@ infrastructure/talos/
   multiset, no reboot). fmt2 diffs clean.
 - `bin/vkube` reads the API endpoint from `cluster.env`.
 
-Equivalence was proven on 2026-11-29 before switching: talhelper v3.1.17 and
+Equivalence was proven before switching: talhelper v3.1.17 and
 render.sh output identical by kind/name on all 11 nodes, with a throwaway and
 with the real bundle; `apply-config --dry-run` showed "No changes" on all 8
 fmt2 nodes and the reorder above on the 3 sea1 nodes [T].
