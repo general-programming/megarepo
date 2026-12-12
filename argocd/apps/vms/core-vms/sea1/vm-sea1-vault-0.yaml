@@ -43,8 +43,7 @@ metadata:
   name: sea1-vault-0
   namespace: core-vms
 spec:
-  # Halted until the ISO has been written into sea1-vault-0-installer.
-  runStrategy: Halted
+  runStrategy: Always
   template:
     metadata:
       labels:
