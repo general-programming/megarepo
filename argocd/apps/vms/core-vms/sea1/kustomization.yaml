@@ -4,3 +4,4 @@ resources:
   - namespace.yaml
   - nad-br0-lan.yaml
   - vm-sea1-core.yaml
+  - vm-sea1-vault-0.yaml

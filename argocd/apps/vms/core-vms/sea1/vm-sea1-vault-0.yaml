@@ -1,0 +1,104 @@
+# sea1-vault-0: Vault raft voter for sea1 (nix/machines/sea1-vault-0, runbook
+# docs/nix/vault-server.md). Built from scratch with nixos-anywhere.
+#
+# It runs inside the cluster whose secrets it serves. That is safe only
+# because nothing in a node's boot path needs Vault, and the guest unseals
+# through the tailnet, not through anything this cluster hosts.
+---
+# RWX Block from the first commit -- accessModes is immutable once bound.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sea1-vault-0-root
+  namespace: core-vms
+spec:
+  # Retain: this disk holds a raft copy of every secret.
+  storageClassName: ceph-rbd-retain
+  volumeMode: Block
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 32Gi
+---
+# Installer media: the per-host NixOS ISO, written in from a throwaway pod.
+# Delete this claim and the cdrom below once the install is done.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sea1-vault-0-installer
+  namespace: core-vms
+spec:
+  storageClassName: ceph-rbd
+  volumeMode: Block
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: sea1-vault-0
+  namespace: core-vms
+spec:
+  # Halted until the ISO has been written into sea1-vault-0-installer.
+  runStrategy: Halted
+  template:
+    metadata:
+      labels:
+        kubevirt.io/vm: sea1-vault-0
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            # Must land on a bridged node; br0 is where the LAN is.
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: generalprogramming.org/lan-bridge
+                    operator: In
+                    values:
+                      - "true"
+      evictionStrategy: LiveMigrate
+      domain:
+        cpu:
+          cores: 2
+        memory:
+          guest: 4Gi
+        firmware:
+          bootloader:
+            efi:
+              # Fresh OVMF NVRAM each boot; systemd-boot's removable-path
+              # copy (EFI/BOOT/BOOTX64.EFI) is what it finds.
+              secureBoot: false
+        devices:
+          autoattachPodInterface: false
+          disks:
+            - name: rootdisk
+              disk:
+                # scsi so the guest sees /dev/sda, which disko targets.
+                bus: scsi
+              bootOrder: 2
+            - name: installer
+              cdrom:
+                bus: sata
+                readonly: true
+              bootOrder: 1
+          interfaces:
+            - name: lan
+              bridge: {}
+              # The guest's networkd unit matches on this MAC.
+              macAddress: "02:76:61:75:6C:01"
+      networks:
+        - name: lan
+          multus:
+            networkName: br0-lan
+      volumes:
+        - name: rootdisk
+          persistentVolumeClaim:
+            claimName: sea1-vault-0-root
+        - name: installer
+          persistentVolumeClaim:
+            claimName: sea1-vault-0-installer
