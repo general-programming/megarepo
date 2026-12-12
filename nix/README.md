@@ -11,7 +11,6 @@ with history via `git subtree`.
 | `proxmox`        | Base Proxmox VM template                               |
 | `sea1-core`      | Core VM in sea1 (DNS, consul, ZFS mirror)              |
 | `fmt2-core`      | Core VM in fmt2 (DNS, consul, ZFS mirror, GRUB mirror) |
-| `sea420-desktop` | KDE Plasma desktop workstation                         |
 
 ## Usage
 
