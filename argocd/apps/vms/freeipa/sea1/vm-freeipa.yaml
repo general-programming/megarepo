@@ -2,12 +2,9 @@
 # hostname (sea1-ipa.generalprogramming.org); these object names are the
 # service, not the host.
 #
-# One of three replicas -- ipa-fremont-donut (10.65.67.14) and sea420-ipa-1
-# (10.3.0.4) were both confirmed serving Kerberos, LDAP and HTTPS before this
-# was touched, so taking it down does not break authentication.
-#
-# It does not serve DNS (port 53 closed), so unlike sea1-core there is no
-# bootstrap dependency to worry about.
+# CA renewal master and CRL generator for the realm, and an IPA DNS server.
+# sea420-ipa-1 (10.3.0.4) is the other replica, so a reboot here does not
+# break authentication or DNS; it does pause certificate renewal.
 #
 # Rollback: pool/vm-113-disk-1@pre-kubevirt (protected snapshot) and VM 113
 # left defined but stopped on the hypervisor.

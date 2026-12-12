@@ -65,8 +65,8 @@ in
                     # Local NixOS loopback aliases must not shadow NetBox records.
                     no-hosts = true;
                     server = [
+                        "/ipa.generalprogramming.org/10.3.2.15"
                         "/ipa.generalprogramming.org/10.3.0.4"
-                        "/ipa.generalprogramming.org/10.65.67.14"
                         "/devhack.net/10.213.0.50"
                         "/consul/127.0.0.1#8600"
                         "/consul.generalprogramming.org/127.0.0.1#8600"
