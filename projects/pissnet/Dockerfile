@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Basic setup.
 RUN apk add --no-cache openssl pcre2 c-ares argon2-dev libsodium && \
