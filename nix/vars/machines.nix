@@ -21,13 +21,10 @@ nixpkgs.lib.mapAttrs (_: nixpkgs.lib.attrsets.recursiveUpdate base) {
     # stable across the reprovision.
     machineID = "ffdb6b1194364f13b6a27e25df5a1303";
   };
-  fmt2-vault-0 = {
-    machineID = "7f66954a5515488582054e6e96cd1dfc";
+  sea1-vault-0 = {
+    machineID = "f7b47241df0e4cceb1fb6b3daa42f5f3";
   };
-  fmt2-vault-1 = {
-    machineID = "6cdfddea2a87402c855a5b7a73a58940";
-  };
-  fmt2-vault-2 = {
-    machineID = "ce407f7032bb4988969406fa2a0244ec";
+  sea420-vault-0 = {
+    machineID = "4f9508c25f9c460f965708f83ac649ea";
   };
 }

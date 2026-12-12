@@ -29,6 +29,18 @@ in
       description = "Address of the Vault server.";
     };
 
+    caCertFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "CA bundle the agent verifies Vault against (null: system trust store).";
+    };
+
+    tlsSkipVerify = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Skip TLS verification. Only defensible against a loopback address.";
+    };
+
     credentialsDir = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/vault-agent";
@@ -73,7 +85,11 @@ in
 
   config = lib.mkIf cfg.enable {
     services.vault-agent.instances.node.settings = {
-      vault.address = cfg.address;
+      vault = {
+        address = cfg.address;
+      }
+      // lib.optionalAttrs (cfg.caCertFile != null) { ca_cert = toString cfg.caCertFile; }
+      // lib.optionalAttrs cfg.tlsSkipVerify { tls_skip_verify = true; };
 
       auto_auth = {
         method = [

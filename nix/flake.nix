@@ -45,9 +45,8 @@
         "sea1-core" = self.lib.nixosSystem "sea1-core";
         "fmt2-core" = self.lib.nixosSystem "fmt2-core";
         "sea420-core" = self.lib.nixosSystem "sea420-core";
-        "fmt2-vault-0" = self.lib.nixosSystem "fmt2-vault-0";
-        "fmt2-vault-1" = self.lib.nixosSystem "fmt2-vault-1";
-        "fmt2-vault-2" = self.lib.nixosSystem "fmt2-vault-2";
+        "sea1-vault-0" = self.lib.nixosSystem "sea1-vault-0";
+        "sea420-vault-0" = self.lib.nixosSystem "sea420-vault-0";
       };
 
       nixosModules = {
@@ -96,6 +95,17 @@
 
               touch $out
             '';
+
+          # A two-voter raft has no spare: an activation that restarted
+          # Vault on both nodes would seal the cluster.
+          vault-no-restart =
+            let
+              pkgs = nixpkgs.legacyPackages.${system};
+              unit = self.nixosConfigurations.sea1-vault-0.config.systemd.services.vault;
+            in
+            assert !unit.restartIfChanged;
+            assert !(unit.reloadIfChanged or false);
+            pkgs.runCommand "check-vault-no-restart" { } "touch $out";
         }
       );
 

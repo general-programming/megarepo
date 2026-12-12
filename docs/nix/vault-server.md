@@ -1,183 +1,86 @@
-# Declarative Vault servers (fmt2-vault-0/1/2)
+# Vault servers (sea1-vault-0, sea420-vault-0)
 
-Vault now runs as three NixOS machines managed like the rest of the fleet
-(`nix/machines/fmt2-vault-{0,1,2}/`, module `nix/modules/vault-server/`),
-replacing the hand-provisioned VMs whose only record was the manual "Vault
-setup" block in the repo `README.md`. Storage is **integrated Raft**;
-unseal is **transit auto-unseal**; TLS is signed by the **offline Nitrokey
-HSM** CA (`~/nocloud/hsm`).
+Vault runs as NixOS raft voters, one per site: `nix/machines/sea1-vault-0`
+(KubeVirt, 10.3.2.24) and `nix/machines/sea420-vault-0` (Proxmox on
+sea420-hv-2, 10.3.0.24), module `nix/modules/vault-server`.
 
-The three nodes keep their original IPs — **10.65.67.24 / .25 / .26** — so
-the existing `vault-proxy.catgirls.dev` front (which targets those IPs) and
-every current client keep working untouched. The proxy/holepunch teardown
-and tailnet-only hardening are a **separate, later phase** (see the end).
+**Two voters tolerate no failure.** Quorum is 2 of 2: one node down, or the
+link between the sites, stops Vault at both. Add a third voter to change that;
+never restart or reboot both together.
 
-## Design invariants (don't break these)
+## How the pieces fit
 
-- **Peers are addressed by IP, never DNS.** The HSM leaf certs
-  (`bin/gen_vault`) carry `IP:<node>`, `IP:127.0.0.1`, `DNS:localhost`
-  SANs only. `retry_join`, `api_addr`, and `cluster_addr` all use
-  `https://10.65.67.N:8200|8201`.
-- **These hosts never set `vaultAgent.enable`.** A Vault server can't fetch
-  its own secrets through vault-agent (circular). The normal
-  Vault-delivered tailscale key path (`gpTailscale`) therefore doesn't
-  apply here either.
-- **Raft data lives at `/var/lib/vault` and is persisted explicitly.**
-  Impermanence rolls the root back to `zroot@blank` every boot; the module
-  adds `/var/lib/vault` (0700 vault:vault) to
-  `impermanence.extraPersistDirectories`. If that bind mount is ever
-  missing, the node boots with an empty raft store.
-- **The seal token is never in the Nix store.** The `seal "transit"` stanza
-  lives in a seeded `/var/lib/vault/seal.hcl`, merged at runtime via
-  `services.vault.extraSettingsPaths`.
+| Piece | Where it comes from |
+| --- | --- |
+| Listener cert | self-signed per node, public half in `nix/modules/vault-server/certs/<node>.crt`, key seeded to `/var/lib/vault/tls/key.pem` |
+| Trust | every `.crt` in that directory, concatenated: nodes and clients pin exactly those certificates. No CA, so no CA key to lose |
+| Front name | every node's cert carries `vault-proxy.catgirls.dev`; point the name at the local node, standbys forward to the leader |
+| Raft peers | LAN addresses, `retry_join` verified against the pinned bundle |
+| Seal | transit, stanza in the seeded `/var/lib/vault/seal.hcl`; the provider is only reachable over the tailnet |
 
-## Prerequisites / confirm before executing
+## Certificates
 
-1. **Current storage backend.** On an existing VM:
-   `grep -r storage /etc/vault.d/*.hcl`. If it's already **raft**, use the
-   live one-at-a-time reinstall below (near-zero downtime). If it's
-   **consul**, you cannot do it incrementally — see "Consul → Raft" at the
-   bottom.
-2. **Transit-unseal target.** Confirm where the transit engine that unseals
-   these lives. If it is *not* one of these three nodes, cold-start is fine.
-   If it is self-hosted on this cluster, a full-cluster cold start can't
-   bootstrap — document/keep an external unseal path.
-3. **Per-VM facts the machine configs stub with TODOs:** NIC name (configs
-   match `en*`), the segment's default gateway, and single- vs dual-disk
-   (`disk/zfs-single` vs `disk/zfs-mirror`). Fix these in
-   `nix/machines/fmt2-vault-*/configuration.nix` before installing.
+- Pinned certs last ten years and are not rotated. To replace one, run
+  `just vault-cert` again, commit, let every node and client pick up the new
+  bundle, then swap the key and `systemctl reload vault`.
+- Adding or removing a `.crt` changes what every node trusts; a node reads
+  the new bundle for `retry_join` only on a restart.
+- `vaultServer.pki.enable` switches a node to a 90-day cert from
+  `pki_internal`, renewed by its own vault-agent
+  (`terraform/auth/approle_vault_server.tf`, not applied). Off because that
+  intermediate **expires 2027-06-12** and renewing it needs the root CA key,
+  which is on the missing HSM.
 
-## Out-of-band material seeded per node
+## Provisioning a node
 
-Nix references paths only; you seed the bytes after each reinstall (same
-pattern as the vault-agent AppRole via `just provision`). Into
-`/var/lib/vault/tls/` (create `0700 vault:vault`):
-
-| File | Contents | Source |
-| --- | --- | --- |
-| `server.crt` | leaf + intermediate chain | `bin/gen_vault <IP>` output (`<IP>_combined`) |
-| `server.key` | leaf private key (RSA-2048) | same |
-| `ca.crt` | root + intermediate chain | HSM repo (`int_ca.crt` + root) |
-
-And `/var/lib/vault/seal.hcl` (`0600 vault:vault`):
-
-```hcl
-seal "transit" {
-  address     = "https://<transit-vault>:8200"
-  token       = "<periodic-token-with-transit-encrypt/decrypt>"
-  key_name    = "autounseal"
-  mount_path  = "transit/"
-  tls_ca_cert = "/var/lib/vault/tls/ca.crt"
-}
+```sh
+cd nix
+just vault-cert sea420-vault-0 /safe/place/sea420-vault-0.key   # then commit the .crt
+just provision-vault sea420-vault-0 <installer-ip> /safe/place/sea420-vault-0.key /path/seal.hcl /path/tailscale-authkey
 ```
 
-> **Update `bin/gen_vault`'s deploy target.** It currently scp's to
-> `/etc/vault.d/server.{crt,key}`, which impermanence does **not** persist.
-> Point it at `/var/lib/vault/tls/server.{crt,key}` (and drop `ca.crt`
-> alongside), matching the module defaults.
+`seal.hcl` is the `seal "transit" { ... }` stanza with its token. Use the
+provider's tailnet IP in `address`, not its MagicDNS name, to keep DNS off the
+unseal path. The node then boots, joins the tailnet, unseals, `retry_join`s its
+peer and receives a raft snapshot.
 
-## In-place migration (current backend = raft)
+Before moving on: `vault operator raft list-peers` shows it as a voter, and
+`curl --cacert <bundle> https://<node>:8200/v1/sys/health` verifies.
 
-Cluster tolerates one member down (2/3 quorum), so reinstall **one node at
-a time**, never touching the next until the previous is back as a healthy
-voter. Do the **canary (fmt2-vault-0) first** — it tracks `testing`.
+## Joining an existing cluster
 
-Per node N (start with .24):
+`retry_join` verifies the leader's certificate against the pinned bundle, so
+the cluster being joined must serve certs that are in `certs/`. Add the old
+nodes to `vaultServer.peers` for the join, and drop both once they are removed.
 
-1. **Snapshot first** (every time): on a healthy node,
-   `vault operator raft snapshot save premigration-$(date +%F).snap`. This
-   is the only recovery if things go sideways — keep a copy off-cluster.
-2. **Drop the old member:** `vault operator raft remove-peer <old-node-id>`
-   (find IDs with `vault operator raft list-peers`).
-3. **Reinstall the OS in place, same IP:** `nixos-anywhere` the machine
-   config (`just` install recipe / the fleet's standard flow). Disko wipes
-   the disk — fine, raft data resyncs from peers.
-4. **Seed** the four files above (`tls/{server.crt,server.key,ca.crt}`,
-   `seal.hcl`).
-5. **Boot.** Vault comes up, `retry_join`s the surviving two, transit
-   auto-unseals it, and raft streams a snapshot to it.
-6. **Verify it's a voter** before moving on:
-   `vault operator raft list-peers` shows N as `voter`, and
-   `curl --cacert ca.crt https://10.65.67.N:8200/v1/sys/health` returns 200
-   (initialized, unsealed, active/standby).
-7. Repeat for .25, then .26.
+## Upgrading
 
-No `vault operator init` anywhere — the data and its root of trust
-(including `sops/keys/firstkey`) migrate with the raft store; you are only
-replacing the OS under the same cluster.
+Joining newer nodes and retiring the old ones is a rolling upgrade, and the
+same rules apply:
 
-### Post-migration verification (all engines intact)
+- Snapshot first, stored off the cluster:
+  `vault operator raft snapshot save pre-upgrade.snap`. Rollback is a restore
+  of that snapshot onto the old version; there is no in-place downgrade.
+- Followers first. Once a newer node has been leader, an older one must never
+  lead again, so stop the old nodes for good rather than stepping down to them.
+- Do not `step-down` during an upgrade; shut the active node down cleanly.
+- Read "important changes" for every version in between. 2.0 → 2.2 needs an
+  audit of: policies or role names with capitals (deny rules on them fail
+  **open**), policy names containing `.`, plugins registered outside
+  `plugin_directory`, and `sudo` on `sys/mounts/auth/+/tune` for Terraform's token.
 
-```
-vault secrets list                 # ssh-client-signer, pki, pki_internal, sops
-vault write ssh-client-signer/sign/... # sign a throwaway key
-vault write pki_internal/issue/...     # issue a throwaway cert
-sops -d <some file>                    # transit sops/keys/firstkey works
-```
+## Changing config
 
-## comin rollout safety
+`services.vault` sets `restartIfChanged = false`, so a comin activation never
+restarts Vault. A config or package change takes effect on a deliberate
+`systemctl restart vault`: one node, wait for `list-peers` to show it healthy,
+then the other.
 
-- `services.vault` upstream sets `restartIfChanged = false` — comin
-  activations pull new config/units but **never restart vault** (a restart
-  would seal storage). Config/package changes take effect only on a
-  deliberate `systemctl restart vault`, after which transit auto-unseals it.
-- **fmt2-vault-0 tracks `testing`; fmt2-vault-1/2 track `main`.** Workflow
-  for any `vault-server` change:
-  1. Push to `testing` → fmt2-vault-0 activates.
-  2. `systemctl restart vault` on fmt2-vault-0; confirm it rejoins
-     (`raft list-peers`, `sys/health`).
-  3. Merge to `main` → fmt2-vault-1/2 activate.
-  4. Restart + verify them **one at a time**, waiting for a healthy voter
-     between.
-- Never reboot two nodes concurrently (Proxmox maintenance included): one
-  sealed/absent node is fine, two breaks quorum.
+## Traps
 
-## Footguns
-
-- **Simultaneous cert expiry.** `gen_vault` certs are 365-day. Three certs
-  issued the same day die together and take the listeners + raft joins with
-  them. **Stagger the issue/expiry dates** across nodes and add a
-  monitoring check on the cert `notAfter`. Renew via `just generate-vault`
-  (re-run yearly).
-- **sops-transit bootstrap circularity.** `.sops.yaml` decrypts against
-  `sops/keys/firstkey` *inside this Vault*. If the cluster is ever wiped you
-  can't decrypt the repo's sops files (incl. Talos secrets) to rebuild it.
-  The raft snapshot is the backup of last resort — keep an encrypted copy
-  off-infra. Consider adding a periodic `raft snapshot` timer to the module.
-- **Port confusion.** The old proxy served the API on **8201**; here 8201 is
-  the raft *cluster* port and 8200 is the API. Grep clients for `8201`.
-
-## Later phase — tailnet cutover + proxy teardown
-
-Only after the three are declaratively healthy on raft. In dependency-safe
-order:
-
-1. Join the three to the tailnet out-of-band (manual `tailscale up` or a
-   seeded static authkey — **not** `gpTailscale`, which needs vaultAgent).
-2. Narrow `networking.firewall` in the module from
-   `allowedTCPPorts = [8200 8201]` to
-   `interfaces.tailscale0.allowedTCPPorts`.
-3. Flip clients off the proxy to the tailnet address, verifying tailnet
-   reachability/CA trust at each step **before** the sops/Talos ones (those
-   run at bootstrap and can re-create the holepunch problem if flipped too
-   early):
-   - `nix/modules/vault-agent.nix` (`address` default) + add CA trust
-   - `nix/modules/salt-master/default.nix` (address default)
-   - `nix/justfile` `VAULT_ADDR`
-   - `argocd/apps/infra/vault/{fmt2,sea1}/values_vault.yaml`
-     (`externalVaultAddr`, also move off plaintext http)
-   - `.sops.yaml` (`hc_vault_transit_uri`)
-   - `infrastructure/talos/{fmt2,sea1}/talsecret.sops.yaml` (`vault_address`)
-4. Retire `nix/modules/holepunch.nix` + its call sites, the
-   `secret/infra/holepunch` KV path, the `vault_holepunch` ansible cron,
-   the punch service, and the proxy box.
-
-## Consul → Raft (only if prereq #1 says consul)
-
-Not incremental. Snapshot consul, take a maintenance window, stop the old
-Vault servers, and on fmt2-vault-0 run
-`vault operator migrate -config migrate.hcl` (`storage_source "consul"` →
-`storage_destination "raft" { path = "/var/lib/vault" node_id =
-"fmt2-vault-0" }`), unseal with the existing transit seal, then bring up
-.25/.26 which `retry_join` .24. Everything else (verification, rollout,
-teardown) is identical.
+- The raft snapshot is the only backup of `sops/keys/firstkey`, which is not
+  exportable and decrypts the repo's sops files, Talos secrets included.
+- `gpTailscale` cannot be used here: it gets its key from Vault, and Vault
+  needs the tailnet to unseal.
+- The seeded files are planted as root by nixos-anywhere; tmpfiles hands
+  `seal.hcl` and the TLS key to `vault` on boot.
