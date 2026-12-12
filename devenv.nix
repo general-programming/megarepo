@@ -90,6 +90,16 @@ in
   # https://devenv.sh/basics/
   env.GREET = "devenv";
 
+  # LDAP login to Vault, token in ~/.vault-token. Calls vault-bin by path:
+  # OpenBao's CLI has no ldap method and is what a `vault` alias often points at.
+  scripts.vault-login = {
+    description = "vault-login [user]: LDAP login to $VAULT_ADDR (user defaults to $VAULT_LDAP_USER, then $USER)";
+    exec = ''
+      user="''${1:-''${VAULT_LDAP_USER:-$USER}}"
+      exec ${pkgs.vault-bin}/bin/vault login -method=ldap username="$user" "''${@:2}"
+    '';
+  };
+
   # https://devenv.sh/packages/
   packages = with pkgs; [
     coder
