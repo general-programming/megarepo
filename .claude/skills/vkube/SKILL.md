@@ -37,11 +37,13 @@ control plane of both clusters. End state:
 - The issuer is `https://vault-proxy.catgirls.dev:8200/v1/identity/oidc`. That
   name is only an identity: it must match Vault's `identity/oidc/config` issuer
   and be a SAN of whatever serves it.
-- sea1: `StaticHostConfig` (name `10.3.2.24`, sea1-vault-0) puts it in the node
-  `/etc/hosts`, and `issuer.certificateAuthority` carries the pinned Vault
-  certs from `nix/modules/vault-server/certs/` — a Vault cert change means
-  re-rolling this patch first. fmt2 still points at `10.65.67.27` (LE cert, no
-  `certificateAuthority`).
+- Both clusters: `StaticHostConfig` (name `10.3.2.24`, sea1-vault-0) puts it
+  in the node `/etc/hosts`, and `issuer.certificateAuthority` carries the
+  pinned Vault certs from `nix/modules/vault-server/certs/` — a Vault cert or
+  address change means re-rolling this patch first. Nodes resolve through
+  public DNS, which only has the mTLS inlet, so this entry cannot be dropped.
+- Direct apid (:50000) is unreachable from the desktop on both clusters; relay
+  through a cilium pod on another control plane (`talos-rolling-upgrades`).
 - fmt2 control-plane pods resolve through Talos host DNS, which serves that
   entry. sea1's resolve through 1.1.1.1 and only get the entry from the
   kubelet's copy of `/etc/hosts`, which is **stale until the kubelet
