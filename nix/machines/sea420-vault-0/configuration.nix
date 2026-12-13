@@ -24,13 +24,7 @@
   vaultServer = {
     enable = true;
     address = "10.3.0.24";
-    # The fmt2 nodes are here for the join only; drop them with their certs.
-    peers = [
-      "10.3.2.24"
-      "10.65.67.24"
-      "10.65.67.25"
-      "10.65.67.26"
-    ];
+    peers = [ "10.3.2.24" ];
   };
 
   networking = {
