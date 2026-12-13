@@ -24,7 +24,6 @@ in
     (self.lib.nixosModule "glances-tty")
     (self.lib.nixosModule "cloudflared")
     (self.lib.nixosModule "kea")
-    (self.lib.nixosModule "holepunch")
     (self.lib.nixosModule "impermanence")
     (self.lib.nixosModule "salt-master")
     (self.lib.nixosModule "tailscale")
@@ -55,7 +54,6 @@ in
   # Remaining legacy sea1-core services (see docs/nix/secrets.md for the
   # Vault paths each of these consumes).
   gpCloudflared.enable = true;
-  holepunch.enable = true;
 
   # Plain tailnet client: the k8s tailscale connectors own exit-node and
   # subnet-router duties for sea1. Explicit =false/empty flags so

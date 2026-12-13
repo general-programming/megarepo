@@ -38,7 +38,8 @@ in
 
     vaultUrl = lib.mkOption {
       type = lib.types.str;
-      default = "http://10.65.67.27:8201";
+      default = config.vaultAgent.address;
+      defaultText = lib.literalExpression "config.vaultAgent.address";
       description = "Vault server the salt master itself (saltext-vault) talks to.";
     };
 
@@ -134,7 +135,11 @@ in
               secret_id: {{ .Data.data.secret_id }}
             server:
               url: ${cfg.vaultUrl}
-            issue:
+              # PEM, not a path: minions receive this block from the master.
+              verify: |
+${lib.concatMapStrings (l: "                ${l}\n") (
+                lib.splitString "\n" (lib.removeSuffix "\n" (builtins.readFile config.vaultAgent.caCertFile))
+              )}            issue:
               type: approle
               approle:
                 mount: salt-minions

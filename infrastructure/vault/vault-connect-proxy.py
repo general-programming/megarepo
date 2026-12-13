@@ -4,7 +4,7 @@
 sops dials the vault_address stored in each encrypted file
 (https://vault-proxy.catgirls.dev:8200) and ignores VAULT_ADDR; that name
 resolves to a gated public IP here, while the same TLS listener answers on
-10.65.67.27:8200. sops honours HTTPS_PROXY, so this maps the name to the
+10.3.2.24:8200 (sea1-vault-0). sops honours HTTPS_PROXY, so this maps the name to the
 internal address. TLS stays end to end, verified against the real hostname.
 
     python3 -I infrastructure/vault/vault-connect-proxy.py &
@@ -17,7 +17,7 @@ import argparse
 import socket
 import threading
 
-DEFAULT_MAP = {"vault-proxy.catgirls.dev:8200": ("10.65.67.27", 8200)}
+DEFAULT_MAP = {"vault-proxy.catgirls.dev:8200": ("10.3.2.24", 8200)}
 
 
 def pipe(src: socket.socket, dst: socket.socket) -> None:

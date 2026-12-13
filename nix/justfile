@@ -9,7 +9,8 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-export VAULT_ADDR := env_var_or_default("VAULT_ADDR", "http://10.65.67.27:8201")
+export VAULT_ADDR := env_var_or_default("VAULT_ADDR", "https://10.3.2.24:8200")
+export VAULT_CAPATH := env_var_or_default("VAULT_CAPATH", justfile_directory() / "modules/vault-server/certs")
 
 default:
     @just --list

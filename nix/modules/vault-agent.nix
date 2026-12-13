@@ -12,12 +12,17 @@
 
 {
   lib,
+  pkgs,
   config,
   ...
 }:
 
 let
   cfg = config.vaultAgent;
+  certDir = ./vault-server/certs;
+  pinned = pkgs.concatText "vault-pinned.pem" (
+    map (name: certDir + "/${name}") (lib.attrNames (builtins.readDir certDir))
+  );
 in
 {
   options.vaultAgent = {
@@ -25,13 +30,14 @@ in
 
     address = lib.mkOption {
       type = lib.types.str;
-      default = "http://10.65.67.27:8201";
-      description = "Address of the Vault server.";
+      default = "https://10.3.2.24:8200";
+      description = "Address of the Vault server; the default is sea1-vault-0.";
     };
 
     caCertFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
-      default = null;
+      default = pinned;
+      defaultText = lib.literalMD "the Vault nodes' pinned certificates";
       description = "CA bundle the agent verifies Vault against (null: system trust store).";
     };
 
