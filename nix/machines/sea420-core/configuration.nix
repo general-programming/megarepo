@@ -28,10 +28,7 @@
     ref = "main";
   };
 
-  vaultAgent = {
-    enable = true;
-    address = "https://10.3.0.24:8200";
-  };
+  vaultAgent.enable = true;
 
   # Hourly DNS regeneration from NetBox, replacing Salt's 99-dns.conf render.
   dns.refresh.enable = true;

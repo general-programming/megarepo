@@ -75,6 +75,14 @@ data:
         forward . 10.3.2.6 2602:fa6d:10:ffff::f00
     }
 
+    # Split horizon: sea1-core answers the Vault name with the local voter.
+    # Public DNS only has the client-certificate inlet, which pods cannot use.
+    vault-proxy.catgirls.dev:53 {
+        errors
+        cache 30
+        forward . 10.3.2.6 2602:fa6d:10:ffff::f00
+    }
+
     # .consul is not a real TLD, so a public resolver NXDOMAINs it. sea1-core
     # forwards it to its own agent (server=/consul/127.0.0.1#8600); keep that
     # indirection rather than pointing at the servers' :8600 directly, so this

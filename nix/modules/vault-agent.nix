@@ -30,8 +30,8 @@ in
 
     address = lib.mkOption {
       type = lib.types.str;
-      default = "https://10.3.2.24:8200";
-      description = "Address of the Vault server; the default is sea1-vault-0.";
+      default = "https://vault-proxy.catgirls.dev:8200";
+      description = "Address of the Vault server. The site resolver must answer this name with a Vault node (dns.refresh.localAddresses); public DNS only has the mTLS inlet.";
     };
 
     caCertFile = lib.mkOption {

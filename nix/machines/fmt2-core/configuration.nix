@@ -36,6 +36,8 @@ in
 
   # Hourly DNS/DHCP regeneration from NetBox, keyed via vault-agent.
   dns.refresh.enable = true;
+  # No Vault node in fmt2 any more; the name is sea1's voter.
+  dns.refresh.localAddresses = [ "/vault-proxy.catgirls.dev/10.3.2.24" ];
 
   # DHCP for the fmt2 subnets via Kea, verbatim parity with the retired
   # isc-dhcpd on fmt2-core-0/oob-backup (pools, options, lease times, PXE
