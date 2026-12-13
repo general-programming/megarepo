@@ -50,6 +50,15 @@ export VAULT_ADDR=https://vault-proxy.catgirls.dev:8443 \
 
 Inside sea1 and sea420 the site resolver answers that name with the local node.
 
+| Public address | Edge | Forward | Managed by |
+|---|---|---|---|
+| 199.255.18.162:8443 | sea1-vpn-leaf-1 | 10.3.2.24:8443 | barf `port_forwards` (`VaultInlet`) |
+| 209.251.245.109:8443 | sea420-acc-v-hv2 | 10.3.0.24:8443 | hand-added RouterOS dstnat rule; barf has no RouterOS NAT model |
+
+The RouterOS rule matches the public destination address, so the router's own
+REST API on 10.3.0.1:8443 is untouched. Public DNS for the name is a
+hand-maintained Cloudflare A-set holding both addresses.
+
 ## Provisioning a node
 
 ```sh
