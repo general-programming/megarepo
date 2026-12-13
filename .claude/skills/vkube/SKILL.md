@@ -34,18 +34,23 @@ control plane of both clusters. End state:
 
 ## Reaching the issuer
 
-- The issuer is `https://vault-proxy.catgirls.dev:8200/v1/identity/oidc`. The
-  LE cert names only that host; public DNS points it at a holepunch-gated IP.
-- `StaticHostConfig` (name `10.65.67.27`) puts it in the node `/etc/hosts`.
-  fmt2 control-plane pods resolve through Talos host DNS, which serves that
+- The issuer is `https://vault-proxy.catgirls.dev:8200/v1/identity/oidc`. That
+  name is only an identity: it must match Vault's `identity/oidc/config` issuer
+  and be a SAN of whatever serves it.
+- sea1: `StaticHostConfig` (name `10.3.2.24`, sea1-vault-0) puts it in the node
+  `/etc/hosts`, and `issuer.certificateAuthority` carries the pinned Vault
+  certs from `nix/modules/vault-server/certs/` — a Vault cert change means
+  re-rolling this patch first. fmt2 still points at `10.65.67.27` (LE cert, no
+  `certificateAuthority`).
+- fmt2 control-plane pods resolve through Talos host DNS, which serves that
   entry. sea1's resolve through 1.1.1.1 and only get the entry from the
   kubelet's copy of `/etc/hosts`, which is **stale until the kubelet
   restarts**: without `talosctl service kubelet restart` the authenticator
   logs `initializing plugin ... context deadline exceeded` forever and every
   vkube login is `Unauthorized`. Check the container's view with
   `talosctl read /proc/<apiserver pid>/root/etc/hosts`.
-- No `certificateAuthority`: the kube-apiserver v1.37.2 image bundle verifies
-  the chain (leaf, YR2, Root YR cross-signed by ISRG Root X1).
+- Test one control plane at a time, not the VIP:
+  `kubectl --server https://<node-ip>:6443 --tls-server-name kube.sea1.generalprogramming.org auth whoami`.
 
 ## Vault and JWKS
 
