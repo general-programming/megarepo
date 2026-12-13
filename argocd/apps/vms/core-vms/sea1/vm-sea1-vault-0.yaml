@@ -21,22 +21,6 @@ spec:
     requests:
       storage: 32Gi
 ---
-# Installer media: the per-host NixOS ISO, written in from a throwaway pod.
-# Delete this claim and the cdrom below once the install is done.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: sea1-vault-0-installer
-  namespace: core-vms
-spec:
-  storageClassName: ceph-rbd
-  volumeMode: Block
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 2Gi
----
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
@@ -79,12 +63,6 @@ spec:
               disk:
                 # scsi so the guest sees /dev/sda, which disko targets.
                 bus: scsi
-              bootOrder: 2
-            - name: installer
-              cdrom:
-                bus: sata
-                readonly: true
-              bootOrder: 1
           interfaces:
             - name: lan
               bridge: {}
@@ -98,6 +76,3 @@ spec:
         - name: rootdisk
           persistentVolumeClaim:
             claimName: sea1-vault-0-root
-        - name: installer
-          persistentVolumeClaim:
-            claimName: sea1-vault-0-installer
