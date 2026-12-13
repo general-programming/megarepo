@@ -65,7 +65,7 @@ Run everything in bash: the snippets rely on word splitting (`$KB`, `$WFLAG`, `$
 
 ```sh
 cd ~/src/megarepo
-export VAULT_ADDR=http://10.65.67.27:8201 BAO_ADDR=http://10.65.67.27:8201
+export VAULT_ADDR=https://10.3.2.24:8200 BAO_ADDR=https://10.3.2.24:8200 VAULT_CAPATH=$PWD/nix/modules/vault-server/certs
 P=~/tmp/k8s-ca-rotation-$(date +%F); umask 077     # chmod 700; all secrets live here
 TC=$P/bin/talosctl-linux-amd64; $TC version --client --short   # must say v1.14.6
 OPENSSL=$(nix build --no-link --print-out-paths nixpkgs#openssl.bin)/bin/openssl

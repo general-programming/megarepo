@@ -1,7 +1,7 @@
 # sea420-core: DNS + DHCP + consul server for the sea420 site, replacing the
 # Salt-managed Ubuntu LXC (CT 1003 on the sea420 PVE). Stays an LXC; services
 # mirror sea1-core minus its extras
-# (no tailscale/cloudflared/holepunch/salt-master here).
+# (no tailscale/cloudflared/salt-master here).
 {
   modulesPath,
   lib,

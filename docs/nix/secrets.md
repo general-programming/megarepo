@@ -13,7 +13,6 @@ separately in [../salt/secrets.md](../salt/secrets.md).
 | `secret/infra/cloudflared/<hostname>` | `token` | `cloudflared` (per-host remotely-managed tunnel) | `/run/vault-agent/cloudflared.env` | Rotate the tunnel token in the CF dashboard, update KV; vault-agent restarts the tunnel |
 | `secret/infra/tailscale` | `authkey` | `tailscale` (join key; per-host routing policy stays in machine configs) | `/run/vault-agent/tailscale-authkey` | Generate a new pre-auth key in the admin console, update KV. Only consumed while a node is logged out — existing nodes keep their state in `/var/lib/tailscale` |
 | `secret/infra/dhcp-webhook` | `url` | `kea` (Discord lease webhook; URL contains the worker's secret path segment) | `/run/vault-agent/kea-dhcp-webhook.env` (0644: kea's DynamicUser has no static group) | Rotate the `HOOK_SECRET` on the `cfworker-dhcp-discord` worker, update KV |
-| `secret/infra/holepunch` | `key` | `holepunch` (hourly vault-proxy port knock) | `/run/vault-agent/holepunch.env` | Rotate on the punch server, update KV **and** `webscale-scrape/ansible_vars_server` (ansible cluster hosts use the same knock) |
 
 Host bootstrap: the vault-agent AppRole pair itself is seeded by
 `just provision <machine>` / rotated by `just rekey <machine>`

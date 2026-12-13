@@ -4,7 +4,7 @@
 > inventoried in [../nix/secrets.md](../nix/secrets.md).
 
 Every Vault path the Salt estate (masters, minions, provisioning) depends
-on. Vault server: `http://10.65.67.27:8201` (`VAULT_ADDR` in `nix/justfile`
+on. Vault server: `https://vault-proxy.catgirls.dev:8200` (`VAULT_ADDR` in `nix/justfile`
 and the ansible roles).
 
 ## Auth backends and policies
