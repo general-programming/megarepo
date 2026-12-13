@@ -35,6 +35,8 @@
 
   # Hourly DNS regeneration from NetBox, replacing Salt's 99-dns.conf render.
   dns.refresh.enable = true;
+  # Inside the site the Vault name is the local voter; outside it is the mTLS inlet.
+  dns.refresh.localAddresses = [ "/vault-proxy.catgirls.dev/10.3.0.24" ];
 
   # Both site-facing NICs: internal clients query 10.3.0.3 directly; net1
   # clients (10.3.6.0/27) reach it routed, arriving on net1.

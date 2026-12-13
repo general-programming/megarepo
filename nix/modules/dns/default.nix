@@ -47,6 +47,13 @@ in
             description = "NetBox GraphQL endpoint.";
         };
 
+        localAddresses = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            example = [ "/vault-proxy.catgirls.dev/10.3.2.24" ];
+            description = "Split-horizon dnsmasq address= entries answered here instead of upstream.";
+        };
+
         interval = lib.mkOption {
             type = lib.types.str;
             default = "hourly";
@@ -75,7 +82,7 @@ in
                     ];
                     # With refresh enabled these move into the conf-dir file;
                     # baked entries would otherwise shadow updated ones.
-                    address = lib.mkIf (!cfg.enable) netbox_addresses;
+                    address = lib.optionals (!cfg.enable) netbox_addresses ++ cfg.localAddresses;
                     ptr-record = lib.mkIf (!cfg.enable) netbox_ptrs;
                 };
             };

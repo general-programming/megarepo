@@ -64,14 +64,15 @@ under two minutes before expiry.
   layout, so `patches/controlplane/04-vkube.yaml` is exactly the live
   shape. Only after a move to `KubeAPIServerConfig` does it need the anonymous
   block restated and the `extraArgs` entry dropped (Talos denies it there).
-- **Name resolution.** The proxy's Let's Encrypt cert names only
-  `vault-proxy.catgirls.dev`; public DNS points it at a holepunch-gated
-  address. A `StaticHostConfig` maps it to 10.65.67.27. kubelet copies the
-  host `/etc/hosts` into hostNetwork pods when a container starts, so the
-  entry must land before or with the apiserver restart.
-- **Trust.** No `certificateAuthority` is set: the kube-apiserver image's
-  bundle validates the chain to ISRG Root X1, and pinning a root would break
-  when Let's Encrypt changes chains.
+- **Name resolution.** The issuer name is an identity, not a route. A
+  `StaticHostConfig` maps it to the Vault node the cluster should ask:
+  10.3.2.24 (sea1-vault-0) on sea1, 10.65.67.27 (the proxy) on fmt2. kubelet
+  copies the host `/etc/hosts` into hostNetwork pods when a container starts,
+  so the entry must land before or with the apiserver restart.
+- **Trust.** sea1 sets `certificateAuthority` to the pinned Vault certs in
+  `nix/modules/vault-server/certs/`; replacing a Vault cert means rolling the
+  patch with both certs first. fmt2 sets none: the kube-apiserver image's
+  bundle validates the proxy's Let's Encrypt chain.
 - **JWKS cache.** kube-apiserver (go-oidc v2) refetches keys for an unknown
   `kid` only after Vault's `Cache-Control` max-age (hours) lapses. Vault
   pre-publishes the next key, so rotation is seamless, but **create the Vault

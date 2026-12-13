@@ -44,6 +44,8 @@ in
 
   # Hourly DNS/DHCP regeneration from NetBox, keyed via vault-agent.
   dns.refresh.enable = true;
+  # Inside the site the Vault name is the local voter; outside it is the mTLS inlet.
+  dns.refresh.localAddresses = [ "/vault-proxy.catgirls.dev/10.3.2.24" ];
 
   vaultAgent.enable = true;
 
