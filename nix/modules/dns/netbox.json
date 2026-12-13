@@ -209,22 +209,6 @@
             "ip": "10.65.67.2"
         },
         {
-            "fqdn": "fmt2-vault-00.generalprogramming.org",
-            "ip": "10.65.67.24"
-        },
-        {
-            "fqdn": "fmt2-vault-01.generalprogramming.org",
-            "ip": "10.65.67.25"
-        },
-        {
-            "fqdn": "fmt2-vault-02.generalprogramming.org",
-            "ip": "10.65.67.26"
-        },
-        {
-            "fqdn": "fmt2-vault-proxy.generalprogramming.org",
-            "ip": "10.65.67.27"
-        },
-        {
             "fqdn": "fmt2-vpn-client-1.generalprogramming.org",
             "ip": "79.110.170.48"
         },
@@ -621,22 +605,6 @@
         {
             "reverse_arpa": "2.67.65.10.in-addr.arpa",
             "fqdn": "fmt2-netboot.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "24.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-vault-00.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "25.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-vault-01.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "26.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-vault-02.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "27.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-vault-proxy.generalprogramming.org"
         },
         {
             "reverse_arpa": "48.170.110.79.in-addr.arpa",

@@ -5,5 +5,5 @@ $patch: delete
 ---
 apiVersion: v1alpha1
 kind: StaticHostConfig
-name: 10.65.67.27
+name: 10.3.2.24
 $patch: delete
