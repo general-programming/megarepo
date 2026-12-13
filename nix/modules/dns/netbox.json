@@ -109,6 +109,14 @@
             "ip": "2602:fa6d:10:ffff::103"
         },
         {
+            "fqdn": "sea1-vault-0.generalprogramming.org",
+            "ip": "10.3.2.24"
+        },
+        {
+            "fqdn": "sea420-vault-0.generalprogramming.org",
+            "ip": "10.3.0.24"
+        },
+        {
             "fqdn": "sea69-acc-v-a-1.generalprogramming.org",
             "ip": "10.36.75.2"
         },
@@ -513,6 +521,14 @@
         {
             "reverse_arpa": "2.1.255.10.in-addr.arpa",
             "fqdn": "oob-fmt2-shitpissfuckcuntcocksuckermotherfuckertits.generalprogramming.org"
+        },
+        {
+            "reverse_arpa": "24.2.3.10.in-addr.arpa",
+            "fqdn": "sea1-vault-0.generalprogramming.org"
+        },
+        {
+            "reverse_arpa": "24.0.3.10.in-addr.arpa",
+            "fqdn": "sea420-vault-0.generalprogramming.org"
         },
         {
             "reverse_arpa": "2.75.36.10.in-addr.arpa",
