@@ -505,6 +505,13 @@ hosts:
           port: 443
           protocols: [tcp]
           to: 10.3.2.10
+        # Vault's client-certificate listener (vaultServer.inletPort); the
+        # plain :8200 is never forwarded.
+        - name: VaultInlet
+          interface: eth0
+          port: 8443
+          protocols: [tcp]
+          to: 10.3.2.24
     extra_config:
       # Priority is explicit now that sea1-vpn-leaf-2 shares vrid 10. Both
       # defaulted to 100, so mastership was decided by the higher interface
