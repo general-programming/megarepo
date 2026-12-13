@@ -64,6 +64,12 @@ in
       };
     };
 
+    inletPort = lib.mkOption {
+      type = lib.types.port;
+      default = 8443;
+      description = "Listener for clients outside the LAN and tailnet; refuses a TLS handshake without a ./client-ca.crt certificate.";
+    };
+
     sealSettingsPath = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/vault/seal.hcl";
@@ -132,6 +138,18 @@ in
         cluster_addr = "https://${cfg.address}:8201"
         disable_mlock = true
         ui = true
+
+        # The only listener the edge forwards to. mTLS gates the transport;
+        # Vault auth still applies on top.
+        listener "tcp" {
+          address         = "0.0.0.0:${toString cfg.inletPort}"
+          cluster_address = "127.0.0.1:${toString (cfg.inletPort + 1)}"
+          tls_cert_file   = "${config.services.vault.tlsCertFile}"
+          tls_key_file    = "${config.services.vault.tlsKeyFile}"
+          tls_min_version = "tls12"
+          tls_require_and_verify_client_cert = true
+          tls_client_ca_file = "${./client-ca.crt}"
+        }
       '';
 
       extraSettingsPaths = [ cfg.sealSettingsPath ];
@@ -197,6 +215,7 @@ in
     networking.firewall.allowedTCPPorts = [
       8200
       8201
+      cfg.inletPort
     ];
 
     environment.systemPackages = [ config.services.vault.package ];

@@ -31,6 +31,25 @@ never restart or reboot both together.
   intermediate **expires 2027-06-12** and renewing it needs the root CA key,
   which is on the missing HSM.
 
+## Outside access
+
+Tailscale first: both nodes are on the tailnet and `:8200` answers there.
+
+Without it, `vault-proxy.catgirls.dev:8443` (`vaultServer.inletPort`) is the
+only port the site edges forward. It refuses the TLS handshake unless the
+client presents a certificate from `modules/vault-server/client-ca.crt`; Vault
+auth still applies after that. The CA key lives outside the repo
+(`~/nocloud/hsm/vault-client-ca`), and there is no CRL: to revoke, replace the
+CA and restart each node.
+
+```sh
+just vault-client-cert <name> ~/nocloud/hsm/vault-client-ca
+export VAULT_ADDR=https://vault-proxy.catgirls.dev:8443 \
+  VAULT_CLIENT_CERT=.../clients/<name>.crt VAULT_CLIENT_KEY=.../clients/<name>.key
+```
+
+Inside sea1 and sea420 the site resolver answers that name with the local node.
+
 ## Provisioning a node
 
 ```sh

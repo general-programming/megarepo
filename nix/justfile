@@ -58,6 +58,20 @@ vault-cert machine key_out:
     chmod 0644 "modules/vault-server/certs/{{machine}}.crt"
     git add -N "modules/vault-server/certs/{{machine}}.crt"
 
+# Issue a one-year client certificate for the Vault inlet from the CA in ca_dir
+# (ca.key + ca.crt); writes <name>.key and <name>.crt into ca_dir/clients.
+vault-client-cert name ca_dir:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    umask 077
+    out="{{ca_dir}}/clients"; mkdir -p "$out"
+    openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+        -subj "/O=general-programming/CN={{name}}" -keyout "$out/{{name}}.key" -out "$out/{{name}}.csr"
+    openssl x509 -req -in "$out/{{name}}.csr" -CA "{{ca_dir}}/ca.crt" -CAkey "{{ca_dir}}/ca.key" -CAcreateserial \
+        -days 365 -sha256 -out "$out/{{name}}.crt" \
+        -extfile <(printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n')
+    rm -f "$out/{{name}}.csr"
+
 # Fresh-install a Vault server, seeding what it cannot fetch from itself: its
 # TLS key (from `just vault-cert`), the seal stanza and a tailnet key.
 provision-vault machine target tls_key_file seal_file tailscale_key_file:
