@@ -23,7 +23,8 @@ let
 
   barf = pkgs.callPackage ../../pkgs/barf.nix { };
 
-  webhookScript = pkgs.writers.writePython3Bin "kea-dhcp-webhook" { } (
+  # ruff owns style for this file (line length 88); flake8's 79 only breaks the build.
+  webhookScript = pkgs.writers.writePython3Bin "kea-dhcp-webhook" { flakeIgnore = [ "E501" ]; } (
     builtins.readFile ./webhook_adapter.py
   );
 
