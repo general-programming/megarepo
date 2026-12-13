@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../base
   - vso-auth-serviceaccounts.yaml
+  - vault-pinned-ca.yaml
 helmCharts:
   - name: vault-secrets-operator
     releaseName: vault-secrets-operator
