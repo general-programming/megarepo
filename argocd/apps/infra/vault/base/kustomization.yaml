@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: vault
 resources:
   - vault-auth.yaml
+  - vault-pinned-ca.yaml
