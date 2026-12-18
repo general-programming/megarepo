@@ -11,7 +11,7 @@ helmCharts:
     # 15.0.1's bundled Valkey cannot render (valkey.dataStorage, rejected by its
     # own subchart), so SEA1 uses its dedicated Sentinel release; see the values file
     # for the other 15.0.1 workarounds.
-    version: 15.0.1
+    version: 15.1.1
     valuesFile: mastodon-values.yaml
     namespace: mastodon-coolmathgames
 patches:
