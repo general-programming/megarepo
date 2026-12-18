@@ -30,7 +30,7 @@ jobs:
       # renovate: datasource=pypi depName=ruff
       RUFF_VERSION: 0.17.8
       # renovate: datasource=pypi depName=ty
-      TY_VERSION: 0.0.115
+      TY_VERSION: 1.5.0
     steps:
       - uses: actions/checkout@v7
 
