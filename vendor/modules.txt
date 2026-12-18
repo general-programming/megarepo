@@ -25,7 +25,7 @@ github.com/bits-and-blooms/bitset
 # github.com/bytedance/gopkg v0.1.4
 ## explicit; go 1.18
 github.com/bytedance/gopkg/lang/dirtmake
-# github.com/bytedance/sonic v1.15.5
+# github.com/bytedance/sonic v1.16.0
 ## explicit; go 1.18
 github.com/bytedance/sonic/decoder
 github.com/bytedance/sonic/encoder
