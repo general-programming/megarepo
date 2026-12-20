@@ -117,10 +117,10 @@ Force a rebuild of an already-built ref:
 kubectl -n nix-cache-builder exec -it job/... -- rm /nix/var/nix-cache-builder/last-built-ref
 ```
 
-Rotate the push token (from fmt2, where Attic runs):
+Rotate the push token from the sea1 Attic deployment.
 
 ```sh
-kubectl -n attic exec deploy/attic -c attic -- atticadm make-token \
+kubectl --context=vkube-admin@sea1 -n attic exec deploy/attic -c attic -- atticadm make-token \
   -f /config/server.toml --sub nix-cache-builder --validity 10y \
   --pull general-programming --push general-programming
 bao kv put secret/app/nix-cache-builder ATTIC_TOKEN=...

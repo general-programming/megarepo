@@ -1,58 +1,58 @@
-# attic
+# Attic on sea1
 
-Self-hosted Nix binary cache ([Attic](https://github.com/zhaofengli/attic)),
-deployed to **fmt2 only** (next to its radosgw). All NixOS hosts — sea1
-included — pull from it over the WAN via
-`https://attic.owo.me`.
+The [Nix cache](../../../../docs/nix/cache.md) lives at `https://attic.owo.me`.
+The [builder](../nix-cache-builder/README.md) runs in the same cluster.
 
-Components:
+- Direct Traefik terminates TLS using the `attic-owo-me` certificate and sends
+  traffic to the proxy in the `attic` pod. The proxy streams requests and
+  responses. It follows signed single-chunk redirects only for the private
+  sea1 RGW endpoint and Attic chunk paths. Keep the endpoint and path in
+  `sea1/nginx.conf` aligned with `sea1/config.yaml`.
+- `attic-db` holds metadata and the cache signing key. Keep a consistent
+  database export and a copy of the `attic` bucket together. Restoring only
+  the database can produce valid signatures over unreachable paths.
+- The `attic-bucket` ObjectBucketClaim supplies scoped RGW credentials to the
+  API and garbage collector. The Vault secret supplies the RS256 token key.
+  Neither secret is mounted by the proxy.
+- `attic-gc` runs every 12 hours with three months of default retention.
+- DNS points directly at the sea1 ingress. Keep `199.255.18.162` out of
+  Attic DNS until its TLS path from all three nodes is fixed. During the
+  move it served a localhost certificate to the builder despite passing
+  external probes. Test all A and AAAA addresses from both locations.
 
-- `attic` Deployment — the API server.
-- `attic-gc` Deployment — garbage collector, prunes per the
-  `[garbage-collection]` settings in `server.toml` (12h interval, 3 month
-  default retention).
-- `attic-db` — CNPG Postgres for metadata.
-- Chunk storage — S3 bucket `attic` on the fmt2 radosgw
-  (`radosgw.service.consul`).
+## Restore and rollback
 
-The Nix-side counterpart is `nix/modules/nix-cache.nix` (client substituter
-config, all machines). Population is automated by
-[`nix-cache-builder`](../nix-cache-builder/README.md) — a CronJob on sea1 that
-runs `just build_cache` whenever `nix/` or `go/` moves on `main`. Running
-`just build_cache` in `nix/` by hand still works and does the same thing.
+Freeze pushes and GC together. Keep the source available for reads until
+DNS expires. Restore the database into an empty PostgreSQL 18 instance
+under the `attic` role, copy the chunk objects to the same bucket name
+and preserve the token signing secret. Check references to missing chunks,
+then fetch a known single-chunk and multi-chunk NAR using the existing Nix
+trust key. Verify a fresh build, push and signed cold substitution before
+resuming scheduled jobs.
 
-## Bootstrap runbook
+The old fmt2 database and bucket are a pre-cutover checkpoint. Once sea1
+has accepted writes, a rollback must include those writes. Freeze sea1
+first, transfer the newer database and chunk delta back, then switch DNS.
+Avoid deleting the retained data during Argo CD cleanup.
 
-1. **Create the S3 user and bucket** (on an fmt2 ceph node):
+## New installation only
 
-   ```sh
-   radosgw-admin user create --uid=attic --display-name="Attic binary cache"
-   # note access_key / secret_key from the output, then create the bucket
-   # with any S3 client, e.g.:
-   AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=... \
-     aws s3 mb s3://attic --endpoint-url http://radosgw.service.consul
-   ```
+1. Use the `ceph-bucket` StorageClass and a bound `attic-bucket` claim.
+   Existing claims or databases require the restore procedure above.
 
-2. **Generate the RS256 token-signing secret**:
+2. Generate an RS256 token signing key using a trusted secrets workflow.
+   Store the base64-encoded private key in Vault at `secret/app/attic-secrets`
+   under `ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64`.
 
-   ```sh
-   openssl genrsa -traditional 4096 | base64 -w0
-   ```
+3. Sync the sea1 application and check the claim, CNPG replicas and Vault
+   synchronization. The existing cache URL and public key should change
+   only for a genuinely new installation.
 
-3. **Seed vault** (keys become env vars via `attic-secrets`):
-
-   ```sh
-   bao kv put secret/app/attic-secrets \
-     AWS_ACCESS_KEY_ID=... \
-     AWS_SECRET_ACCESS_KEY=... \
-     ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64=...
-   ```
-
-4. **Sync the app**, then create the cache. Mint a root token from inside
+4. Mint a bootstrap token from inside
    the attic pod and use the attic client from anywhere:
 
    ```sh
-   kubectl -n attic exec deploy/attic -- \
+   kubectl --context=vkube-admin@sea1 -n attic exec deploy/attic -c attic -- \
      atticadm make-token -f /config/server.toml \
      --sub admin --validity 10y \
      --pull '*' --push '*' --create-cache '*' --configure-cache '*' \
@@ -79,13 +79,3 @@ runs `just build_cache` whenever `nix/` or `go/` moves on `main`. Running
    ```sh
    just build_cache
    ```
-
-## Notes
-
-- The ingress is deliberately **not** Cloudflare-proxied: NAR chunks stream
-  through the API server, and proxying would cap uploads and burn CF
-  bandwidth for LAN-adjacent traffic.
-- Pin `ghcr.io/zhaofengli/attic` to a digest once bootstrapped; upstream
-  only publishes moving tags.
-- If the cache is down, hosts fall back to cache.nixos.org / local builds
-  (`connect-timeout = 5` + `fallback = true` in `nix-cache.nix`).
