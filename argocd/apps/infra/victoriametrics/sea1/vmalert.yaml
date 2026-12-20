@@ -5,9 +5,6 @@ metadata:
   namespace: victoriametrics
 spec:
   replicaCount: 1
-  # Note: sea1 vmagent ships metrics to fmt2 vminsert.
-  # If alerting against sea1-originating metrics, point datasource to fmt2 vmselect instead:
-  #   http://vmselect.fmt2.generalprogramming.org:8481/select/0/prometheus
   datasource:
     url: "http://vmselect-sea1-victoriametrics.victoriametrics.svc.cluster.local:8481/select/0/prometheus"
   notifier:

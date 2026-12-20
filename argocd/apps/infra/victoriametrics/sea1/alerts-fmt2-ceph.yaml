@@ -1,17 +1,17 @@
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
-  name: ceph-deadman
+  name: fmt2-ceph-deadman
   namespace: victoriametrics
 spec:
   groups:
-    - name: ceph-deadman
+    - name: fmt2-ceph-deadman
       rules:
         # fmt2-only: the cephadm cluster on the fmt2 hypervisors remote-writes
-        # into this VM cluster. If its metrics vanish entirely (prometheus on
+        # through the fmt2 agent. If its metrics vanish entirely (prometheus on
         # the hypervisors dead, remote_write broken), no metric-gated alert can
         # fire, so this absent() rule is the backstop.
-        - alert: CephMetricsAbsent
+        - alert: Fmt2CephMetricsAbsent
           expr: absent(up{job="ceph"})
           for: 15m
           labels:

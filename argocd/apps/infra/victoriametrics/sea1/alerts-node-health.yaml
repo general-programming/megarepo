@@ -5,8 +5,6 @@ metadata:
   namespace: victoriametrics
 spec:
   groups:
-    # sea1-only: fmt2's vmalert also sees sea1 series via remote write, so
-    # these in base would notify twice for every sea1 node.
     - name: node-health
       interval: 30s
       rules:
