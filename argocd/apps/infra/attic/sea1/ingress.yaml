@@ -3,8 +3,8 @@ kind: Ingress
 metadata:
   name: attic-ingress
   annotations:
-    # Hold DNS in fmt2 until the final data sync.
-    external-dns.alpha.kubernetes.io/controller: attic-staging
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
+    external-dns.alpha.kubernetes.io/target: "199.255.18.162,199.255.18.163,2602:fa6d:10:ffff::110,2602:fa6d:10:ffff::111,2602:fa6d:10:ffff::112"
 spec:
   ingressClassName: traefik-direct
   tls:
@@ -15,7 +15,7 @@ spec:
     - host: attic.owo.me
       http:
         paths:
-          - path: /general-programming
+          - path: /
             pathType: Prefix
             backend:
               service:
