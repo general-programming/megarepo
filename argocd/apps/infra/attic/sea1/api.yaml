@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attic
+spec:
+  template:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: db-migrations
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          envFrom:
+            - secretRef:
+                name: attic-secrets
+            - secretRef:
+                name: attic-bucket
+      containers:
+        - name: attic
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          envFrom:
+            - secretRef:
+                name: attic-secrets
+            - secretRef:
+                name: attic-bucket
+        - name: proxy
+          image: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          command: ["nginx", "-g", "daemon off;"]
+          ports:
+            - name: proxy
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /general-programming/nix-cache-info
+              port: proxy
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: attic-proxy
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: proxy-tmp
+              mountPath: /tmp
+      volumes:
+        - name: attic-proxy
+          configMap:
+            name: attic-proxy
+        - name: proxy-tmp
+          emptyDir:
+            sizeLimit: 64Mi

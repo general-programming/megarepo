@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - web-networkpolicy.yaml
   - ../base
+  - config.yaml
   - ingress.yaml
   - rgw-dns.yaml

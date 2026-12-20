@@ -3,6 +3,5 @@ kind: Kustomization
 namespace: attic
 resources:
   - data
-  - config.yaml
   - deployment.yaml
   - service.yaml

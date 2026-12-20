@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: attic-ingress
+  annotations:
+    # Hold DNS in fmt2 until the final data sync.
+    external-dns.alpha.kubernetes.io/controller: attic-staging
+spec:
+  ingressClassName: traefik-direct
+  tls:
+    - hosts:
+        - attic.owo.me
+      secretName: attic-owo-me-tls
+  rules:
+    - host: attic.owo.me
+      http:
+        paths:
+          - path: /general-programming
+            pathType: Prefix
+            backend:
+              service:
+                name: attic
+                port:
+                  name: http
