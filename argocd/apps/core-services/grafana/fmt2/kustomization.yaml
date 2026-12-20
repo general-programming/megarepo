@@ -6,3 +6,21 @@ resources:
   - web-networkpolicy.yaml
   - ../base
   - secrets.yaml
+# Retain the original SQLite volume for rollback without serving a second copy.
+replicas:
+  - name: grafana
+    count: 0
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: grafana
+        namespace: grafana
+  - target: {kind: PersistentVolumeClaim, name: grafana}
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
