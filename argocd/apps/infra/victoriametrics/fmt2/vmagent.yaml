@@ -6,10 +6,21 @@ metadata:
 spec:
   selectAllByDefault: true
   replicaCount: 1
+  # Receive the existing hypervisor and cephadm formats while fmt2 drains.
+  extraArgs:
+    enableMultitenantHandlers: "true"
+  insertPorts:
+    influxPort: "8089"
+  remoteWriteSettings:
+    maxDiskUsagePerURL: "8GiB"
   inlineRelabelConfig:
     - target_label: "dc"
       replacement: "fmt2"
-    - target_label: "cluster"
+    # Preserve the Ceph cluster UUID on forwarded cephadm samples.
+    - source_labels: ["cluster"]
+      regex: "^$"
+      target_label: "cluster"
       replacement: "fmt2-k8s"
   remoteWrite:
     - url: "http://vminsert-fmt2-victoriametrics.victoriametrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
+    - url: "http://svc-vminsert-sea1.victoriametrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
