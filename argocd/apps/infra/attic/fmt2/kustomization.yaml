@@ -1,12 +1,23 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Keep the source database and credentials for rollback. All reads and writes
+# now go to sea1, so do not re-enable the old Ingress or garbage collector.
 resources:
   - web-networkpolicy.yaml
   - ../base
   - config.yaml
-  - ingress.yaml
-  - rgw-dns.yaml
-# Hold the old database and all chunks intact until the cutover is verified.
 replicas:
+  - name: attic
+    count: 0
   - name: attic-gc
     count: 0
+patches:
+  - target:
+      kind: Cluster
+      group: postgresql.cnpg.io
+      name: attic-db
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          cnpg.io/hibernation: "on"
