@@ -6,7 +6,3 @@ resources:
   - netpol.yaml
 patches:
   - path: statefulset.yaml
-# Keep the destination fenced until the source is stopped and the last delta is copied.
-replicas:
-  - name: znc
-    count: 0
