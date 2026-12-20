@@ -84,6 +84,40 @@ subjects:
     name: traefik-direct
     namespace: traefik
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: traefik-direct
+  namespace: attic
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [""]
+    resources: [secrets, services]
+    verbs: [list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: traefik-direct
+  namespace: attic
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: traefik-direct
+subjects:
+  - kind: ServiceAccount
+    name: traefik-direct
+    namespace: traefik
+---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -110,7 +144,7 @@ spec:
             # Monolithic uploads of multi-GB layers are the point of this path.
             - "--entrypoints.publicsecure.transport.respondingTimeouts.readTimeout=30m"
             - "--providers.kubernetesingress.ingressclass=traefik-direct"
-            - "--providers.kubernetesingress.namespaces=harbor"
+            - "--providers.kubernetesingress.namespaces=harbor,attic"
             - "--ping=true"
             # Ping/API port; host-scoped, not in any Talos allow rule, so it is
             # unreachable from off-node.
