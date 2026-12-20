@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: attic-owo-me
+spec:
+  secretName: attic-owo-me-tls
+  dnsNames:
+    - attic.owo.me
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-genprog
