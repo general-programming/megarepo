@@ -11,6 +11,8 @@ stringData:
    deleteDatasources:
     - name: Tempo-FMT2
       orgId: 1
+    - name: Loki-FMT2
+      orgId: 1
    datasources:
     # Keep the original datasource UID for saved dashboards and query history.
     - name: VM-FMT2
@@ -30,10 +32,4 @@ stringData:
       access: proxy
       orgId: 1
       url: http://10.1.1.132:8428
-      editable: false
-    - name: Loki-FMT2
-      type: loki
-      access: proxy
-      orgId: 1
-      url: http://loki.fmt2.generalprogramming.org
       editable: false

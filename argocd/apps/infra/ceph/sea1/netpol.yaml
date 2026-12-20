@@ -4,8 +4,7 @@
 # allow-list is the right tool -- the clusterwide storage-plane deny does not
 # cover it because ClusterIPs are DNATed to the pod before policy runs.
 #
-# Allowed: the ceph namespace itself, and the two scrapers Hubble shows
-# reaching the mgr (vmagent for prometheus metrics, alloy for logs).
+# Allow Ceph namespace peers and vmagent for Prometheus metrics.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -28,9 +27,3 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: vmagent
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: loki
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: alloy

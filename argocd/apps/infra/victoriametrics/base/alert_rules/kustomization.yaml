@@ -12,7 +12,6 @@ resources:
   - alerts-argocd.yaml
   - alerts-ceph.yaml
   - alerts-cronjob.yaml
-  - alerts-logging.yaml
   - alerts-smart.yaml
   - node-disk.yaml
   - pvc-usage.yaml

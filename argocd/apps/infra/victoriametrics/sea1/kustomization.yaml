@@ -15,6 +15,5 @@ resources:
   - alerts-ceph-deadman.yaml
   - alerts-fmt2-ceph.yaml
   - alerts-fmt2-deadman.yaml
-  - alerts-loki.yaml
   - alerts-kata.yaml
   - alerts-node-health.yaml
