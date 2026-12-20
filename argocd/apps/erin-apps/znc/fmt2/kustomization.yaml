@@ -6,3 +6,7 @@ resources:
   - netpol.yaml
 patches:
   - path: service.yaml
+# Fence the source for the final copy before enabling sea1.
+replicas:
+  - name: znc
+    count: 0
