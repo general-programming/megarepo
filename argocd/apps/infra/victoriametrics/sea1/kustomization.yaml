@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: victoriametrics
 resources:
   - ../base
+  - ../base/alert_rules
+  - web-networkpolicy.yaml
   - cluster.yaml
   - vmagent.yaml
   - vmalert.yaml

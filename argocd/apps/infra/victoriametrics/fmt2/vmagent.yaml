@@ -22,5 +22,4 @@ spec:
       target_label: "cluster"
       replacement: "fmt2-k8s"
   remoteWrite:
-    - url: "http://vminsert-fmt2-victoriametrics.victoriametrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
     - url: "http://svc-vminsert-sea1.victoriametrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"

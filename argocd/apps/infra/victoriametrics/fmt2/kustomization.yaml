@@ -4,9 +4,6 @@ namespace: victoriametrics
 resources:
   - ../base
   - scrape-smartctl.yaml
-  - cluster.yaml
   - vmagent.yaml
-  - vmalert.yaml
-  - ingress-vmalert.yaml
-  - vmselect-sea1-egress.yaml
   - vminsert-sea1-egress.yaml
+  - hypervisor-metrics.yaml
