@@ -87,3 +87,8 @@ spec:
         namespace: victoriametrics
         jsonPointers:
         - /spec/externalName
+      - kind: Service
+        name: svc-vminsert-sea1
+        namespace: victoriametrics
+        jsonPointers:
+        - /spec/externalName
