@@ -6,3 +6,7 @@ resources:
   - config.yaml
   - ingress.yaml
   - rgw-dns.yaml
+# Hold the old database and all chunks intact until the cutover is verified.
+replicas:
+  - name: attic-gc
+    count: 0
