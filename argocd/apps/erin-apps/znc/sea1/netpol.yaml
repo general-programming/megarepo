@@ -1,0 +1,46 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: znc-internet-only
+  namespace: znc
+  labels:
+    sea1.policy/tier: untrusted
+spec:
+  endpointSelector:
+    matchLabels:
+      app: znc
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: tailscale-operator
+            tailscale.com/managed: "true"
+            tailscale.com/parent-resource-type: svc
+            tailscale.com/parent-resource-ns: znc
+            tailscale.com/parent-resource: znc
+      toPorts:
+        - ports:
+            - port: "6697"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # Upstream IRC server addresses and ports vary by network.
+    - toEntities:
+        - world
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: rfc1918
+        - cidrGroupRef: sea1-loadbalancers
+        - cidrGroupRef: sea1-nodes
+        - cidrGroupRef: link-local-metadata
+        - cidrGroupRef: bogons
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver

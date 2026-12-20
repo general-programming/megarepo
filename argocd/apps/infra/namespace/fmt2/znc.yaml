@@ -4,9 +4,7 @@ metadata:
   name: znc
   labels:
     kubernetes.io/metadata.name: znc
-    # znc is fmt2-only (see erin-apps/znc/sea1 -- deliberately empty), so this
-    # lives in the fmt2 overlay rather than base/. The pod runs as root and
-    # sets no securityContext; restricted fails, baseline passes.
+    # Retain the source namespace and PVC during the sea1 migration.
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/warn: restricted

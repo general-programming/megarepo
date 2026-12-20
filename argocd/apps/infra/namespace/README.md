@@ -4,7 +4,7 @@ One file per namespace in `base/`, and **everything in `base/` lands on both
 clusters** — verify against both before merging.
 
 A namespace that exists on only one cluster goes in that cluster's overlay
-instead (`fmt2/znc.yaml` is the only one today), and must *not* also be in
+instead and must *not* also be in
 `base/`, or it gets created empty on the other cluster.
 
 ## The carve-out, in one line
