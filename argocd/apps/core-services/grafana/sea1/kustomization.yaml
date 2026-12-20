@@ -23,9 +23,13 @@ patches:
         value:
           argocd.argoproj.io/sync-options: Prune=false,Delete=false
   - patch: |-
-      $patch: delete
       apiVersion: networking.k8s.io/v1
       kind: Ingress
       metadata:
         name: grafana
         namespace: grafana
+        annotations:
+          external-dns.alpha.kubernetes.io/cloudflare-proxied: "true"
+          external-dns.alpha.kubernetes.io/target: sea1-traefik-k8s.generalprogramming.org
+      spec:
+        ingressClassName: traefik-helm
