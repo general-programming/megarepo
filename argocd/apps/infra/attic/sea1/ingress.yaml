@@ -4,7 +4,9 @@ metadata:
   name: attic-ingress
   annotations:
     external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
-    external-dns.alpha.kubernetes.io/target: "199.255.18.162,199.255.18.163,2602:fa6d:10:ffff::110,2602:fa6d:10:ffff::111,2602:fa6d:10:ffff::112"
+    # .162 returns a localhost certificate from all three sea1 nodes.
+    # Publish only direct addresses verified by both the builder and outside clients.
+    external-dns.alpha.kubernetes.io/target: "199.255.18.163,2602:fa6d:10:ffff::110,2602:fa6d:10:ffff::111,2602:fa6d:10:ffff::112"
 spec:
   ingressClassName: traefik-direct
   tls:
