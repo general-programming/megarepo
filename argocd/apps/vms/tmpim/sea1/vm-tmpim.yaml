@@ -34,7 +34,10 @@ spec:
     - ReadWriteMany
   resources:
     requests:
-      storage: 256Gi
+      # 384Gi since 2026-12-21: +128Gi online expansion of the 256Gi original.
+      # KubeVirt propagates the grown block device to the running guest; the
+      # filesystem inside still needs a manual grow (xfs_growfs / resize2fs).
+      storage: 384Gi
 ---
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
