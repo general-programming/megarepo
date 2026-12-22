@@ -16,7 +16,7 @@ importers:
         version: 5.20261217.1
       postal-mime:
         specifier: ^4.0.0
-        version: 4.2.1
+        version: 4.3.0
       typescript:
         specifier: ^7.0.0
         version: 7.0.2
@@ -756,8 +756,8 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
-  postal-mime@4.2.1:
-    resolution: {integrity: sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q==}
+  postal-mime@4.3.0:
+    resolution: {integrity: sha512-RWFFAuKoC0VT8o13xIEwZSUO96xF3/H0Ig1rZ9hJX/RVU4BTWihTYrSR7zGbZHzIfEJPutFb6ideC7n+w3oA+A==}
     engines: {node: '>=20'}
 
   rxjs@7.8.2:
@@ -1394,7 +1394,7 @@ snapshots:
 
   pathe@2.0.3: {}
 
-  postal-mime@4.2.1: {}
+  postal-mime@4.3.0: {}
 
   rxjs@7.8.2:
     dependencies:
