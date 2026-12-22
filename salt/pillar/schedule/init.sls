@@ -9,5 +9,5 @@ schedule:
     function: state.top
     args:
       - slowtop.sls
-    weeks: 1
+    days: 7 # the scheduler has no weeks unit, and ignores it silently
     splay: 3600
