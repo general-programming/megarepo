@@ -6,6 +6,14 @@ resources:
   - ../base
   - web-networkpolicy.yaml
   - secrets.yaml
+configMapGenerator:
+  - name: grafana-dashboard-archivebot
+    files:
+      - dashboards/archivebot.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
 patches:
   # Run one SQLite writer even during chart upgrades.
   - target: {kind: Deployment, name: grafana}

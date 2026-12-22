@@ -1,11 +1,8 @@
-# VictoriaMetrics, and the ArchiveTeam stream readers that feed it.
+# VictoriaMetrics, and the ArchiveTeam stream reader that feeds it.
 { lib, pkgs, ... }:
 
 let
-  readers = [
-    "archivebot"
-    "tracker"
-  ];
+  readers = [ "archivebot" ];
   image = name: "docker.io/library/go-at-logstream-stream-${name}:latest";
 in
 {
@@ -15,7 +12,7 @@ in
   };
   users.groups.victoriametrics = { };
 
-  # The source left this repo in d456b49e; the images only exist as archives
+  # The source left this repo in d456b49e; the image only exists as an archive
   # on the data volume.
   virtualisation.oci-containers.backend = "podman";
   virtualisation.oci-containers.containers = lib.genAttrs' readers (

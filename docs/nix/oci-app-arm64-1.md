@@ -1,7 +1,7 @@
 # oci-app-arm64-1 (Oracle Cloud, Ashburn)
 
 A1 ARM instance running the transit Vault that unseals `sea1-vault-0` and
-`sea420-vault-0`, plus VictoriaMetrics and the ArchiveTeam stream readers.
+`sea420-vault-0`, plus VictoriaMetrics and the ArchiveBot stream reader.
 Config: `nix/machines/oci-app-arm64-1`.
 
 **Never terminate the instance, and do not resize it.** Oracle halved the free
@@ -22,7 +22,7 @@ Together they use all 200 GB of the free allowance.
 | `/data/vault` | Lose this and the main Vault cannot unseal after a restart |
 | `/data/tailscale` | Node identity. The voters dial this node's tailnet IP |
 | `/data/victoriametrics` | 12 months of retention |
-| `/data/images` | The stream readers' only copy; their source left the repo in `d456b49e` |
+| `/data/images` | The stream reader's only copy, and the retired tracker reader's; their source left the repo in `d456b49e` |
 | `/data/ubuntu-archive` | `/etc`, `/root`, `/home`, `/opt` and Docker volumes from the Ubuntu install |
 
 ## Vault
