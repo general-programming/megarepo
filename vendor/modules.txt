@@ -313,4 +313,4 @@ golang.org/x/time/rate
 # gopkg.in/yaml.v3 v3.0.1
 ## explicit
 gopkg.in/yaml.v3
-# github.com/googollee/go-socket.io => github.com/googollee/go-socket.io v0.9.1
+# github.com/googollee/go-socket.io => github.com/googollee/go-socket.io v1.7.0

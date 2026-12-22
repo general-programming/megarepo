@@ -2,7 +2,7 @@ module github.com/general-programming/megarepo
 
 go 1.26.0
 
-replace github.com/googollee/go-socket.io => github.com/googollee/go-socket.io v0.9.1
+replace github.com/googollee/go-socket.io => github.com/googollee/go-socket.io v1.7.0
 
 require (
 	charm.land/bubbles/v2 v2.2.2
