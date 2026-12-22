@@ -5,9 +5,9 @@ throwaway ed25519 keypair, has the Vault SSH CA sign it, and hands the
 certificate straight to `ssh`.
 
 ```sh
-vssh fmt2-core                  # NixOS host: logs in as root
-vssh localadmin@fmt2-hv-...     # salt host: log in as localadmin
-vssh fmt2-core uptime           # trailing args go to ssh
+vssh sea1-core                  # NixOS host: logs in as root
+vssh localadmin@<salt-host>    # salt host: log in as localadmin
+vssh sea1-core uptime           # trailing args go to ssh
 vssh --status                   # inspect the cached cert
 vssh --logout                   # drop the cache
 ```
@@ -28,11 +28,8 @@ Hosts that need a specific path:
 
 | Host | Path |
 | --- | --- |
-| `fmt2-hv-14-07-52-100..104` (PVE) | `vssh localadmin@10.65.67.100`…`.104`. The public DNS record says 10.65.57.x; only the internal resolver (10.65.67.5) has the right address |
-| `fmt2-core-0` | `vssh localadmin@79.110.170.4` |
 | Talos nodes | no direct Talos API from workstations; `kubectl --context vkube-admin@<site> get nodes -o wide` for versions (the view role cannot list nodes) |
 | KubeVirt guests | OS and kernel without a login: `kubectl get vmi -A`, `.status.guestOSInfo` |
-| `fmt2-vault-00..02` | no QEMU guest agent and no trusted host key yet |
 
 `bin/` is already on `PATH` inside the devenv shell — `.envrc` appends both
 `bin/` and `scripts/`, so `direnv allow` is all that is needed.
@@ -94,9 +91,7 @@ Known failure modes:
 - **Salt: `TrustedUserCAKeys` naming a missing file.** The CA is written to
   `/etc/ssh/ssh_vault_ca.pub`; a stale `/etc/sshd/sshd_config.d/10-genprog.conf`
   naming `/etc/ssh/vault_ssh_ca.pub` survives on hosts that have not run the state
-  since. Fix with `salt <targets> state.apply sshd_config`. `fmt2-core-0` is not
-  an enrolled minion and keeps the stale path (it is being retired).
-- **Client: principal derived from the login user.** `vssh root@host` must still
+  since. Fix with `salt <targets> state.apply sshd_config`.- **Client: principal derived from the login user.** `vssh root@host` must still
   request `admin`; a `root` principal is refused.
 
 Check in this order:

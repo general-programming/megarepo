@@ -53,7 +53,6 @@ data:
           ttl: 8760h  # 1 year
       asns:
         4280805525: gp-fabric
-        4280805526: gp-fmt2
         4280805529: gp-sea1
         4280805533: gp-sea420
       networks:
@@ -69,24 +68,12 @@ data:
           name: sea1-wobscale
           role: internal
           site: sea1
-        10.65.67.0/24:
-          name: fmt2-lan
-          role: internal
-          site: fmt2
         10.255.1.0/24:
           name: fabric-mgmt
           role: management
         10.255.2.0/24:
           name: fabric-underlay
           role: underlay
-        79.110.170.0/24:
-          name: fmt2-public
-          role: servers
-          site: fmt2
-        2a0d:1a43:8008:420::/64:
-          name: fmt2-public-v6
-          role: servers
-          site: fmt2
         2602:fa6d:10::/48:
           name: sea1-public-v6
           role: servers

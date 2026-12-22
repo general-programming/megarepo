@@ -2,7 +2,7 @@
 # Named external-CIDR lists for CNP/CCNP toCIDRSet references. Inert until a
 # policy references them. Semantics, reference syntax, and the identity caveats
 # (CIDR selectors never match pods, ClusterIPs, or nodes): see
-# docs/netpol-phase3-sea1-fmt2.md, "CiliumCIDRGroups".
+# docs/netpol-phase3-sea1.md, "CiliumCIDRGroups".
 ---
 # The SEA1 LAN segments the nodes sit on. The LAN is 10.3.2.0/23 (see
 # akvorado's `sea1-lan` network definition and the lb-ipam comment); this covers

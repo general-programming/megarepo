@@ -8,25 +8,19 @@ talks eAPI (HTTPS JSON-RPC) as that same `admin` user, so each device
 needs a one-time manual bootstrap to break the chicken-and-egg. Nothing
 outside the slice is ever read into a diff or written by a deploy.
 
-Devices in scope today:
-
-| device | model | mgmt | state |
-|---|---|---|---|
-| fmt2-cor-r-140752-1 | DCS-7050QX-32S (40G) | 10.65.67.1 | in network.yml; eAPI answers on 443 (confirm convergence with `barf diff`) |
-| fmt2 100G router | ? | ? | **not in NetBox or network.yml — needs identification first** |
+No device is in scope today; the only one, an fmt2 core switch, is shut down.
+The commands below use `<device>` for its replacement.
 
 ## Step 0 — prerequisites per device
 
-- **Privileged CLI access.** If the enable secret is lost (the pre-barf
-  values in `cluster-secrets/host-…` history were all rejected on
-  fmt2-cor-r-140752-1), do EOS password
+- **Privileged CLI access.** If the enable secret is lost (old values
+  stay in the `cluster-secrets/host-<device>` history), do EOS password
   recovery from the console: power-cycle, `Ctrl-C` into Aboot, boot with
   `console_speed`… standard Aboot recovery (`password_reset` / boot with
   `sfe` flag per Arista KB) — physical/console access required. `erin`'s
   SSH key works for unprivileged login if you only need to look around.
-- For the 100G router: first tell barf/NetBox it exists — hostname,
-  model, mgmt IP — then fill in the `TODO` placeholder in
-  `projects/barf/network.yml` and create the NetBox device.
+- Tell barf and NetBox the device exists: hostname, model and mgmt IP in
+  `projects/barf/network.yml`, plus the NetBox device.
 
 ## Step 1 — mint the credentials in Vault (on the devbox)
 
@@ -34,8 +28,8 @@ Let barf create them (it auto-mints missing secrets on first render):
 
 ```sh
 cd ~/src/megarepo
-go run ./go/cmd/barf generate fmt2-cor-r-140752-1
-vault kv get -mount=cluster-secrets host-fmt2-cor-r-140752-1
+go run ./go/cmd/barf generate <device>
+vault kv get -mount=cluster-secrets host-<device>
 ```
 
 Note the `admin-password` and `enable-password` values. To *rotate* later:
@@ -72,7 +66,7 @@ end
 valid server certificate, and "no profile bound" does NOT mean "use a
 self-signed default" — the API sits in `HTTPS server: starting` forever
 with `! No server certificate configured`. A stock `main` profile can be
-invalid (fmt2-cor-r's `ssl_host.crt` had expired). Mint a fresh self-signed
+invalid (an expired `ssl_host.crt`). Mint a fresh self-signed
 cert and bind it:
 
 ```text
@@ -96,8 +90,7 @@ after each change — `show management api http-commands` may still say
 concluding it failed.
 
 **VRF gotcha:** EOS serves eAPI only in the default VRF unless each VRF is
-enabled explicitly. fmt2-cor-r's internal addresses (10.65.67.1, 10.255.1.1) live
-in `vrf internal`, so also:
+enabled explicitly. If the management address lives in `vrf internal`, also:
 
 ```text
 configure
@@ -119,14 +112,14 @@ running.
 
 ```sh
 cd ~/src/megarepo
-go run ./go/cmd/barf diff fmt2-cor-r-140752-1
+go run ./go/cmd/barf diff <device>
 ```
 
 Expected: `no changes` — the provider verifies the Vault passwords
 against the device's hashes (salt differences don't count as drift), and
 the ssh key matches `global_meta.ssh_keys`. If you bootstrapped with
 different values, the diff shows exactly which managed line will change;
-`go run ./go/cmd/barf deploy fmt2-cor-r-140752-1` applies it and saves.
+`go run ./go/cmd/barf deploy <device>` applies it and saves.
 
 ## Guarantees / limits of slice 1
 
@@ -138,5 +131,5 @@ different values, the diff shows exactly which managed line will change;
 - EOS holds at most a primary + secondary ssh-key per user, so
   `global_meta.ssh_keys` may list at most two keys.
 - known follow-up slices, deliberately not in scope yet: name-server /
-  DNS (the 10.255.1.8→10.255.1.9 fix from the fmt2-core-0 retirement),
-  DHCP relay helpers, syslog, TACACS/AAA, NTP, SNMP.
+  DNS,
+  DHCP relay helpers, syslog, AAA, NTP, SNMP.

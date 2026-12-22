@@ -1,18 +1,18 @@
 # vkube — kubectl via Vault identity tokens
 
-`bin/vkube` gives kubectl short-lived credentials for fmt2 and sea1 without a
+`bin/vkube` gives kubectl short-lived credentials for sea1 without a
 client key on disk. Your Vault token mints a 15-minute JWT from Vault's identity
 token endpoint; kube-apiserver verifies it with a structured
 `AuthenticationConfiguration` JWT authenticator. It mirrors `bin/vssh`.
 
-**Status: live on all six control planes of fmt2 and sea1.** The client-cert
+**Status: live on all three sea1 control planes.** The client-cert
 kubeconfig from `talosctl kubeconfig` still works and stays the break-glass.
 
 ```sh
-vkube kubeconfig fmt2 admin        # writes context vkube-admin@fmt2
-kubectl --context vkube-admin@fmt2 auth whoami
+vkube kubeconfig sea1 admin        # writes context vkube-admin@sea1
+kubectl --context vkube-admin@sea1 auth whoami
 vkube status                       # cached tokens: user, groups, time left
-vkube logout                       # drop the cache (or: vkube logout fmt2 admin)
+vkube logout                       # drop the cache (or: vkube logout sea1 admin)
 ```
 
 Roles are `view` (the default) and `admin`. Break-glass is unchanged:
@@ -89,11 +89,11 @@ under two minutes before expiry.
 | What | Where |
 | --- | --- |
 | Client and tests | `bin/vkube`, `bin/tests/test_vkube.py` |
-| Cluster CAs (public) | `infrastructure/talos/{fmt2,sea1}/kubernetes-ca.crt` |
+| Cluster CAs (public) | `infrastructure/talos/sea1/kubernetes-ca.crt` |
 | Mint policies | `infrastructure/vault/policy-vkube-{admin,view}.hcl`, written by `setup.sh` |
 | Issuer, key `vkube`, roles `k8s-<cluster>-<level>` | `infrastructure/vault/vkube-oidc.sh` |
 | RBAC | `argocd/apps/infra/vkube-rbac` |
-| apiserver authenticator | `infrastructure/talos/{fmt2,sea1}/patches/controlplane/04-vkube.yaml`; rollout steps in `infrastructure/talos/vkube/` |
+| apiserver authenticator | `infrastructure/talos/sea1/patches/controlplane/04-vkube.yaml`; rollout steps in `infrastructure/talos/vkube/` |
 
 The key signs RS256, rotates every 24h and keeps old public keys for 1h;
 roles issue 15-minute tokens (Vault requires ttl <= verification_ttl). The
@@ -109,11 +109,9 @@ steps from `infrastructure/talos/vkube/` so the file is checked before the flag.
 2. `talosctl patch mc --mode=no-reboot -p @<cluster>-stage.yaml`, then check
    that `/system/config/kubernetes/kube-apiserver/authentication-config.yaml`
    has the authenticator and `/etc/hosts` has the Vault name.
-3. **sea1 only:** move the node's guests off and `talosctl service kubelet
+3. Move the node's guests off and `talosctl service kubelet
    restart`. Its control-plane pods resolve names through 1.1.1.1, so they
-   depend on the kubelet's copy of `/etc/hosts`, which is only read at start.
-   fmt2 pods resolve through Talos host DNS and skip this step.
-4. `talosctl patch mc --mode=no-reboot -p @enable.yaml`. Test against that
+   depend on the kubelet's copy of `/etc/hosts`, which is only read at start.4. `talosctl patch mc --mode=no-reboot -p @enable.yaml`. Test against that
    node's IP; the endpoint balances across all three.
 
 Roll back with `rollback-enable.yaml`, then `rollback-stage.yaml`. The Talos

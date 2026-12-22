@@ -18,7 +18,7 @@ infrastructure/talos/
     schematics/<name>.yaml|.id  # factory customization and its ID
     patches/{all,controlplane,worker}/NN-*.yaml
     patches/node/<host>/NN-*.yaml
-    patches/staged/             # not rendered (fmt2: dual-stack)
+    patches/staged/             # not rendered
     clusterconfig/              # rendered, gitignored, 0700
 ```
 
@@ -43,7 +43,7 @@ infrastructure/talos/
   sends node connections to the CONNECT proxy and gets 403 (loopback relays excepted).
 - sea1's live configs still have talhelper's document order: until the next
   apply, `just diff sea1 <node>` shows a pure reorder (59 lines, identical line
-  multiset, no reboot). fmt2 diffs clean.
+  multiset, no reboot).
 - `bin/vkube` reads the API endpoint from `cluster.env`.
 
 Equivalence was proven before switching: talhelper v3.1.17 and

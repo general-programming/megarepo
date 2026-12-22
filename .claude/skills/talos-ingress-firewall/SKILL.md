@@ -64,8 +64,8 @@ outside the cluster.
   window anyway. Verify with `talosctl get nftableschains`, not by trusting the
   message.
 - **A hostNetwork admission webhook needs its port open or its resources go
-  missing silently.** fmt2's frr-k8s webhook listens on node port 19443; with it
-  dropped, metallb could not recreate FRRConfigurations after reboots and every
+  missing silently.** An frr-k8s webhook on node port 19443, once dropped,
+  meant metallb could not recreate FRRConfigurations after reboots and every
   LoadBalancer VIP was withdrawn while all pods stayed Running.
 - **A `portSelector.ports` patch replaces the list, it does not append.**
   Patch with the full list and confirm the dry-run diff adds only your line.

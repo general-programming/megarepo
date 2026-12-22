@@ -1,8 +1,7 @@
-# Kubernetes CA rotation (fmt2, sea1)
+# Kubernetes CA rotation (sea1)
 
 Rotates the Kubernetes API CA (`cluster.ca`) on a Talos cluster so every client
-certificate it ever issued stops working. Run fmt2 first, then sea1, never both
-at once. Written against Talos v1.14.6, Kubernetes v1.37.2, Cilium
+certificate it ever issued stops working. Written against Talos v1.14.6, Kubernetes v1.37.2, Cilium
 1.20.5, Vault 2.0.1 (kubernetes auth plugin v0.24.1).
 
 ## What `talosctl rotate-ca --kubernetes` does (v1.14.6 source)
@@ -52,14 +51,14 @@ at once. Written against Talos v1.14.6, Kubernetes v1.37.2, Cilium
    as a node, get a new-CA node cert). Decide whether to rotate those too. If
    only certificate files leaked, this is sufficient.
 2. **Where rotate-ca runs.** From this desktop every path (relay, kubectl,
-   Vault) rides the in-cluster Tailscale connectors ts-connector-fmt2
-   (10.65.67.0/24) and ts-connector-sea1 (10.3.2.0/23). The rotation restarts no
+   Vault) rides the in-cluster Tailscale connector ts-connector-sea1
+   (10.3.2.0/23). The rotation restarts no
    pods, but if the connection drops mid-run rotate-ca stops half way. Running
    it in tmux on a LAN host removes that dependency at the cost of copying the
    admin talosconfig there.
 3. **Ceph `noout` on sea1** (cheap insurance if a node stays NotReady).
 
-## Setup (both clusters)
+## Setup
 
 Run everything in bash: the snippets rely on word splitting (`$KB`, `$WFLAG`, `$NODES`).
 
@@ -70,21 +69,14 @@ P=~/tmp/k8s-ca-rotation-$(date +%F); umask 077     # chmod 700; all secrets live
 TC=$P/bin/talosctl-linux-amd64; $TC version --client --short   # must say v1.14.6
 OPENSSL=$(nix build --no-link --print-out-paths nixpkgs#openssl.bin)/bin/openssl
 fp() { $OPENSSL x509 -in "$1" -noout -fingerprint -sha256 | cut -d= -f2; }
-vssh localadmin@10.65.67.100 -o BatchMode=yes true
-socat TCP-LISTEN:15071,bind=127.0.0.1,fork,reuseaddr EXEC:"vssh localadmin@10.65.67.100 -o BatchMode=yes nc 10.65.67.45 50000" &
-socat TCP-LISTEN:15072,bind=127.0.0.1,fork,reuseaddr EXEC:"vssh localadmin@10.65.67.100 -o BatchMode=yes nc 10.3.2.11 50000" &
 ```
 
-Per cluster:
+Then:
 
 ```sh
-# fmt2
-C=fmt2 CTX=vkube-admin@fmt2 MOUNT=kubernetes PORT=15071
-CPS=10.65.67.45,10.65.67.44,10.65.67.46 WORKERS=10.65.67.47,10.65.67.48,10.65.67.49,10.65.67.50,10.65.67.51
-# sea1
-C=sea1 CTX=vkube-admin@sea1 MOUNT=kubernetes-sea1 PORT=15072 CPS=10.3.2.11,10.3.2.10,10.3.2.12 WORKERS=
+C=sea1 CTX=vkube-admin@sea1 MOUNT=kubernetes-sea1 CPS=10.3.2.11,10.3.2.10,10.3.2.12 WORKERS=
 
-t() { $TC --talosconfig infrastructure/talos/$C/clusterconfig/talosconfig -e 127.0.0.1:$PORT "$@"; }
+t() { $TC --talosconfig infrastructure/talos/$C/clusterconfig/talosconfig -e $CP1 "$@"; }
 NODES="${CPS//,/ } ${WORKERS//,/ }"; CP1=${CPS%%,*}
 WFLAG=${WORKERS:+--worker-nodes $WORKERS}
 ca_state() {   # per node: cluster.ca fingerprint and acceptedCAs count; no key material
@@ -115,7 +107,7 @@ t -n $CP1 rotate-ca --dry-run=true --talos=false --kubernetes=true --with-docs=f
 grep -v -E '^\s*(crt|key):' $P/$C-dry.out; shred -u $P/$C-dry.out
 ```
 
-The rotation takes about 2.5 minutes on fmt2 and 90 seconds on sea1, with no
+The rotation takes about 90 seconds, with no
 node NotReady and no guest moved.
 
 Backups and staged inputs (the first two hold the old CA key; keep them until
@@ -167,7 +159,7 @@ tail -f $P/$C-rotate.out | grep --line-buffered -v -E '^\s*(crt|key):'
 ```
 
 As soon as "> Adding new Kubernetes CA as accepted..." appears (phase 1 costs a
-kubelet restart per node: roughly 3–8 min on fmt2, 1–3 min on sea1), give Vault
+kubelet restart per node: roughly 1–3 min), give Vault
 both CAs, before phase 2 switches the apiserver certificates:
 
 ```sh
@@ -329,15 +321,14 @@ new_ca $P/$C-rotate.out key | sed 's/.*/"&"/' | sops set --value-stdin $f '["cer
 sops decrypt --extract '["certs"]["k8s"]["key"]' $f | tr -d '\n' | sha256sum
 t -n $CP1 get mc v1alpha1 -o json | jq -r .spec | yq -r 'select(.version=="v1alpha1") | .cluster.ca.key' | tr -d '\n' | sha256sum
 (cd infrastructure/talos && just gen $C)                        # runs check-ca.sh
-(cd infrastructure/talos && just diff-all $C -e 127.0.0.1:$PORT) > $P/$C-gen-diff.txt 2>&1
+(cd infrastructure/talos && just diff-all $C -e $CP1) > $P/$C-gen-diff.txt 2>&1
 grep -E '^[-+]' $P/$C-gen-diff.txt | grep -c -E 'crt:|key:|acceptedCAs'   # 0; review the rest privately
 kill $PROXY; unset HTTPS_PROXY NO_PROXY
-git add infrastructure/talos/$C/kubernetes-ca.crt infrastructure/talos/$C/talsecret.sops.yaml   # one commit per cluster
-```
+git add infrastructure/talos/$C/kubernetes-ca.crt infrastructure/talos/$C/talsecret.sops.yaml```
 
 sops dials the `vault_address` stored in the file
 (`https://vault-proxy.catgirls.dev:8200`) and ignores `VAULT_ADDR`. That name is
-gated from here while the same listener answers on 10.65.67.27:8200, and sops
+gated from here while the same listener answers on 10.3.2.24:8200, and sops
 honours `HTTPS_PROXY`: hence the CONNECT proxy (`just gen` starts its own if
 none is listening).
 
@@ -353,7 +344,7 @@ above re-points vkube at the new `kubernetes-ca.crt`. Unset `HTTPS_PROXY` before
 
 Local cleanup: remove every kubeconfig context, backup and
 `infrastructure/talos/*/clusterconfig/kubeconfig` that holds an old-CA client
-cert. When both clusters are closed:
+cert. When the run is closed:
 `shred -u $P/*-rotate.out $P/*-reviewer.jwt $P/*-admin.kubeconfig $P/*-old.kubeconfig $P/*-gen-diff.txt`,
 and later the pre-rotation backups.
 
@@ -390,9 +381,8 @@ issuing CA afterwards. Last resort: `$P/$C-etcd-pre.db` (rolls cluster state bac
 - Kubelets restart 3× per node: exec/logs/port-forward and probes pause for
   tens of seconds each time; no container restarts.
 - kube-apiserver, kcm and scheduler restart several times per control plane.
-  The API stays up through the others, but this desktop resolves each
-  endpoint to one control plane (kube.generalprogramming.org → 10.65.67.45,
-  kube.sea1.generalprogramming.org → 10.3.2.10), so kubectl here blips whenever
+  The API stays up through the others, but this desktop resolves the
+  endpoint to one control plane (kube.sea1.generalprogramming.org → 10.3.2.10), so kubectl here blips whenever
   that one restarts.
 - From phase 2 until they reload or restart, in-cluster API clients get
   `x509: unknown authority`: controllers stop reconciling for up to ~5 min

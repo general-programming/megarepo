@@ -32,8 +32,8 @@ oversized frames disappear. Confirm with `ping -M do -s 8972 <guest>` from the
 hypervisor both before and after. `br0`/`bond0` on `sea1-k8s-{1,2}` are 9000.
 
 **Create only real cluster overlays.** The infra/vms ApplicationSets discover
-`apps/<project>/*/<cluster>/kustomization.yaml` per cluster. A sea1-only guest
-needs no empty `fmt2/` overlay; adding one creates a redundant Application.
+`apps/<project>/*/<cluster>/kustomization.yaml` per cluster. An empty
+overlay for another cluster creates a redundant Application.
 
 **Set `disableContainerInterface: true` on every L2 bridge NAD.** With an
 explicit guest MAC and IPv6-enabled hosts, bringing the target pod veth up

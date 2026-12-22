@@ -1,8 +1,0 @@
-{
-  "allowed_policies": "vault-consul-tls-policy",
-  "token_explicit_max_ttl": 0,
-  "name": "vault-consul",
-  "orphan": true,
-  "token_period": 604800,
-  "renewable": true
-}

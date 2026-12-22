@@ -13,7 +13,6 @@ Current machines:
 | Machine | Role |
 | --- | --- |
 | `sea1-core` | sea1 core services host |
-| `fmt2-core` | fmt2 core services host |
 | `sea420-core` | sea420 core services host |
 | `sea1-vault-0`, `sea420-vault-0` | Vault raft voters (`docs/nix/vault-server.md`) |
 | `proxmox` | hypervisor |

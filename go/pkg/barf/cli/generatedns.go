@@ -105,7 +105,7 @@ func dnsLines(hosts []netbox.Host, domain string, warn func(hostname, reason str
 			warnSkip(warn, "", "device has no name in NetBox")
 			continue
 		}
-		if isNonStaticHost(host.Name) {
+		if isNonStaticHost(host.Name) || host.Status == "decommissioning" {
 			continue
 		}
 

@@ -107,16 +107,16 @@ func TestMintDoesNotAliasIntoACallersMap(t *testing.T) {
 		t.Fatalf("ReadSecret: %v", err)
 	}
 
-	srv.cacheMint(MountClusterSecrets, "host-sea1-core-1", "tacacs-key", "minted")
+	srv.cacheMint(MountClusterSecrets, "host-sea1-core-1", "shared-key", "minted")
 
-	if _, ok := before["tacacs-key"]; ok {
+	if _, ok := before["shared-key"]; ok {
 		t.Fatal("minting reached into a map a caller was already holding")
 	}
 	after, err := srv.ReadSecret(t.Context(), MountClusterSecrets, "host-sea1-core-1")
 	if err != nil {
 		t.Fatalf("ReadSecret after mint: %v", err)
 	}
-	if after["tacacs-key"] != "minted" {
+	if after["shared-key"] != "minted" {
 		t.Fatalf("the minted key is not cached: %v", after)
 	}
 }

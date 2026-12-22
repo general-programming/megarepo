@@ -369,16 +369,16 @@ func TestMintSecretValidatesInputs(t *testing.T) {
 }
 
 func TestMintSecretHonoursExplicitMountAndPath(t *testing.T) {
-	// Python reaches the shared "tacacs-keys" secret this way.
+	// Python reaches the shared "shared-keys" secret this way.
 	wv := newWritableVault(map[string]map[string]any{
-		"cluster-secrets/tacacs-keys": {"other-host": "k"},
+		"cluster-secrets/shared-keys": {"other-host": "k"},
 	})
 	c := newMintClient(t, wv, true)
 
-	if _, err := c.MintSecret(context.Background(), "", "tacacs-keys", "sea1-core-1", constGen("tk")); err != nil {
+	if _, err := c.MintSecret(context.Background(), "", "shared-keys", "sea1-core-1", constGen("tk")); err != nil {
 		t.Fatalf("MintSecret: %v", err)
 	}
-	stored := wv.secret("cluster-secrets/tacacs-keys")
+	stored := wv.secret("cluster-secrets/shared-keys")
 	if stored["sea1-core-1"] != "tk" || stored["other-host"] != "k" {
 		t.Fatalf("stored = %v", stored)
 	}

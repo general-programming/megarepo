@@ -17,7 +17,6 @@ We have many points of presence in our space.
 * SEA420 - A single server colocated installed at Wobscale's (AS64241) colocation.
 * SEA69 - @nepeat home network infrastructure.
 * SEA4 - Komo Plaza, Seattle.
-* FMT2 - Partnership with Lasagna, Ltd (AS208590) and many others with shared management of many resources.
 * IAD2 - Oracle Cloud, Ashburn
 * ORD1 - Oracle Cloud, Chicago
 
@@ -47,11 +46,6 @@ vault write -format=json pki/root/sign-intermediate csr=@pki_internal.csr format
 vault write pki_internal/intermediate/set-signed certificate=@pki_internal.cert.pem
 
 # Setup roles
-vault write pki_internal/roles/consul-fmt2-vault \
-  allowed_domains="fmt2-vault.consul" \
-  allow_subdomains=true \
-  generate_lease=true \
-  max_ttl="8766h"
 vault write pki_internal/roles/genprog \
   allowed_domains="generalprogramming.org" \
   allow_subdomains=true \

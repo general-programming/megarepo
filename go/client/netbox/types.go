@@ -116,6 +116,7 @@ type Owner struct {
 // Host is a device or VM from the DNS query; VMs have no Interfaces.
 type Host struct {
 	Name       string      `json:"name"`
+	Status     string      `json:"status,omitempty"`
 	PrimaryIP4 *IPAddress  `json:"primary_ip4,omitempty"`
 	PrimaryIP6 *IPAddress  `json:"primary_ip6,omitempty"`
 	Interfaces []Interface `json:"interfaces,omitempty"`

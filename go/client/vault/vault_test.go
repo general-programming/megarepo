@@ -164,12 +164,12 @@ func TestHostSecretMissingPath(t *testing.T) {
 func TestHostSecretMissingKey(t *testing.T) {
 	c := newTestClient(t, fixture())
 
-	_, err := c.HostSecret("sea1-core-1", "tacacs-key")
+	_, err := c.HostSecret("sea1-core-1", "shared-key")
 	if !errors.Is(err, ErrKeyNotFound) {
 		t.Fatalf("err = %v, want ErrKeyNotFound", err)
 	}
 	var nf *NotFoundError
-	if !errors.As(err, &nf) || nf.Key != "tacacs-key" {
+	if !errors.As(err, &nf) || nf.Key != "shared-key" {
 		t.Fatalf("NotFoundError = %#v", nf)
 	}
 	if !strings.Contains(err.Error(), "host-sea1-core-1") {

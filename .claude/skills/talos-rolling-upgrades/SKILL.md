@@ -1,13 +1,13 @@
 ---
 name: talos-rolling-upgrades
-description: Upgrade the fmt2 and sea1 Talos clusters while preserving live configuration, Ceph availability, and KubeVirt guest continuity.
+description: Upgrade the sea1 Talos cluster while preserving live configuration, Ceph availability, and KubeVirt guest continuity.
 ---
 
 # Rolling Talos and Kubernetes upgrades
 
 Commit version targets in `infrastructure/talos/<cluster>/cluster.env`: `TALOS`
 is the installer tag, `K8S` the Kubernetes version. `CONTRACT` only pins the
-config layout (v1.13, the legacy layout both clusters run); never bump it with
+config layout (v1.13, the legacy layout sea1 runs); never bump it with
 a version. `just upgrade <cluster> <node>` builds the image from the node's
 `nodes.tsv` installer and `schematics/<name>.id` at `TALOS`; `upgrade-k8s`
 needs `--to`. After a roll, `just gen` + `just diff-all` must show no change.
@@ -28,25 +28,15 @@ reorder alone is not a content change.
 
 ## Reachability and backups
 
-Direct Talos port 50000 may be unreachable from the desktop even when the
-Kubernetes API works. A hostNetwork Cilium pod provides a management path:
+sea1 apid answers directly on `10.3.2.10`-`.12` port 50000. If it does not from
+where you are, a hostNetwork Cilium pod provides a management path:
 
 ```sh
 kubectl --kubeconfig "$kc" -n kube-system port-forward pod/<cilium-on-safe-control-plane> 15000:50000
 talosctl --talosconfig "$tc" -e 127.0.0.1:15000 -n <node-ip> version
 ```
 
-With no valid kubeconfig, relay apid through a PVE host instead. The vssh CA
-role forbids ssh forwarding, so relay per connection, then mint a kubeconfig
-with `talosctl kubeconfig`:
-
-```sh
-socat TCP-LISTEN:15044,bind=127.0.0.1,fork,reuseaddr \
-  EXEC:"vssh localadmin@10.65.67.100 -o BatchMode=yes nc 10.65.67.44 50000"
-```
-
-fmt2-hv-14-07-52-100 is 10.65.67.100; its DNS record (10.65.57.100) is wrong.
-That host reaches both fmt2 and sea1 apid.
+With no valid kubeconfig, mint one with `talosctl kubeconfig`.
 
 The endpoint can proxy to other nodes. Switch its anchor before rebooting that
 host **or restarting its kubelet**: exec/port-forward streams use the kubelet
@@ -110,10 +100,6 @@ matching talosctl (the devenv pins the node version).
   "container runtime is down" and NoExecute eviction starts 5 minutes later.
   Recover by deleting the Pending pods on that node and restarting its
   kube-multus container with `talosctl restart --namespace cri <id>`.
-- On fmt2, a reboot makes metallb recreate its FRRConfigurations through the
-  hostNetwork frr-k8s webhook (TCP 19443). After each node check
-  `kubectl -n metallb-system get frrconfigurations` lists every node and that
-  https://79.110.170.65 answers; an empty list means every VIP is withdrawn.
 - Require etcd quorum and Ceph recovery before the next node. sea1 has 21 OSDs,
   three mons and 314 PGs at this writing. Remove `noout` after all PGs are
   active+clean (scrubbing variants count) and require HEALTH_OK; leave maintenance stopped if recovery fails.

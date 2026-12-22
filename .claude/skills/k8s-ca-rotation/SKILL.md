@@ -1,6 +1,6 @@
 ---
 name: k8s-ca-rotation
-description: Rotate the Kubernetes API CA on the fmt2 or sea1 Talos cluster so every client certificate it issued is refused — the talosctl rotate-ca traps, the Vault kubernetes-auth update, what must be restarted afterwards, and the sops talsecret update that stops the old CA coming back. Use when revoking admin kubeconfigs or leaked client certs, or when a cluster's CA and Vault or talsecret disagree.
+description: Rotate the Kubernetes API CA on the sea1 Talos cluster so every client certificate it issued is refused — the talosctl rotate-ca traps, the Vault kubernetes-auth update, what must be restarted afterwards, and the sops talsecret update that stops the old CA coming back. Use when revoking admin kubeconfigs or leaked client certs, or when a cluster's CA and Vault or talsecret disagree.
 ---
 
 # Kubernetes CA rotation

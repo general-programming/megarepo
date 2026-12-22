@@ -1,5 +1,5 @@
 ---
-# TEMPORARY -- phase 3 stage 1 of docs/netpol-phase3-sea1-fmt2.md.
+# TEMPORARY -- phase 3 stage 1 of docs/netpol-phase3-sea1.md.
 # Builds the traffic graph the NetworkPolicy work is written from. Delete this
 # file once the graph is collected; it has no purpose afterwards.
 #

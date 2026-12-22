@@ -8,7 +8,7 @@
 # cert straight to ssh — no agent, nothing persistent to leak.
 #
 #   vssh sea1-core                    # NixOS host: logs in as root
-#   vssh admin@fmt2-core-0            # salt host: has a real admin account
+#   vssh admin@<salt-host>             # salt host: has a real admin account
 #   vssh sea1-core uptime             # trailing args go to ssh
 #   vssh --status                     # show the cached cert
 #   vssh --logout                     # drop the cache

@@ -28,20 +28,16 @@ spec:
   ingress:
     # Flow export from fabric devices. Prefixes are the RFC1918 ranges barf
     # actually renders (projects/barf/network.yml): 10.255.1.0/24 transit and
-    # 10.255.2.0/24 loopbacks, the 10.3.x site LANs, plus the two one-off sites.
+    # 10.255.2.0/24 loopbacks, the 10.3.x site LANs, plus the one-off site.
     - from:
         - ipBlock:
             cidr: 10.255.0.0/16
         - ipBlock:
             cidr: 10.3.0.0/16
         - ipBlock:
-            cidr: 10.65.67.0/24
-        - ipBlock:
             cidr: 10.36.75.0/24
         - ipBlock:
             cidr: 2602:fa6d:10::/48
-        - ipBlock:
-            cidr: 2a0d:1a43:8008:420::/64
       ports:
         - port: 2055
           protocol: UDP

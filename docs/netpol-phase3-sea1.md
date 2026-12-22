@@ -1,35 +1,31 @@
-# Cilium network policy enforcement (sea1, fmt2)
+# Cilium network policy enforcement (sea1)
 
-Both clusters run `enable-policy: default` with `policy-audit-mode: false`:
+sea1 runs `enable-policy: default` with `policy-audit-mode: false`:
 endpoints some policy selects are enforced, everything else is default-allow.
 hostNetwork pods are outside Cilium policy (`enable-host-firewall: false`); the
 Talos ingress firewall (`infrastructure/talos/<cluster>/patches/all/*-fw-*.yaml`)
-covers that half on both clusters. The stage names below are referenced from
+covers that half. The stage names below are referenced from
 `argocd/apps/infra/cilium/`.
 
 ## What remains
 
 - **Stage 1, traffic graph.** `argocd/apps/infra/cilium/base/flow-collector.yaml`
-  (`hubble-flow-collector`, both clusters) is collecting. Run it at least 7 days
+  (`hubble-flow-collector`) is collecting. Run it at least 7 days
   and enumerate CronJob and monthly flows by hand; delete it once the graph is
   in hand.
 - **Stage 3, author.** Namespaces with running pod-networked workloads and no
-  NetworkPolicy or CNP:
-  - sea1: `clickhouse-operator`, `consul`, `core-vms`, `dma-vms`, `freeipa`,
+  NetworkPolicy or CNP: `clickhouse-operator`, `consul`, `core-vms`, `dma-vms`, `freeipa`,
     `freepbx`, `kubevirt`, `local-path-storage`, `loki`, `network-vpn`,
-    `tailscale-operator`, `tmpim`, `vault`, `workpod`
-  - fmt2: `consul`, `local-path-storage`, `metallb-system`, `tailscale-operator`,
-    `vault`, `workpod`
+    `tailscale-operator`, `tmpim`, `vault`, `workpod`.
 
   Order: leaf workloads (copy the `*-internet-only` CNPs), datastores, platform
   services, then `kube-system` and `argocd` last. Write new policy as CNP: only
   CNP/CCNP can use `cidrGroupRef`.
-- **Stage 4, audit.** fmt2 first: `policyEnforcementMode: always`,
+- **Stage 4, audit.** `policyEnforcementMode: always`,
   `policyAuditMode: true`, then iterate on `hubble observe --verdict AUDIT` until
-  only deliberate denies remain. Then sea1, which stops enforcing its existing
-  policies while in audit mode, so keep that window short.
-- **Stage 5, enforce.** `policyAuditMode: false`, fmt2 first, each cluster its
-  own change, watched for an hour.
+  only deliberate denies remain. sea1 stops enforcing its existing policies while
+  in audit mode, so keep that window short.
+- **Stage 5, enforce.** `policyAuditMode: false`, watched for an hour.
 
 Recompute the uncovered list:
 
@@ -53,13 +49,10 @@ reports each would-be drop as `AUDIT` while forwarding it.
   through stage 4; a rise means revert.
 - **DNS.** Keep `kube-system` unrestricted until the end and allow egress to
   kube-dns everywhere first. Pods with `dnsPolicy: Default` query the site
-  resolver directly (znc on fmt2 uses 10.65.67.5), which a CIDR identity, not
-  `world`, then matches.
+  resolver directly, which a CIDR identity, not `world`, then matches.
 - **Rare flows.** One lost Hubble event can erase a whole `src -> dst:port` tuple,
   which then fails open in stage 4 and closed in stage 5. Watch
-  `hubble_lost_events_total` (ring buffer is 32767 on both).
-- **Cross-cluster.** fmt2 reads sea1 through `vmselect-sea1-egress`; sea1 pushes
-  to `vminsert-fmt2`. Land both sides of such a flow together.
+  `hubble_lost_events_total` (ring buffer is 32767).
 - **Labels are identity.** A workload that changes labels falls out of its
   policy. After stage 5, alert on `cilium_policy_endpoint_enforcement_status`.
 
@@ -68,7 +61,7 @@ reports each would-be drop as `AUDIT` while forwarding it.
 - At `always`, enforced endpoints jump to every pod-networked endpoint; AUDIT
   verdicts trend to zero as policies land.
 - After stage 5: ArgoCD reconciles, CoreDNS resolves from a restricted
-  namespace, ceph is `HEALTH_OK`, fmt2 <-> sea1 metrics still flow.
+  namespace, and ceph is `HEALTH_OK`.
 - Stage 4 rolls back with `policyEnforcementMode: default`, stage 5 with
   `policyAuditMode: true`. Neither needs a reboot or pod recycle; never bundle a
   policy change with something that does.
@@ -78,7 +71,7 @@ reports each would-be drop as `AUDIT` while forwarding it.
 Named lists of *external* CIDRs referenced from CNP/CCNP, so an address list is
 written once. Shared vocabulary (`rfc1918`, `link-local-metadata`, `bogons`) is
 in `argocd/apps/infra/cilium/base/cidr-groups.yaml`; node, load-balancer and
-ceph-host groups are per cluster (`sea1/`, `fmt2/cidr-groups.yaml`). A group is
+ceph-host groups are per cluster (`sea1/cidr-groups.yaml`). A group is
 inert until a policy references it.
 
 - They are **cluster-scoped**, visible to policies in every namespace.

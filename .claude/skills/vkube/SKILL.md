@@ -1,16 +1,16 @@
 ---
 name: vkube
-description: Vault-gated kubectl for fmt2 and sea1 — bin/vkube mints Vault identity tokens that kube-apiserver verifies with a structured JWT authenticator. Use when wiring, debugging or extending vkube access, changing kube-apiserver authentication on these Talos clusters, or touching the Vault identity OIDC issuer, key or roles.
+description: Vault-gated kubectl for sea1 — bin/vkube mints Vault identity tokens that kube-apiserver verifies with a structured JWT authenticator. Use when wiring, debugging or extending vkube access, changing kube-apiserver authentication on the Talos cluster, or touching the Vault identity OIDC issuer, key or roles.
 ---
 
 # vkube
 
 Design, file map and the per-node steps: `docs/vkube.md`. Live on every
-control plane of both clusters. End state:
+sea1 control plane. End state:
 `infrastructure/talos/<cluster>/patches/controlplane/04-vkube.yaml`; staged rollout and rollback patches:
 `infrastructure/talos/vkube/`.
 
-## Talos 1.14 on these clusters
+## Talos 1.14 on sea1
 
 - kube-apiserver comes from legacy v1alpha1 `.cluster.apiServer`. On that
   path Talos sets `--anonymous-auth=false`, never `--authentication-config`,
@@ -37,15 +37,12 @@ control plane of both clusters. End state:
 - The issuer is `https://vault-proxy.catgirls.dev:8200/v1/identity/oidc`. That
   name is only an identity: it must match Vault's `identity/oidc/config` issuer
   and be a SAN of whatever serves it.
-- Both clusters: `StaticHostConfig` (name `10.3.2.24`, sea1-vault-0) puts it
+- `StaticHostConfig` (name `10.3.2.24`, sea1-vault-0) puts it
   in the node `/etc/hosts`, and `issuer.certificateAuthority` carries the
   pinned Vault certs from `nix/modules/vault-server/certs/` — a Vault cert or
   address change means re-rolling this patch first. Nodes resolve through
   public DNS, which only has the mTLS inlet, so this entry cannot be dropped.
-- Direct apid (:50000) is unreachable from the desktop on both clusters; relay
-  through a cilium pod on another control plane (`talos-rolling-upgrades`).
-- fmt2 control-plane pods resolve through Talos host DNS, which serves that
-  entry. sea1's resolve through 1.1.1.1 and only get the entry from the
+- Control-plane pods resolve through 1.1.1.1 and only get the entry from the
   kubelet's copy of `/etc/hosts`, which is **stale until the kubelet
   restarts**: without `talosctl service kubelet restart` the authenticator
   logs `initializing plugin ... context deadline exceeded` forever and every

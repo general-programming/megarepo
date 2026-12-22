@@ -150,6 +150,7 @@ func TestDNSLines(t *testing.T) {
 		},
 		{Name: "sea1-ap-0", PrimaryIP4: &netbox.IPAddress{Address: "10.3.2.7/23"}},
 		{Name: "das-thing", PrimaryIP4: &netbox.IPAddress{Address: "10.3.2.8/23"}},
+		{Name: "gone", Status: "decommissioning", PrimaryIP4: &netbox.IPAddress{Address: "10.3.2.9/23"}},
 		{Name: "no-address"},
 	}
 

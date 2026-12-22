@@ -7,6 +7,7 @@ const DNSQuery = `
 query {
   device_list {
     name
+    status
     primary_ip4 { address }
     primary_ip6 { address }
     interfaces {
@@ -16,6 +17,7 @@ query {
   }
   virtual_machine_list {
     name
+    status
     primary_ip4 { address }
     primary_ip6 { address }
   }

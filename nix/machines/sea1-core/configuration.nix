@@ -31,8 +31,8 @@ in
     # (self.lib.nixosModule "network")
     # (self.lib.nixosModule "ssh")
     # secureboot/lanzaboote dropped: it can't sign comin's profile
-    # namespace (see modules/secureboot.nix TODO), and gitops parity with
-    # fmt2-core matters more on a salt master. Plain systemd-boot instead.
+    # namespace (see modules/secureboot.nix TODO), and gitops parity
+    # matters more on a salt master. Plain systemd-boot instead.
 
     ./consul.nix
   ];

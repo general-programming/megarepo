@@ -28,7 +28,7 @@ var _ Minter = (*Client)(nil)
 
 const tokenBytes = 16
 
-// GenerateToken mirrors Python generate_tacacs_key's secrets.token_urlsafe(16):
+// GenerateToken mirrors Python's secrets.token_urlsafe(16):
 // 16 random bytes in unpadded URL-safe base64 (22 characters).
 func GenerateToken() (string, error) {
 	buf := make([]byte, tokenBytes)
@@ -47,7 +47,7 @@ func (c *Client) MintHostSecret(ctx context.Context, hostname, key string, gen f
 }
 
 // MintSecret is MintHostSecret against an arbitrary mount and path, as
-// Python's secret(..., secret_path=...) reaches shared "tacacs-keys".
+// Python's secret(..., secret_path=...) reaches a shared secret.
 func (c *Client) MintSecret(ctx context.Context, mount, path, key string, gen func() (string, error)) (string, error) {
 	if mount == "" {
 		mount = c.hostMount

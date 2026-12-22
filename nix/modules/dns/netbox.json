@@ -17,70 +17,6 @@
             "ip": "10.36.75.18"
         },
         {
-            "fqdn": "fmt2-acc-v-140752-1.generalprogramming.org",
-            "ip": "79.110.170.1"
-        },
-        {
-            "fqdn": "fmt2-con-sw-140752-1.generalprogramming.org",
-            "ip": "10.255.1.5"
-        },
-        {
-            "fqdn": "fmt2-cor-r-140752-1.generalprogramming.org",
-            "ip": "10.65.67.1"
-        },
-        {
-            "fqdn": "fmt2-core-0.generalprogramming.org",
-            "ip": "79.110.170.4"
-        },
-        {
-            "fqdn": "fmt2-hv-14-07-52-100.generalprogramming.org",
-            "ip": "10.65.67.100"
-        },
-        {
-            "fqdn": "ipmi.fmt2-hv-14-07-52-100.generalprogramming.org",
-            "ip": "10.255.1.100"
-        },
-        {
-            "fqdn": "fmt2-hv-14-07-52-101.generalprogramming.org",
-            "ip": "10.65.67.101"
-        },
-        {
-            "fqdn": "ipmi.fmt2-hv-14-07-52-101.generalprogramming.org",
-            "ip": "10.255.1.101"
-        },
-        {
-            "fqdn": "fmt2-hv-14-07-52-102.generalprogramming.org",
-            "ip": "10.65.67.102"
-        },
-        {
-            "fqdn": "ipmi.fmt2-hv-14-07-52-102.generalprogramming.org",
-            "ip": "10.255.1.102"
-        },
-        {
-            "fqdn": "fmt2-hv-14-07-52-103.generalprogramming.org",
-            "ip": "10.65.67.103"
-        },
-        {
-            "fqdn": "ipmi.fmt2-hv-14-07-52-103.generalprogramming.org",
-            "ip": "10.255.1.103"
-        },
-        {
-            "fqdn": "fmt2-hv-14-07-52-104.generalprogramming.org",
-            "ip": "10.65.67.104"
-        },
-        {
-            "fqdn": "ipmi.fmt2-hv-14-07-52-104.generalprogramming.org",
-            "ip": "10.255.1.104"
-        },
-        {
-            "fqdn": "fmt2-pdu-140752-1.generalprogramming.org",
-            "ip": "10.255.1.12"
-        },
-        {
-            "fqdn": "fmt2-pdu-140752-2.generalprogramming.org",
-            "ip": "10.255.1.13"
-        },
-        {
             "fqdn": "laserjet.generalprogramming.org",
             "ip": "79.110.170.16"
         },
@@ -91,10 +27,6 @@
         {
             "fqdn": "linuxgemini-home-router.generalprogramming.org",
             "ip": "172.16.1.3"
-        },
-        {
-            "fqdn": "oob-fmt2-shitpissfuckcuntcocksuckermotherfuckertits.generalprogramming.org",
-            "ip": "10.255.1.2"
         },
         {
             "fqdn": "sea1-hv-0.generalprogramming.org",
@@ -181,62 +113,6 @@
             "ip": "79.110.170.53"
         },
         {
-            "fqdn": "fmt2-k8s-cp-0.generalprogramming.org",
-            "ip": "10.65.67.44"
-        },
-        {
-            "fqdn": "fmt2-k8s-cp-1.generalprogramming.org",
-            "ip": "10.65.67.45"
-        },
-        {
-            "fqdn": "fmt2-k8s-cp-2.generalprogramming.org",
-            "ip": "10.65.67.46"
-        },
-        {
-            "fqdn": "fmt2-k8s-node-0.generalprogramming.org",
-            "ip": "10.65.67.47"
-        },
-        {
-            "fqdn": "fmt2-k8s-node-1.generalprogramming.org",
-            "ip": "10.65.67.48"
-        },
-        {
-            "fqdn": "fmt2-k8s-node-2.generalprogramming.org",
-            "ip": "10.65.67.49"
-        },
-        {
-            "fqdn": "fmt2-k8s-node-3.generalprogramming.org",
-            "ip": "10.65.67.50"
-        },
-        {
-            "fqdn": "fmt2-k8s-node-4.generalprogramming.org",
-            "ip": "10.65.67.51"
-        },
-        {
-            "fqdn": "fmt2-netboot.generalprogramming.org",
-            "ip": "10.65.67.2"
-        },
-        {
-            "fqdn": "fmt2-vpn-client-1.generalprogramming.org",
-            "ip": "79.110.170.48"
-        },
-        {
-            "fqdn": "fmt2-vpn-leaf-1.generalprogramming.org",
-            "ip": "10.255.1.23"
-        },
-        {
-            "fqdn": "fmt2-vpn-leaf-2.generalprogramming.org",
-            "ip": "10.255.1.24"
-        },
-        {
-            "fqdn": "fmt2-vpn-spine-1.generalprogramming.org",
-            "ip": "10.255.1.21"
-        },
-        {
-            "fqdn": "fmt2-vpn-spine-2.generalprogramming.org",
-            "ip": "10.255.1.22"
-        },
-        {
             "fqdn": "fmt2.moderateinfra.net.generalprogramming.org",
             "ip": "2a0d:1a43:8008:301::"
         },
@@ -309,20 +185,12 @@
             "ip": "10.3.0.16"
         },
         {
-            "fqdn": "recursiveness.generalprogramming.org",
-            "ip": "10.65.67.9"
-        },
-        {
             "fqdn": "reddit-video-proxy.generalprogramming.org",
             "ip": "10.3.0.7"
         },
         {
             "fqdn": "robust-wizard.generalprogramming.org",
             "ip": "79.110.170.49"
-        },
-        {
-            "fqdn": "router-portland.generalprogramming.org",
-            "ip": "10.65.67.13"
         },
         {
             "fqdn": "saffron.generalprogramming.org",
@@ -413,10 +281,6 @@
             "ip": "79.110.170.51"
         },
         {
-            "fqdn": "vrouter-nepwork.generalprogramming.org",
-            "ip": "79.110.170.3"
-        },
-        {
             "fqdn": "wob-app-cream.generalprogramming.org",
             "ip": "2620:fc:c000:0:c398:1e4c:ea15:4d97"
         },
@@ -443,70 +307,6 @@
             "fqdn": "dorkhouse-wlc-ng-01.generalprogramming.org"
         },
         {
-            "reverse_arpa": "1.170.110.79.in-addr.arpa",
-            "fqdn": "fmt2-acc-v-140752-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "5.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-con-sw-140752-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "1.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-cor-r-140752-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "4.170.110.79.in-addr.arpa",
-            "fqdn": "fmt2-core-0.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "100.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-100.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "100.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-100.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "101.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-101.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "101.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-101.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "102.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-102.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "102.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-102.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "103.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-103.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "103.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-103.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "104.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-104.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "104.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-hv-14-07-52-104.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "12.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-pdu-140752-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "13.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-pdu-140752-2.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "16.170.110.79.in-addr.arpa",
             "fqdn": "laserjet.generalprogramming.org"
         },
@@ -517,10 +317,6 @@
         {
             "reverse_arpa": "3.1.16.172.in-addr.arpa",
             "fqdn": "linuxgemini-home-router.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "2.1.255.10.in-addr.arpa",
-            "fqdn": "oob-fmt2-shitpissfuckcuntcocksuckermotherfuckertits.generalprogramming.org"
         },
         {
             "reverse_arpa": "24.2.3.10.in-addr.arpa",
@@ -587,62 +383,6 @@
             "fqdn": "chichester.generalprogramming.org"
         },
         {
-            "reverse_arpa": "44.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-cp-0.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "45.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-cp-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "46.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-cp-2.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "47.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-node-0.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "48.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-node-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "49.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-node-2.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "50.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-node-3.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "51.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-k8s-node-4.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "2.67.65.10.in-addr.arpa",
-            "fqdn": "fmt2-netboot.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "48.170.110.79.in-addr.arpa",
-            "fqdn": "fmt2-vpn-client-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "23.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-vpn-leaf-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "24.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-vpn-leaf-2.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "21.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-vpn-spine-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "22.1.255.10.in-addr.arpa",
-            "fqdn": "fmt2-vpn-spine-2.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "66.170.110.79.in-addr.arpa",
             "fqdn": "fmt2.moderateinfra.net.generalprogramming.org"
         },
@@ -699,20 +439,12 @@
             "fqdn": "poppy.generalprogramming.org"
         },
         {
-            "reverse_arpa": "9.67.65.10.in-addr.arpa",
-            "fqdn": "recursiveness.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "7.0.3.10.in-addr.arpa",
             "fqdn": "reddit-video-proxy.generalprogramming.org"
         },
         {
             "reverse_arpa": "49.170.110.79.in-addr.arpa",
             "fqdn": "robust-wizard.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "13.67.65.10.in-addr.arpa",
-            "fqdn": "router-portland.generalprogramming.org"
         },
         {
             "reverse_arpa": "12.0.3.10.in-addr.arpa",
@@ -785,10 +517,6 @@
         {
             "reverse_arpa": "51.170.110.79.in-addr.arpa",
             "fqdn": "snakeroom-temp.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "3.170.110.79.in-addr.arpa",
-            "fqdn": "vrouter-nepwork.generalprogramming.org"
         },
         {
             "reverse_arpa": "110.245.251.209.in-addr.arpa",
