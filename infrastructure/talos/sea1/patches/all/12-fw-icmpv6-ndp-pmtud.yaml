@@ -24,4 +24,3 @@ ingress:
   - subnet: fe80::/10
   - subnet: fd00::/8
   - subnet: 2602:fa6d:10:ffff::/116
-  - subnet: 2a0d:1a43::/32
