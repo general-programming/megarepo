@@ -20,12 +20,6 @@ move_node_exporter:
     - name: /usr/local/bin/node_exporter
     - source: /tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter
 
-{% if salt['grains.get']('selinux:enabled', False) %}
-node_exporter_fix_selinux:
-  cmd.run:
-    - name: /sbin/restorecon -v /usr/local/bin/node_exporter
-{% endif %}
-
 delete_node_exporter_dir:
   file.absent:
     - name: /tmp/node_exporter-{{ node_exporter_version }}.linux-amd64
@@ -33,6 +27,17 @@ delete_node_exporter_dir:
 delete_node_exporter_files:
   file.absent:
     - name: /tmp/node_exporter.tar.gz
+{% endif %}
+
+# Outside the install block: a binary moved from /tmp keeps tmp_t, which
+# systemd may not execute, and must be relabelled on later runs too.
+{% if salt['grains.get']('selinux:enabled', False) %}
+node_exporter_fix_selinux:
+  cmd.run:
+    - name: /sbin/restorecon -v /usr/local/bin/node_exporter
+    - unless: /usr/sbin/matchpathcon -V /usr/local/bin/node_exporter
+    - require_in:
+      - service: node_exporter_service
 {% endif %}
 
 node_exporter_group:
