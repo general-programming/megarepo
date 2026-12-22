@@ -1,8 +1,10 @@
 {% if not grains.get('proxmox', False) %}
 {% if grains['os_family'] == 'RedHat' %}
+{# Fedora 41 moved to dnf5, which renamed both. #}
+{% set dnf5 = grains['os'] == 'Fedora' and grains['osmajorrelease'] | int >= 41 %}
 auto_updates_pkg:
   pkg.installed:
-    - name: dnf-automatic
+    - name: {{ 'dnf5-plugin-automatic' if dnf5 else 'dnf-automatic' }}
 
 auto_updates_config:
   file.managed:
@@ -17,7 +19,7 @@ auto_updates_config:
 
 auto_updates_timer:
   service.running:
-    - name: dnf-automatic.timer
+    - name: {{ 'dnf5-automatic.timer' if dnf5 else 'dnf-automatic.timer' }}
     - enable: True
     - watch:
       - file: auto_updates_config
