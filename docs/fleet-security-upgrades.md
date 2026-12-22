@@ -28,10 +28,9 @@ No version could be read for these; each needs access first, then the
 normal vendor update path.
 
 - Hypervisors: `sea420-hv-2`, `sea69-hv-puppy` (management unreachable),
-  `sea420-hv-egg-irl`, `laserjet` (no trusted host key),
-  `ursula.oak.en0.io` (CIMC only). `sea420-core` is an LXC and inherits its
+  `sea420-hv-egg-irl`. `sea420-core` is an LXC and inherits its
   parent's kernel; it and `sea420-ipa-1` were unreachable too.
-- Guests: `gameservers`, `wob-app-cream`, `snakeroom-temp`, `tmpim-beer`,
+- Guests: `gameservers`, `wob-app-cream`, `tmpim-beer`,
   the sea1 VyOS VPN routers (one redundant peer at a time), and the tenant guests (obw, linuxgemini, opl, Zephy, brianna) —
   coordinate with each owner.
 

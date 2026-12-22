@@ -17,14 +17,6 @@
             "ip": "10.36.75.18"
         },
         {
-            "fqdn": "laserjet.generalprogramming.org",
-            "ip": "79.110.170.16"
-        },
-        {
-            "fqdn": "ipmi.laserjet.generalprogramming.org",
-            "ip": "10.255.1.7"
-        },
-        {
             "fqdn": "linuxgemini-home-router.generalprogramming.org",
             "ip": "172.16.1.3"
         },
@@ -101,26 +93,6 @@
             "ip": "192.168.3.142"
         },
         {
-            "fqdn": "boom-vm-1.generalprogramming.org",
-            "ip": "79.110.170.52"
-        },
-        {
-            "fqdn": "chichester.generalprogramming.org",
-            "ip": "2a0d:1a43:8008:beef::2"
-        },
-        {
-            "fqdn": "chichester.generalprogramming.org",
-            "ip": "79.110.170.53"
-        },
-        {
-            "fqdn": "fmt2.moderateinfra.net.generalprogramming.org",
-            "ip": "2a0d:1a43:8008:301::"
-        },
-        {
-            "fqdn": "fmt2.moderateinfra.net.generalprogramming.org",
-            "ip": "79.110.170.66"
-        },
-        {
             "fqdn": "freepbx.generalprogramming.org",
             "ip": "10.3.2.19"
         },
@@ -133,36 +105,12 @@
             "ip": "10.3.0.11"
         },
         {
-            "fqdn": "garden.generalprogramming.org",
-            "ip": "2a0d:1a43:8008:beef::1"
-        },
-        {
-            "fqdn": "garden.generalprogramming.org",
-            "ip": "79.110.170.50"
-        },
-        {
-            "fqdn": "genny-cascadia.generalprogramming.org",
-            "ip": "79.110.170.63"
-        },
-        {
             "fqdn": "ghast.generalprogramming.org",
             "ip": "10.3.0.15"
         },
         {
-            "fqdn": "ipa-fremont-donut.generalprogramming.org",
-            "ip": "10.65.67.14"
-        },
-        {
             "fqdn": "james-shreds.generalprogramming.org",
             "ip": "10.3.0.5"
-        },
-        {
-            "fqdn": "linear-pens.linuxgemini.space.generalprogramming.org",
-            "ip": "2a0d:1a43:8008:300::"
-        },
-        {
-            "fqdn": "linear-pens.linuxgemini.space.generalprogramming.org",
-            "ip": "79.110.170.64"
         },
         {
             "fqdn": "minecraft-silver.generalprogramming.org",
@@ -177,20 +125,12 @@
             "ip": "192.168.3.141"
         },
         {
-            "fqdn": "opl-vods.generalprogramming.org",
-            "ip": "10.65.67.15"
-        },
-        {
             "fqdn": "poppy.generalprogramming.org",
             "ip": "10.3.0.16"
         },
         {
             "fqdn": "reddit-video-proxy.generalprogramming.org",
             "ip": "10.3.0.7"
-        },
-        {
-            "fqdn": "robust-wizard.generalprogramming.org",
-            "ip": "79.110.170.49"
         },
         {
             "fqdn": "saffron.generalprogramming.org",
@@ -277,10 +217,6 @@
             "ip": "10.3.0.4"
         },
         {
-            "fqdn": "snakeroom-temp.generalprogramming.org",
-            "ip": "79.110.170.51"
-        },
-        {
             "fqdn": "wob-app-cream.generalprogramming.org",
             "ip": "2620:fc:c000:0:c398:1e4c:ea15:4d97"
         },
@@ -305,14 +241,6 @@
         {
             "reverse_arpa": "18.75.36.10.in-addr.arpa",
             "fqdn": "dorkhouse-wlc-ng-01.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "16.170.110.79.in-addr.arpa",
-            "fqdn": "laserjet.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "7.1.255.10.in-addr.arpa",
-            "fqdn": "laserjet.generalprogramming.org"
         },
         {
             "reverse_arpa": "3.1.16.172.in-addr.arpa",
@@ -375,18 +303,6 @@
             "fqdn": "20w14s.generalprogramming.org"
         },
         {
-            "reverse_arpa": "52.170.110.79.in-addr.arpa",
-            "fqdn": "boom-vm-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "53.170.110.79.in-addr.arpa",
-            "fqdn": "chichester.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "66.170.110.79.in-addr.arpa",
-            "fqdn": "fmt2.moderateinfra.net.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "19.2.3.10.in-addr.arpa",
             "fqdn": "freepbx.generalprogramming.org"
         },
@@ -395,28 +311,12 @@
             "fqdn": "gameservers.generalprogramming.org"
         },
         {
-            "reverse_arpa": "50.170.110.79.in-addr.arpa",
-            "fqdn": "garden.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "63.170.110.79.in-addr.arpa",
-            "fqdn": "genny-cascadia.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "15.0.3.10.in-addr.arpa",
             "fqdn": "ghast.generalprogramming.org"
         },
         {
-            "reverse_arpa": "14.67.65.10.in-addr.arpa",
-            "fqdn": "ipa-fremont-donut.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "5.0.3.10.in-addr.arpa",
             "fqdn": "james-shreds.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "64.170.110.79.in-addr.arpa",
-            "fqdn": "linear-pens.linuxgemini.space.generalprogramming.org"
         },
         {
             "reverse_arpa": "14.0.3.10.in-addr.arpa",
@@ -431,20 +331,12 @@
             "fqdn": "opl-dump.generalprogramming.org"
         },
         {
-            "reverse_arpa": "15.67.65.10.in-addr.arpa",
-            "fqdn": "opl-vods.generalprogramming.org"
-        },
-        {
             "reverse_arpa": "16.0.3.10.in-addr.arpa",
             "fqdn": "poppy.generalprogramming.org"
         },
         {
             "reverse_arpa": "7.0.3.10.in-addr.arpa",
             "fqdn": "reddit-video-proxy.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "49.170.110.79.in-addr.arpa",
-            "fqdn": "robust-wizard.generalprogramming.org"
         },
         {
             "reverse_arpa": "12.0.3.10.in-addr.arpa",
@@ -513,10 +405,6 @@
         {
             "reverse_arpa": "4.0.3.10.in-addr.arpa",
             "fqdn": "sea420-ipa-1.generalprogramming.org"
-        },
-        {
-            "reverse_arpa": "51.170.110.79.in-addr.arpa",
-            "fqdn": "snakeroom-temp.generalprogramming.org"
         },
         {
             "reverse_arpa": "110.245.251.209.in-addr.arpa",
