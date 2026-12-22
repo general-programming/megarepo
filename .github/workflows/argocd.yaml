@@ -66,16 +66,3 @@ jobs:
               assert docs, f"{f}: no documents"
               print(f, "->", ", ".join(d["kind"] for d in docs))
           PY
-
-      - name: Check vault helm pins match across clusters
-        run: |
-          python3 - <<'PY'
-          import yaml
-          def pins(path):
-              k = yaml.safe_load(open(path))
-              return {(c["name"], c["version"]) for c in k.get("helmCharts", [])}
-          a = pins("apps/infra/vault/fmt2/kustomization.yaml")
-          b = pins("apps/infra/vault/sea1/kustomization.yaml")
-          assert a == b, f"vault chart pins differ: fmt2={sorted(a)} sea1={sorted(b)}"
-          print("vault pins in lockstep:", sorted(a))
-          PY

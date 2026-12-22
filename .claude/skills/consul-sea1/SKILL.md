@@ -25,10 +25,6 @@ The pool is **IPv4 on 10.3.2.0/23**. Nodes are `10.3.2.10/11/12`, sea1-core is
 `10.3.2.6`. Non-k8s agents join those three node addresses
 (`nix/machines/sea1-core/consul.nix`, `salt/pillar/consul/init.sls`).
 
-fmt2 is unchanged and unrelated: servers still on its hypervisors,
-`10.65.67.100-104`, and it is a separate unfederated DC
-(`consul catalog datacenters` on a sea1 server returns only `sea1`).
-
 ## LAN-to-hostPort RPC requires the BPF path
 
 The iptables masquerade failure looks like this on the agent:

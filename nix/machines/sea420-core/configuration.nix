@@ -60,7 +60,7 @@
         pools = [ { pool = "10.3.1.128 - 10.3.1.254"; } ];
         option-data = [
           { name = "routers"; data = "10.3.0.1"; }
-          { name = "domain-name-servers"; data = "10.3.0.3, 10.65.67.5"; }
+          { name = "domain-name-servers"; data = "10.3.0.3, 10.3.2.6"; }
           { name = "domain-name"; data = "generalprogramming.org"; }
         ];
         valid-lifetime = 7200;
@@ -76,7 +76,7 @@
             subnet = "10.3.6.0/27";
             option-data = [
               { name = "routers"; data = "10.3.6.1"; }
-              { name = "domain-name-servers"; data = "10.3.0.3, 10.65.67.5"; }
+              { name = "domain-name-servers"; data = "10.3.0.3, 10.3.2.6"; }
             ];
             valid-lifetime = 7200;
           }

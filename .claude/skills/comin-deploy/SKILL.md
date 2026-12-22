@@ -1,6 +1,6 @@
 ---
 name: comin-deploy
-description: Deploy nix/ changes to fleet machines via comin gitops — trigger a manual fetch instead of waiting for the poller, watch build/switch progress, verify, and troubleshoot stale mirrors. Use whenever a commit to main must land on a comin-managed NixOS host (sea1-core, fmt2-core, ...) or a deploy seems stuck.
+description: Deploy nix/ changes to fleet machines via comin gitops — trigger a manual fetch instead of waiting for the poller, watch build/switch progress, verify, and troubleshoot stale mirrors. Use whenever a commit to main must land on a comin-managed NixOS host (sea1-core, sea420-core, ...) or a deploy seems stuck.
 ---
 
 # comin deploy: poke, watch, verify

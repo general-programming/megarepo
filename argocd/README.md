@@ -37,7 +37,6 @@ kubectl -n argocd get -o json secret argocd-initial-admin-secret | jq .data.pass
 
 ## Accessing ArgoCD
 - SEA1: https://sea1-argo.generalprogramming.org
-- FMT2: https://fmt2-argo.generalprogramming.org
 
 Login is via authentik (OIDC through dex). Members of the `admins` group get `role:admin`; everyone else is read-only.
 

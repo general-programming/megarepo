@@ -11,7 +11,7 @@ You will explode if you do not meow. :3
 ## Host Access
 
 - Reach managed hosts with `vssh` (`bin/vssh`, on `PATH` via `.envrc`) as the
-  first option: `vssh admin@fmt2-core-0`. It mints a short-lived cert from the
+  first option: `vssh sea1-core`. It mints a short-lived cert from the
   OpenBao SSH CA and needs only a Vault token, so it works unattended where a
   forwarded `ssh-agent` does not.
 - Plain `ssh` with a forwarded agent is the fallback, not the default. An agent

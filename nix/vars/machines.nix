@@ -13,9 +13,6 @@ nixpkgs.lib.mapAttrs (_: nixpkgs.lib.attrsets.recursiveUpdate base) {
   sea1-core = {
     machineID = "0f72ad909d2ad7732a0b7865697e89cf";
   };
-  fmt2-core = {
-    machineID = "8b216aac9ac44002aacf262aacca1081";
-  };
   sea420-core = {
     # Carried over from the Ubuntu CT so comin's machine-id scoping stays
     # stable across the reprovision.

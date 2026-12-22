@@ -16,15 +16,6 @@ consul:
     - "10.3.2.10"
     - "10.3.2.11"
     - "10.3.2.12"
-{% elif grains['datacenter'] == 'fmt2' %}
-  # consul servers on the fmt2 hypervisors
-  bootstrap_expect: 5
-  retry_join:
-    - "10.65.67.100"
-    - "10.65.67.101"
-    - "10.65.67.102"
-    - "10.65.67.103"
-    - "10.65.67.104"
 {% else %}
   retry_join:
     - "consul.service.{{ grains['datacenter'] }}.consul"

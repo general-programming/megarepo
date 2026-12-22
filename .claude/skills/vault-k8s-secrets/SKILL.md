@@ -1,9 +1,9 @@
 ---
 name: vault-k8s-secrets
-description: How Kubernetes workloads on sea1 and fmt2 get secrets from Vault through the Vault Secrets Operator — the vso-auth identity, the read-only k8s-read policy, and what silently breaks when adding a VaultStaticSecret in a new namespace or under a new KV path. Use when adding or debugging a VaultStaticSecret, or changing the Vault kubernetes auth role.
+description: How Kubernetes workloads on sea1 get secrets from Vault through the Vault Secrets Operator — the vso-auth identity, the read-only k8s-read policy, and what silently breaks when adding a VaultStaticSecret in a new namespace or under a new KV path. Use when adding or debugging a VaultStaticSecret, or changing the Vault kubernetes auth role.
 ---
 
-# Vault secrets on sea1 and fmt2
+# Vault secrets on sea1
 
 The Vault Secrets Operator logs in to Vault mount `kubernetes-sea1`, role
 `k8s-read`, as the ServiceAccount `vso-auth` **in the namespace of each
@@ -35,10 +35,3 @@ A token from `kubectl create token default -n <ns>` must be refused by
 `auth/kubernetes-sea1/login`. A role change only shows up in the operator
 after `kubectl -n vault rollout restart deploy/vault-secrets-operator-controller-manager`,
 because it caches its Vault tokens.
-
-## fmt2
-
-Same wiring on mount `kubernetes`: role `k8s-read`, accounts in
-`argocd/apps/infra/vault/fmt2/vso-auth-serviceaccounts.yaml`, policy
-`k8s-read-fmt2` (adds `secret/data/rook/*`). Use
-`kubectl --context admin@genprog-fmt2` for the checks above.

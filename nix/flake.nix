@@ -43,7 +43,6 @@
       nixosConfigurations = {
         "proxmox" = self.lib.nixosSystem "proxmox";
         "sea1-core" = self.lib.nixosSystem "sea1-core";
-        "fmt2-core" = self.lib.nixosSystem "fmt2-core";
         "sea420-core" = self.lib.nixosSystem "sea420-core";
         "sea1-vault-0" = self.lib.nixosSystem "sea1-vault-0";
         "sea420-vault-0" = self.lib.nixosSystem "sea420-vault-0";
@@ -79,7 +78,7 @@
             # directive was visibly present in the file. Assert the effective
             # value, not merely that the line exists.
             pkgs.runCommand "check-sshd-ca-config" { } ''
-              conf=${self.nixosConfigurations.fmt2-core.config.environment.etc."ssh/sshd_config".source}
+              conf=${self.nixosConfigurations.sea1-core.config.environment.etc."ssh/sshd_config".source}
 
               n=$(grep -c '^AuthorizedPrincipalsFile ' "$conf" || true)
               if [ "$n" -ne 1 ]; then

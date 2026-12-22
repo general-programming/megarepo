@@ -10,7 +10,6 @@ with history via `git subtree`.
 | ---------------- | ------------------------------------------------------ |
 | `proxmox`        | Base Proxmox VM template                               |
 | `sea1-core`      | Core VM in sea1 (DNS, consul, ZFS mirror)              |
-| `fmt2-core`      | Core VM in fmt2 (DNS, consul, ZFS mirror, GRUB mirror) |
 
 ## Usage
 
@@ -21,13 +20,10 @@ All commands run from this directory (or use `./nix#<machine>` from the repo roo
 nix flake check
 
 # Build a machine without switching
-nix build .#nixosConfigurations.fmt2-core.config.system.build.toplevel
+nix build .#nixosConfigurations.sea1-core.config.system.build.toplevel
 
 # Deploy a machine
-nix run 'nixpkgs#nixos-rebuild' -- --flake .#fmt2-core --target-host root@<host> switch
-
-# Update inputs and deploy fmt2-core
-./update.sh
+nix run 'nixpkgs#nixos-rebuild' -- --flake .#sea1-core --target-host root@<host> switch
 ```
 
 GitOps via [comin](https://github.com/nlewo/comin) is wired in

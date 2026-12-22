@@ -18,7 +18,7 @@
     (self.lib.nixosModule "ssh-ca")
   ];
 
-  # Self-hosted Attic binary cache (fmt2 k8s); populate with
+  # Self-hosted Attic binary cache (sea1 k8s); populate with
   # `just build_cache`. Runbook in argocd/apps/infra/attic/README.md.
   gpNixCache = {
     enable = true;

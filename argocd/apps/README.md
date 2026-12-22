@@ -6,7 +6,7 @@ Each app lives at `apps/<project>/<app>/`, where `<project>` matches an AppProje
 
 ```
 apps/<project>/<app>/base/       # shared manifests (kustomize base)
-apps/<project>/<app>/<cluster>/  # per-cluster overlay (fmt2, sea1, ...)
+apps/<project>/<app>/<cluster>/  # per-cluster overlay (sea1, ...)
 ```
 
 The ApplicationSets in `projects/` generate one Application per app directory per registered cluster, sourcing `apps/<project>/<app>/<cluster name>`. The cluster name is whatever the in-cluster was registered as on that datacenter's Argo instance (`argocd cluster set in-cluster --name <datacenter>`).

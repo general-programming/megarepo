@@ -1,8 +1,8 @@
 # Machine lifecycle for the NixOS flake in this directory.
 #
-#   just provision fmt2-core 79.110.170.3   # fresh install + seed Vault AppRole creds
-#   just update fmt2-core                   # rebuild an existing machine in place
-#   just rekey fmt2-core                    # mint + push a fresh AppRole secret_id
+#   just provision sea1-core 10.3.2.6      # fresh install + seed Vault AppRole creds
+#   just update sea1-core                   # rebuild an existing machine in place
+#   just rekey sea1-core                    # mint + push a fresh AppRole secret_id
 #
 # provision/rekey need a Vault token with permission to read the role_id
 # and mint secret_ids for the AppRole (VAULT_TOKEN or ~/.vault-token).
