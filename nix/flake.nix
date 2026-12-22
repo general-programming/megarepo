@@ -45,6 +45,7 @@
         "sea1-core" = self.lib.nixosSystem "sea1-core";
         "sea420-core" = self.lib.nixosSystem "sea420-core";
         "hv0-egg-irl" = self.lib.nixosSystem "hv0-egg-irl";
+        "oci-app-arm64-1" = self.lib.nixosSystem "oci-app-arm64-1";
         "sea1-vault-0" = self.lib.nixosSystem "sea1-vault-0";
         "sea420-vault-0" = self.lib.nixosSystem "sea420-vault-0";
       };

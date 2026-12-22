@@ -27,4 +27,7 @@ nixpkgs.lib.mapAttrs (_: nixpkgs.lib.attrsets.recursiveUpdate base) {
   hv0-egg-irl = {
     machineID = "72a9d215de038fe5737e7b7da3272463";
   };
+  oci-app-arm64-1 = {
+    machineID = "bf38c5e7c94b408d9cf734fde4167657";
+  };
 }

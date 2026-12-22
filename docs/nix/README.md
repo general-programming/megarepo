@@ -15,6 +15,7 @@ Current machines:
 | `sea1-core` | sea1 core services host |
 | `sea420-core` | sea420 core services host |
 | `sea1-vault-0`, `sea420-vault-0` | Vault raft voters (`docs/nix/vault-server.md`) |
+| `oci-app-arm64-1` | Oracle Cloud A1: unseals the voters, metrics (`docs/nix/oci-app-arm64-1.md`) |
 | `proxmox` | hypervisor |
 
 ## Pages
