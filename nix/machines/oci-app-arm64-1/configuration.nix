@@ -52,6 +52,10 @@
       '';
     };
   };
+  # Our machine-id is a store file, so this always fails, and comin counts a
+  # failed unit as a failed deploy.
+  systemd.services.systemd-machine-id-commit.enable = false;
+
   services.prometheus.exporters.node.openFirewall = lib.mkForce false;
 
   systemd.network.enable = true;
