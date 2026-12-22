@@ -17,7 +17,6 @@ type fakeSecrets struct{}
 func (fakeSecrets) HostSecret(hostname, key string) (string, error)   { return "s", nil }
 func (fakeSecrets) GlobalSecret(name string) (string, error)          { return "g", nil }
 func (fakeSecrets) VaultSecret(key string) (string, error)            { return "v", nil }
-func (fakeSecrets) TacacsKey(hostname string) (string, error)         { return "t", nil }
 func (fakeSecrets) WireguardKeypair(p string) (render.Keypair, error) { return render.Keypair{}, nil }
 
 // -- the table itself --------------------------------------------------
@@ -243,7 +242,7 @@ func TestCheckSecretSourceNamesWhatIsMissing(t *testing.T) {
 	if err := render.CheckSecretSource(hostOnly{}); err == nil {
 		t.Fatal("an incomplete secret source passed the check")
 	} else {
-		for _, want := range []string{"VaultSource", "TacacsSource", "WireguardSource"} {
+		for _, want := range []string{"VaultSource", "WireguardSource"} {
 			if !contains(err.Error(), want) {
 				t.Errorf("err %q does not name %s", err, want)
 			}

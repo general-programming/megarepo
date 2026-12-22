@@ -15,11 +15,6 @@ func (fakeSecrets) HostSecret(hostname, key string) (string, error) {
 	return fmt.Sprintf("SECRET-host-%s-%s", hostname, key), nil
 }
 
-// Mirrors Python's secret(hostname, secret_path="tacacs-keys").
-func (fakeSecrets) TacacsKey(hostname string) (string, error) {
-	return "SECRET-tacacs-keys-" + hostname, nil
-}
-
 func (fakeSecrets) VaultSecret(key string) (string, error) {
 	return "VAULT-" + key, nil
 }

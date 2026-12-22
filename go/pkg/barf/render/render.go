@@ -30,13 +30,6 @@ type VaultSource interface {
 	VaultSecret(key string) (string, error)
 }
 
-// TacacsSource resolves a host's TACACS+ shared key. Separate from
-// SecretSource because it is a fleet-wide secret keyed by hostname, which
-// does not fit HostSecret's (hostname, key) shape. IOS-family only.
-type TacacsSource interface {
-	TacacsKey(hostname string) (string, error)
-}
-
 // Keypair is one WireGuard keypair, base64 as stored in Vault.
 type Keypair struct {
 	Public  string
@@ -57,7 +50,6 @@ type WireguardSource interface {
 type CompleteSecretSource interface {
 	SecretSource
 	VaultSource
-	TacacsSource
 	WireguardSource
 }
 
@@ -68,7 +60,6 @@ type SecretCapability string
 // with CompleteSecretSource's members.
 const (
 	CapVault     SecretCapability = "VaultSource.VaultSecret"
-	CapTacacs    SecretCapability = "TacacsSource.TacacsKey"
 	CapWireguard SecretCapability = "WireguardSource.WireguardKeypair"
 )
 
@@ -79,9 +70,6 @@ func MissingCapabilities(s SecretSource) []SecretCapability {
 	var missing []SecretCapability
 	if _, ok := s.(VaultSource); !ok {
 		missing = append(missing, CapVault)
-	}
-	if _, ok := s.(TacacsSource); !ok {
-		missing = append(missing, CapTacacs)
 	}
 	if _, ok := s.(WireguardSource); !ok {
 		missing = append(missing, CapWireguard)
@@ -120,14 +108,6 @@ func vaultSecret(s SecretSource, key string) (string, error) {
 		return "", fmt.Errorf("secret source cannot resolve vault key %q", key)
 	}
 	return source.VaultSecret(key)
-}
-
-func tacacsKey(s SecretSource, hostname string) (string, error) {
-	source, ok := s.(TacacsSource)
-	if !ok {
-		return "", fmt.Errorf("secret source cannot resolve the tacacs key for %q", hostname)
-	}
-	return source.TacacsKey(hostname)
 }
 
 func wireguardKeypair(s SecretSource, path string) (Keypair, error) {

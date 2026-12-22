@@ -17,18 +17,14 @@ import (
 	"github.com/general-programming/megarepo/go/pkg/barf/render"
 )
 
-// Regression: render.TacacsSource had no production implementation, so
-// `barf generate` on any Dell device always failed with "secret source
-// cannot resolve the tacacs key". wire.go's compile-time assertions are
+// Regression: an optional secret interface once had no production
+// implementation, so `barf generate` on any Dell device always failed. wire.go's compile-time assertions are
 // the fix; this fails loudly if one is deleted.
 func TestVaultSourceImplementsEverySecretInterface(t *testing.T) {
 	var s render.SecretSource = (*vaultSource)(nil)
 
 	if _, ok := s.(render.VaultSource); !ok {
 		t.Error("vaultSource does not implement render.VaultSource")
-	}
-	if _, ok := s.(render.TacacsSource); !ok {
-		t.Error("vaultSource does not implement render.TacacsSource")
 	}
 	if _, ok := s.(render.WireguardSource); !ok {
 		t.Error("vaultSource does not implement render.WireguardSource")
@@ -58,36 +54,6 @@ func fakeVault(t *testing.T, secrets map[string]map[string]any) *vaultSource {
 		t.Fatal(err)
 	}
 	return &vaultSource{c: c}
-}
-
-// Pins the shape of BaseHost.tacacs_key in projects/barf: cluster-secrets
-// mount, path `tacacs-keys`, field <hostname>, subkey "key".
-func TestVaultSourceTacacsKey(t *testing.T) {
-	v := fakeVault(t, map[string]map[string]any{"tacacs-keys": {
-		"sea1-sw-0": map[string]any{"address": "10.0.0.1/32", "key": "TACACSKEY0"},
-		// A JSON string, as the Vault CLI's `k=@file` spelling round-trips.
-		"sea1-sw-1": `{"address": "10.0.0.2/32", "key": "TACACSKEY1"}`,
-		"broken":    map[string]any{"address": "10.0.0.3/32"},
-	}})
-
-	for _, tc := range []struct{ host, want string }{
-		{"sea1-sw-0", "TACACSKEY0"},
-		{"sea1-sw-1", "TACACSKEY1"},
-	} {
-		got, err := v.TacacsKey(tc.host)
-		if err != nil {
-			t.Fatalf("TacacsKey(%q): %v", tc.host, err)
-		}
-		if got != tc.want {
-			t.Errorf("TacacsKey(%q) = %q, want %q", tc.host, got, tc.want)
-		}
-	}
-
-	for _, host := range []string{"missing-host", "broken"} {
-		if _, err := v.TacacsKey(host); err == nil {
-			t.Errorf("TacacsKey(%q) succeeded; want an error", host)
-		}
-	}
 }
 
 // Regression: the prefetch package (LinkKeyPaths, LinkKeysFor) and
@@ -134,23 +100,20 @@ func TestVaultSourceSatisfiesPrefetcher(t *testing.T) {
 	}
 }
 
-// End-to-end: render/dell.go calls tacacsKey unconditionally, against the
-// real vaultSource; this whole call used to fail.
+// End-to-end: a DNOS render against the real vaultSource.
 func TestVaultSourceRendersDNOS(t *testing.T) {
 	v := fakeVault(t, map[string]map[string]any{
-		"tacacs-keys":    {"sea1-sw-0": map[string]any{"key": "TACACSKEY0"}},
 		"host-sea1-sw-0": {"admin-password": "hunter2"},
 	})
 
 	text, err := render.RenderDNOS(&render.IOSDevice{
-		Hostname:      "sea1-sw-0",
-		TacacsServers: []string{"10.0.0.9"},
+		Hostname: "sea1-sw-0",
 	}, model.GlobalMeta{}, v)
 	if err != nil {
 		t.Fatalf("RenderDNOS with the production secret source: %v", err)
 	}
-	if !strings.Contains(text, "tacacs-server key TACACSKEY0") {
-		t.Errorf("tacacs key missing from the render:\n%s", text)
+	if !strings.Contains(text, "enable password hunter2") {
+		t.Errorf("admin password missing from the render:\n%s", text)
 	}
 }
 

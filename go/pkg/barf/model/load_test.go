@@ -33,15 +33,14 @@ func TestLoadRealNetworkYML(t *testing.T) {
 	network := loadReal(t)
 
 	// Fleet size, so it moves whenever a host is added to network.yml.
-	// 18 as of sea1-vpn-leaf-2.
-	if got := len(network.Hosts); got != 18 {
-		t.Errorf("host count = %d, want 18", got)
+	if got := len(network.Hosts); got != 13 {
+		t.Errorf("host count = %d, want 13", got)
 	}
 	if got := network.Global.SearchDomain; got != "generalprogramming.org" {
 		t.Errorf("search domain = %q", got)
 	}
-	if got := len(network.Global.Sites); got != 4 {
-		t.Errorf("site count = %d, want 4", got)
+	if got := len(network.Global.Sites); got != 3 {
+		t.Errorf("site count = %d, want 3", got)
 	}
 	if got := network.Global.CommunityASN; got != 4280805525 {
 		t.Errorf("community asn = %d", got)
@@ -60,9 +59,18 @@ func loadReal(t *testing.T) *model.Network {
 	return network
 }
 
+func loadFabric(t *testing.T) *model.Network {
+	t.Helper()
+	network, err := model.Load(filepath.Join("testdata", "fabric.yml"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return network
+}
+
 // `<<: *fmt2-leaf` inherits every profile key; the host's own keys win.
 func TestProfileAnchorsMerge(t *testing.T) {
-	network := loadReal(t)
+	network := loadFabric(t)
 
 	leaf, ok := network.Host("fmt2-vpn-leaf-1")
 	if !ok {
@@ -94,7 +102,7 @@ func TestProfileAnchorsMerge(t *testing.T) {
 func TestNameserverInheritance(t *testing.T) {
 	network := loadReal(t)
 
-	inherits, _ := network.Host("fmt2-vpn-spine-1")
+	inherits, _ := loadFabric(t).Host("fmt2-vpn-spine-1")
 	if want := []string{"10.255.1.9", "1.1.1.1"}; !equal(inherits.Nameservers, want) {
 		t.Errorf("inherited nameservers = %v, want %v", inherits.Nameservers, want)
 	}
@@ -125,7 +133,7 @@ func TestInterfaceAddressForms(t *testing.T) {
 		t.Errorf("management address = %q", got)
 	}
 
-	spine, _ := network.Host("fmt2-vpn-spine-1")
+	spine, _ := loadFabric(t).Host("fmt2-vpn-spine-1")
 	eth0 := spine.Interfaces[0]
 	if !eth0.DHCP || !eth0.IPv6Autoconf {
 		t.Errorf("eth0 dhcp=%v autoconf=%v", eth0.DHCP, eth0.IPv6Autoconf)
@@ -140,7 +148,7 @@ func TestInterfaceAddressForms(t *testing.T) {
 
 // Derived vs pinned ports, the uplink (inner key) as side A, and key paths.
 func TestLinkDerivationAndSides(t *testing.T) {
-	network := loadReal(t)
+	network := loadFabric(t)
 
 	var derived, pinned *model.Link
 	for i := range network.Links {
@@ -343,7 +351,7 @@ func TestParseAddress(t *testing.T) {
 func TestWGEndpointPrefersGlobalV6(t *testing.T) {
 	network := loadReal(t)
 
-	spine, _ := network.Host("fmt2-vpn-spine-1")
+	spine, _ := loadFabric(t).Host("fmt2-vpn-spine-1")
 	if got := spine.WGEndpoint(); got != "2a0d:1a43:8008:420::1" {
 		t.Errorf("spine endpoint = %q, want the global v6", got)
 	}
@@ -365,7 +373,7 @@ func TestResolvedInterfacesFlattensIncludes(t *testing.T) {
 	host, _ := network.Host("sea420-acc-v-hv2")
 
 	got := host.Firewall.ResolvedInterfaces("internal-networks")
-	want := []string{"bridge-internal", "linuxgemini1", "wg51078", "wg51142"}
+	want := []string{"bridge-internal", "linuxgemini1"}
 	if !equal(got, want) {
 		t.Errorf("resolved = %v, want %v", got, want)
 	}

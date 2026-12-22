@@ -12,7 +12,7 @@ type DNOS6 struct{}
 
 // DNOS9 renders a Dell Networking OS 9 switch: the SAME config as DNOS6,
 // since dnos9.j2 also includes common/dnos6.j2. The separate common/dnos9.j2
-// is dead code referencing an undefined `tsecrets.acacs_host`.
+// is dead code referencing an undefined variable.
 type DNOS9 struct{}
 
 // Render returns the full DNOS6 config text for h.
@@ -38,11 +38,6 @@ func RenderDNOS(d *IOSDevice, global model.GlobalMeta, s SecretSource) (string, 
 	if err != nil {
 		return "", err
 	}
-	// Unlike the Cisco template, DNOS emits the key unconditionally.
-	key, err := tacacsKey(s, d.Hostname)
-	if err != nil {
-		return "", err
-	}
 
 	lines := []string{
 		"hostname " + d.Hostname,
@@ -51,25 +46,14 @@ func RenderDNOS(d *IOSDevice, global model.GlobalMeta, s SecretSource) (string, 
 		"!",
 		"ip ssh server",
 		"!",
-		"aaa new-model",
+		"aaa authentication login default local",
+		"aaa authentication enable default enable",
+		"ip http authentication local",
+		"ip https authentication local",
 		"",
-		"tacacs-server key " + key,
-	}
-	for _, server := range d.TacacsServers {
-		lines = append(lines, "tacacs-server host "+server, "exit", "!")
-	}
-	lines = append(lines,
-		"aaa authentication login default tacacs local",
-		"aaa authentication enable default tacacs enable",
-		"ip http authentication tacacs local",
-		"ip https authentication tacacs local",
-		"",
-		"aaa authorization exec default tacacs local",
-		"",
-		"aaa accounting exec default start-stop tacacs",
-		"aaa accounting commands default start-stop tacacs",
+		"aaa authorization exec default local",
 		"!",
-	)
+	}
 
 	lines = append(lines, iosVLANStanzas(d)...)
 	lines = append(lines, iosInterfaceStanzas(d)...)

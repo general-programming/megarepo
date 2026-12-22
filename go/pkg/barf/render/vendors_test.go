@@ -12,7 +12,7 @@ import (
 	"github.com/general-programming/megarepo/go/pkg/barf/vendor"
 )
 
-// The fleet has no edgeos, cisco, dnos6 or dnos9 host, so those vendors get no
+// The fleet has no edgeos, eos, cisco, dnos6 or dnos9 host, so those vendors get no
 // snapshot from TestGoldenSnapshots. These cover them instead: edgeos by
 // flipping a host's `type` in memory, the IOS family off a synthetic NetBox
 // device.
@@ -60,7 +60,7 @@ func netboxSwitch(deviceType string) *render.IOSDevice {
 	vlan := func(vid int, name string) *model.VLAN { return &model.VLAN{VID: vid, Name: name} }
 
 	device := &render.IOSDevice{
-		Hostname:     "fmt2-con-sw-140752-1",
+		Hostname:     "sea1-con-sw-1",
 		DeviceType:   deviceType,
 		DefaultRoute: "10.65.67.1",
 		Interfaces: []render.IOSInterface{
@@ -115,6 +115,34 @@ func TestIOSFamilySnapshots(t *testing.T) {
 	}
 }
 
+func TestEOSSnapshot(t *testing.T) {
+	network := loadFleet(t)
+	host := &model.Host{Hostname: "sea1-cor-r-1", DeviceType: "eos", Role: "core", EAPIVRF: "internal"}
+	got, err := vendor.Render(host, network, fakeSecrets{})
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	checkSnapshot(t, got, "eos", "eos.conf")
+}
+
+// No fleet link is pinned or IPsec-wrapped, so one is added in memory.
+func TestPinnedIPsecLinkSnapshot(t *testing.T) {
+	network := loadFleet(t)
+	network.Links = append(network.Links, model.Link{
+		A: "sea1-vpn-spine-1", B: "oracle-vpn-1-1", Network: "172.31.255.20/31",
+		Port: 51831, Pinned: true, Secret: "test-oracle-vpn-1", IPsec: true,
+	})
+	host, ok := network.Host("sea1-vpn-spine-1")
+	if !ok {
+		t.Fatal("sea1-vpn-spine-1 missing from network.yml")
+	}
+	got, err := vendor.Render(host, network, fakeSecrets{})
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	checkSnapshot(t, got, "ipsec", "vyos.conf")
+}
+
 // network_devices/dnos9.j2 includes common/dnos6.j2, so output is identical.
 func TestDNOS9MatchesDNOS6(t *testing.T) {
 	global := loadFleet(t).Global
@@ -160,9 +188,9 @@ func TestExternalIsNotRendered(t *testing.T) {
 // A (role, devicetype) pair Python has no template for must fail here too.
 func TestRolesOutsideTheTemplateMatrix(t *testing.T) {
 	network := loadFleet(t)
-	host, ok := network.Host("fmt2-vpn-spine-1")
+	host, ok := network.Host("sea1-vpn-spine-1")
 	if !ok {
-		t.Fatal("fmt2-vpn-spine-1 missing from network.yml")
+		t.Fatal("sea1-vpn-spine-1 missing from network.yml")
 	}
 
 	cases := []struct{ deviceType, role string }{
@@ -234,9 +262,9 @@ func TestIOSVLANsAreOrdered(t *testing.T) {
 // The legacy template keeps only the last three digits of the link port.
 func TestEdgeOSTunnelNamesTruncate(t *testing.T) {
 	network := loadFleet(t)
-	host, ok := network.Host("fmt2-vpn-spine-1")
+	host, ok := network.Host("sea1-vpn-spine-1")
 	if !ok {
-		t.Fatal("fmt2-vpn-spine-1 missing from network.yml")
+		t.Fatal("sea1-vpn-spine-1 missing from network.yml")
 	}
 	asEdgeOS := *host
 	asEdgeOS.DeviceType = "edgeos"
@@ -245,11 +273,11 @@ func TestEdgeOSTunnelNamesTruncate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	// Port 51067 -> wg067, not wg51067.
-	if !strings.Contains(got, "set interfaces wireguard wg067 ") {
-		t.Error("expected the truncated tunnel name wg067")
+	// Port 51976 -> wg976, not wg51976.
+	if !strings.Contains(got, "set interfaces wireguard wg976 ") {
+		t.Error("expected the truncated tunnel name wg976")
 	}
-	if strings.Contains(got, "wireguard wg51067") {
+	if strings.Contains(got, "wireguard wg51976") {
 		t.Error("edgeos must not use the whole port as the tunnel name")
 	}
 }

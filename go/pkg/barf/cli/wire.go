@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -154,41 +153,6 @@ var _ prefetch.Prefetcher = (*vaultSource)(nil)
 
 func (v *vaultSource) PrefetchHostSecrets(ctx context.Context, paths ...string) {
 	v.c.PrefetchHostSecrets(ctx, paths...)
-}
-
-// tacacsKeysPath holds one field per hostname under cluster-secrets.
-const tacacsKeysPath = "tacacs-keys"
-
-// TacacsKey is render.TacacsSource. Per Python's BaseHost.tacacs_key the field
-// value is a `{"address": ..., "key": ...}` object; only "key" is rendered.
-// Unlike Python this never writes back a missing key: barf-go only reads.
-func (v *vaultSource) TacacsKey(hostname string) (string, error) {
-	data, err := v.c.ReadSecret(context.Background(), vault.MountClusterSecrets, tacacsKeysPath)
-	if err != nil {
-		return "", err
-	}
-	entry, ok := data[hostname]
-	if !ok {
-		return "", fmt.Errorf("no tacacs key for %q in %s/%s",
-			hostname, vault.MountClusterSecrets, tacacsKeysPath)
-	}
-	// KV v2 returns the nested object as a decoded map, but a value written
-	// as a JSON *string* round-trips as text; accept both.
-	fields, ok := entry.(map[string]any)
-	if !ok {
-		text, isText := entry.(string)
-		if !isText {
-			return "", fmt.Errorf("tacacs key for %q is %T, not an object", hostname, entry)
-		}
-		if err := json.Unmarshal([]byte(text), &fields); err != nil {
-			return "", fmt.Errorf("tacacs key for %q is not a JSON object", hostname)
-		}
-	}
-	key, ok := fields["key"].(string)
-	if !ok || key == "" {
-		return "", fmt.Errorf("tacacs key for %q has no %q field", hostname, "key")
-	}
-	return key, nil
 }
 
 // WireguardKeypair is render.WireguardSource: fabric mesh keypairs, stored in

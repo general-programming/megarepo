@@ -1,9 +1,8 @@
 global_meta:
   search_domain: generalprogramming.org
-  # 10.255.1.9 = fmt2-core (NixOS) on vlan1000; replaced fmt2-core-0's
-  # 10.255.1.8 ahead of that host's retirement.
+  # 10.3.2.6 = sea1-core.
   nameservers:
-    - 10.255.1.9
+    - 10.3.2.6
     - 1.1.1.1
   snmp_public: genprogllc
   snmp_contact: support@generalprogramming.org
@@ -26,129 +25,14 @@ global_meta:
   # an option. Any 4-byte value we control works; keep it stable.
   community_asn: 4280805525
   # Geographic sites backing BGP path weighting (barf/util/sites.py):
-  # every leaf peers with all 4 spines, so ECMP happily sprays
+  # every leaf peers with every spine, so ECMP happily sprays
   # same-site traffic through the other coast without this. Coords are
   # approximate city-level lat/lon, plenty precise for weighting.
   sites:
     sea: {id: 1, coords: [47.61, -122.33]}
-    fmt2: {id: 2, coords: [37.55, -121.99]}
     ord: {id: 3, coords: [41.97, -87.91]}
     iad: {id: 4, coords: [38.95, -77.45]}
-profiles:
-  fmt2-leaf: &fmt2-leaf
-    asn: 4280805526
-    type: vyos
-    role: vpn
-    site: fmt2
-    networks:
-      - 10.65.67.0/24
-      - 10.255.1.0/24
-    ospf:
-      networks:
-        - network: 10.65.67.0/24
-          area: 0
-      redistribute:
-        - protocol: bgp
-          metric_type: 2
-    nat:
-      masquerade:
-        - interface: eth1
-          source: 172.31.255.0/24
-    extra_config:
-      - set protocols bgp listen range 10.65.67.0/24 peer-group internal
-      - set protocols bgp neighbor eth0.5 address-family ipv4-unicast
-      - set protocols bgp neighbor eth0.5 interface peer-group internal
-      - set protocols bgp peer-group internal address-family ipv4-unicast
-      - set protocols bgp peer-group internal remote-as 4280805526
 hosts:
-  # Arista adoption, slice 1 (admin user / ssh keys / enable password
-  # only — see barf/vendors/arista.py). Requires the one-time eAPI
-  # bootstrap in docs/network/arista-adoption.md before deploys work.
-  fmt2-cor-r-140752-1:
-    type: eos
-    role: core
-    site: fmt2
-    address: 10.65.67.1/24
-    # Internal addresses live in this VRF; eAPI must be enabled in it
-    # or 443 only answers in the default VRF.
-    eapi_vrf: internal
-  # TODO: fmt2 100G router — not in NetBox yet; add with its hostname
-  # and management address once identified, same shape as above.
-  fmt2-vpn-spine-1:
-    id: 1
-    address: 79.110.170.6
-    ip6_address: 2a0d:1a43:8008:420::1
-    asn: 4280805525
-    type: vyos
-    role: vpn
-    site: fmt2
-    interfaces:
-      - name: eth0
-        description: external uplink
-        dhcp: true
-        ipv6_autoconf: true
-        address: 2a0d:1a43:8008:420::1/64
-      - name: eth1
-        description: management vlan
-        address: 10.255.1.21/24
-      - name: dum0
-        description: underlay loopback
-        address: 10.255.2.1/32
-        management: true
-  fmt2-vpn-spine-2:
-    id: 2
-    address: 79.110.170.7
-    ip6_address: 2a0d:1a43:8008:420::2
-    asn: 4280805525
-    type: vyos
-    role: vpn
-    site: fmt2
-    interfaces:
-      - name: eth0
-        description: external uplink
-        dhcp: true
-        ipv6_autoconf: true
-        address: 2a0d:1a43:8008:420::2/64
-      - name: eth1
-        description: management vlan
-        address: 10.255.1.22/24
-      - name: dum0
-        description: underlay loopback
-        address: 10.255.2.2/32
-        management: true
-  fmt2-vpn-leaf-1:
-    id: 3
-    <<: *fmt2-leaf
-    interfaces:
-      - name: dum0
-        description: underlay loopback
-        address: 10.255.2.3/32
-        management: true
-      - name: eth0
-        vlan: 5
-        dhcp: true
-      - name: eth0
-        vlan: 99
-        dhcp: true
-        ipv6_autoconf: true
-      - name: eth0
-        vlan: 1000
-        dhcp: true
-  fmt2-vpn-leaf-2:
-    id: 4
-    <<: *fmt2-leaf
-    interfaces:
-      - name: dum0
-        description: underlay loopback
-        address: 10.255.2.4/32
-        management: true
-      - name: eth0
-        dhcp: true
-        ipv6_autoconf: true
-      - name: eth1
-        dhcp: true
-      - name: eth2
-        dhcp: true
   sea69-acc-v-a-1:
     id: 5
     address: 10.36.75.234
@@ -256,6 +140,8 @@ hosts:
 
                 return false;
         }
+  # The OCI tunnels terminated on the fmt2 spines and have no link since that
+  # site shut down; re-home them on the sea1 spines to restore OCI.
   oracle-vpn-1-1:
     id: 7
     address: 193.122.165.81
@@ -389,12 +275,11 @@ hosts:
             - 203.0.113.0/24
             - 233.252.0.0/24
           trusted:
-            - {address: 79.110.170.0/24, comment: Lasagna Ltd in fmt2}
             - {address: 10.3.6.0/27, comment: internal}
             - {address: "2602:fa6d:10::/48", comment: cofractal-sea1}
         interface:
           internal-wg-tunnels:
-            interfaces: [linuxgemini1, wg51078, wg51142]
+            interfaces: [linuxgemini1]
           internal-networks:
             interfaces: [bridge-internal]
             include: [internal-wg-tunnels]
@@ -409,7 +294,6 @@ hosts:
   # sea1
   sea1-vpn-spine-1:
     id: 15
-    # address: 79.110.170.6
     ip6_address: 2602:fa6d:10:ffff::f02
     asn: 4280805529
     type: vyos
@@ -536,7 +420,7 @@ hosts:
   # BACKUP/100, both with the masquerade rule installed.
   #
   # Shares ASN 4280805534 with sea1-vpn-leaf-1, matching how the sea1 spines
-  # share 4280805529 and the fmt2 leaves share 4280805526.
+  # share 4280805529.
   #
   # The loopback breaks the usual convention of mirroring the LAN suffix
   # (leaf-1 ffff::f01/aaaa::f01, spine-1 ffff::f02/aaaa::f02): aaaa::f06 is
@@ -619,60 +503,24 @@ hosts:
       - set interfaces ethernet eth0 ip adjust-mss 1460
       - set interfaces ethernet eth1 ip adjust-mss 1460
 links:
-  fmt2-vpn-leaf-1:
-    fmt2-vpn-spine-1: {}     # rotated to derived port + pair keys
-    fmt2-vpn-spine-2: {}
-    sea1-vpn-spine-1: {}
-    sea1-vpn-spine-2: {}
-  fmt2-vpn-leaf-2:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
-    sea1-vpn-spine-1: {}
-    sea1-vpn-spine-2: {}
   sea69-acc-v-a-1:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
   sea1-vpn-leaf-2:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
   sea1-vpn-leaf-1:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
   # Unnumbered (RFC 5549): link-local BGP sessions, no /31s.
   # Flipped live + verified 2026-07-05 (bird 2.17.5 <-> FRR).
   sea21-hv-egg-irl:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
   # Unnumbered (RFC 5549): link-local BGP sessions, no /31s. RouterOS
   # side needs /ipv6/nd + nd/prefix=none per link and afi=ip,ipv6 on
   # the connection (default afi=ip establishes but exchanges nothing);
-  # live-verified against fmt2-vpn-spine-1 2026-07-05.
+  # live-verified 2026-07-05.
   sea420-acc-v-hv2:
-    fmt2-vpn-spine-1: {}
-    fmt2-vpn-spine-2: {}
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
-
-  # oci-vpn-iad
-  oracle-vpn-1-1:
-    fmt2-vpn-spine-1: {port: 51831, network: 172.31.255.20/31, secret: fmt2-oracle-vpn-1, ipsec: true}
-  oracle-vpn-1-2:
-    fmt2-vpn-spine-1: {port: 51832, network: 172.31.255.22/31, secret: fmt2-oracle-vpn-2, ipsec: true}
-  oracle-vpn-2-1:
-    fmt2-vpn-spine-2: {port: 51833, network: 172.31.255.24/31, secret: fmt2-oracle-vpn-3, ipsec: true}
-  oracle-vpn-2-2:
-    fmt2-vpn-spine-2: {port: 51834, network: 172.31.255.26/31, secret: fmt2-oracle-vpn-4, ipsec: true}
-
-  # oci-vpn-ord
-  oci-vpn-ord-1-1:
-    fmt2-vpn-spine-1: {port: 51841, network: 172.31.255.40/31, secret: oci-vpn-ord-1-1, ipsec: true}
-  oci-vpn-ord-1-2:
-    fmt2-vpn-spine-1: {port: 51842, network: 172.31.255.42/31, secret: oci-vpn-ord-1-2, ipsec: true}

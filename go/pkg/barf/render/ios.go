@@ -82,10 +82,6 @@ type IOSDevice struct {
 	DefaultRoute string
 	// SNMPLocation is the per-device override; NetBox hosts never set one.
 	SNMPLocation string
-	// TacacsServers is BaseHost.tacacs_servers, hardcoded empty upstream
-	// ("HACK: TACACS is broken, lol"), so every gated TACACS block renders as
-	// nothing. Modeled anyway: DNOS emits the tacacs-server KEY unconditionally.
-	TacacsServers []string
 }
 
 // IOSDeviceFromHost projects a network.yml host into the IOS view; the

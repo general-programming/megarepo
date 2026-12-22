@@ -1,0 +1,89 @@
+# Frozen fabric for load_test.go: profile anchors, pinned IPsec links and
+# address forms the live network.yml no longer uses.
+global_meta:
+  search_domain: example.org
+  nameservers:
+    - 10.255.1.9
+    - 1.1.1.1
+  community_asn: 4280805525
+  sites:
+    fmt2: {id: 2, coords: [37.55, -121.99]}
+    iad: {id: 4, coords: [38.95, -77.45]}
+profiles:
+  fmt2-leaf: &fmt2-leaf
+    asn: 4280805526
+    type: vyos
+    role: vpn
+    site: fmt2
+    networks:
+      - 10.65.67.0/24
+      - 10.255.1.0/24
+    ospf:
+      networks:
+        - network: 10.65.67.0/24
+          area: 0
+      redistribute:
+        - protocol: bgp
+          metric_type: 2
+    nat:
+      masquerade:
+        - interface: eth1
+          source: 172.31.255.0/24
+    extra_config:
+      - set protocols bgp listen range 10.65.67.0/24 peer-group internal
+      - set protocols bgp neighbor eth0.5 address-family ipv4-unicast
+      - set protocols bgp neighbor eth0.5 interface peer-group internal
+      - set protocols bgp peer-group internal address-family ipv4-unicast
+      - set protocols bgp peer-group internal remote-as 4280805526
+hosts:
+  fmt2-vpn-spine-1:
+    id: 1
+    address: 79.110.170.6
+    ip6_address: 2a0d:1a43:8008:420::1
+    asn: 4280805525
+    type: vyos
+    role: vpn
+    site: fmt2
+    interfaces:
+      - name: eth0
+        description: external uplink
+        dhcp: true
+        ipv6_autoconf: true
+        address: 2a0d:1a43:8008:420::1/64
+      - name: eth1
+        description: management vlan
+        address: 10.255.1.21/24
+      - name: dum0
+        description: underlay loopback
+        address: 10.255.2.1/32
+        management: true
+  fmt2-vpn-leaf-1:
+    id: 3
+    <<: *fmt2-leaf
+    interfaces:
+      - name: dum0
+        description: underlay loopback
+        address: 10.255.2.3/32
+        management: true
+      - name: eth0
+        vlan: 5
+        dhcp: true
+      - name: eth0
+        vlan: 99
+        dhcp: true
+        ipv6_autoconf: true
+      - name: eth0
+        vlan: 1000
+        dhcp: true
+  oracle-vpn-1-1:
+    id: 7
+    address: 193.122.165.81
+    asn: 31898
+    type: external
+    role: vpn
+    site: iad
+links:
+  fmt2-vpn-leaf-1:
+    fmt2-vpn-spine-1: {}
+  oracle-vpn-1-1:
+    fmt2-vpn-spine-1: {port: 51831, network: 172.31.255.20/31, secret: fmt2-oracle-vpn-1, ipsec: true}

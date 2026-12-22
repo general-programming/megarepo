@@ -46,14 +46,6 @@ func RenderCiscoIOS(d *IOSDevice, global model.GlobalMeta, s SecretSource) (stri
 		)
 	}
 
-	if len(d.TacacsServers) > 0 {
-		tacacsKey, err := tacacsKey(s, d.Hostname)
-		if err != nil {
-			return "", err
-		}
-		lines = append(lines, ciscoTacacs(d.TacacsServers, tacacsKey)...)
-	}
-
 	lines = append(lines,
 		"ntp server 0.pool.ntp.org",
 		"ntp server 1.pool.ntp.org",
@@ -65,37 +57,4 @@ func RenderCiscoIOS(d *IOSDevice, global model.GlobalMeta, s SecretSource) (stri
 	lines = append(lines, "ip scp server enable")
 
 	return strings.Join(lines, "\n") + "\n", nil
-}
-
-// ciscoTacacs is the AAA half of common/cisco_ios.j2, unreachable because
-// BaseHost.tacacs_servers is hardcoded empty upstream.
-func ciscoTacacs(servers []string, key string) []string {
-	lines := []string{
-		"aaa new-model",
-		"!",
-		"tacacs-server key " + key,
-		"aaa group server tacacs+ consul",
-		"!",
-	}
-	for _, server := range servers {
-		lines = append(lines, "    server "+server)
-	}
-	lines = append(lines, "!")
-	for _, server := range servers {
-		lines = append(lines, "tacacs-server host "+server)
-	}
-	return append(lines,
-		"aaa authentication login default group consul local",
-		"aaa authentication enable default group consul enable",
-		"!",
-		"aaa authorization exec default group consul local",
-		"aaa authorization commands 0 default group consul local",
-		"aaa authorization commands 1 default group consul local",
-		"aaa authorization commands 15 default group consul local",
-		"!",
-		"aaa accounting exec default start-stop group consul",
-		"aaa accounting commands 0 default start-stop group consul",
-		"aaa accounting commands 1 default start-stop group consul",
-		"aaa accounting commands 15 default start-stop group consul",
-	)
 }

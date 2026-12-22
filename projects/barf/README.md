@@ -55,4 +55,4 @@ interface description will be set as is alongside the cable information if conne
 * consistent switch configurations too!
 * dhcp + dns config generation from a single source of truth - Netbox
 * config pushing via cli, over each vendor's own api! \o/
-* less manual changes of TACACS and other volatile settings so that erin cannot isolate FMT2 and SEA69 from the network again
+* less manual changes of volatile settings so that erin cannot isolate SEA69 from the network again

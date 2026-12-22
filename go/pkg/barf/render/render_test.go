@@ -153,7 +153,7 @@ func (noVaultSecrets) HostSecret(hostname, key string) (string, error) {
 
 func TestMissingVaultSourceIsReported(t *testing.T) {
 	network := loadFleet(t)
-	host, _ := network.Host("fmt2-vpn-spine-1")
+	host, _ := network.Host("sea1-vpn-spine-1")
 
 	_, err := vendor.Render(host, network, noVaultSecrets{})
 	if err == nil || !strings.Contains(err.Error(), "vault key") {
