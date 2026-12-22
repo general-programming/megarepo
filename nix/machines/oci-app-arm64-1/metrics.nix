@@ -69,6 +69,10 @@ in
     lib.nameValuePair "podman-logstream-${name}" {
       after = [ "victoriametrics.service" ];
       unitConfig.RequiresMountsFor = [ "/data/images" ];
+      # The reader exits cleanly when the feed hangs up, so on-failure misses it.
+      serviceConfig.Restart = lib.mkForce "always";
+      serviceConfig.RestartSec = 10;
+      startLimitIntervalSec = 0;
       preStart = lib.mkBefore ''
         ${pkgs.podman}/bin/podman image exists ${image name} ||
           ${pkgs.podman}/bin/podman load -i /data/images/logstream-${name}.tar
