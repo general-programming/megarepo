@@ -15,6 +15,16 @@ docker login hub.generalprogramming.org      # username + CLI secret, see below
 docker push hub.generalprogramming.org/library/myimage:tag
 ```
 
+Or skip the login: `bin/hubpush` needs only a Vault token.
+
+```sh
+hubpush library/myimage ./dir            # build, push as :<git short sha>
+hubpush --image local:tag library/myimage:v2
+```
+
+Its registry token lasts 30 minutes. Harbor checks it per project, not per
+repository, and logs these pushes as `admin`.
+
 OIDC users authenticate the CLI with a **CLI secret**, not their Authentik
 password: log into the web UI once, then top-right menu → User Profile → CLI
 secret. Kubernetes `imagePullSecrets` and robot accounts use the same registry

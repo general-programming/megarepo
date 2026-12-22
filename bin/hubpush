@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# hubpush — build an image and push it to Harbor with a throwaway token.
+#
+#   hubpush library/thing .                 # build ., push :<git short sha>
+#   hubpush library/thing:v2 . -f Dev.Dockerfile   # extra args go to docker build
+#   hubpush --image thing:dev library/thing:v2     # push an image you already have
+#
+# Needs only a Vault token. Harbor's registry token lasts 30 minutes, can only
+# push and pull, and goes in a temporary docker config, never your own. Harbor
+# enforces it per project: it can write to any repository in the same one.
+#
+# Env knobs:
+#   HUBPUSH_REGISTRY  registry host (default: hub.generalprogramming.org)
+#   HUBPUSH_SECRET    Vault path    (default: secret/app/harbor/config)
+#   BAO_ADDR/VAULT_ADDR, BAO_TOKEN/VAULT_TOKEN as usual
+
+set -euo pipefail
+
+REGISTRY="${HUBPUSH_REGISTRY:-hub.generalprogramming.org}"
+SECRET="${HUBPUSH_SECRET:-secret/app/harbor/config}"
+
+die() { printf 'hubpush: %s\n' "$*" >&2; exit 1; }
+usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p;}' "$0"; }
+
+vault_cli() {
+    if command -v bao >/dev/null 2>&1; then
+        BAO_ADDR="${BAO_ADDR:-${VAULT_ADDR:-}}" command bao "$@"
+    elif command -v vault >/dev/null 2>&1; then
+        command vault "$@"
+    else
+        die "neither 'bao' nor 'vault' is on PATH (try: direnv reload)"
+    fi
+}
+
+mint_token() { # REPO
+    local password token
+    password="$(vault_cli kv get -field=HARBOR_ADMIN_PASSWORD "$SECRET")" \
+        || die "cannot read $SECRET (is your Vault token valid?)"
+    # The password goes through a pipe, so it never shows up in ps.
+    token="$(curl -fsS -m 20 -G "https://$REGISTRY/service/token" \
+        --data-urlencode service=harbor-registry \
+        --data-urlencode "scope=repository:$1:pull,push" \
+        -K <(printf 'user = "admin:%s"\n' "$password") | jq -er .token)" \
+        || die "$REGISTRY did not issue a token"
+    printf '%s' "$token"
+}
+
+SOURCE=""
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    --image)
+        [ $# -eq 3 ] || die "usage: hubpush --image LOCAL PROJECT/NAME[:TAG]"
+        SOURCE="$2"; shift 2 ;;
+esac
+[ $# -ge 1 ] || { usage >&2; exit 1; }
+TARGET="${1#"$REGISTRY"/}"; shift
+
+REPO="${TARGET%%:*}"
+TAG="${TARGET#"$REPO"}"; TAG="${TAG#:}"
+[[ "$REPO" =~ ^[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)+$ ]] || die "want PROJECT/NAME[:TAG], got '$TARGET'"
+
+if [ -z "$SOURCE" ]; then
+    [ $# -ge 1 ] || die "which directory should I build? (or: hubpush --image LOCAL $TARGET)"
+    CONTEXT="$1"; shift
+    [ -d "$CONTEXT" ] || die "$CONTEXT is not a directory"
+fi
+if [ -z "$TAG" ]; then
+    DIR="${CONTEXT:-.}"
+    TAG="$(git -C "$DIR" rev-parse --short=12 HEAD 2>/dev/null)" || die "not in a git repo, so give a tag: $REPO:TAG"
+    [ -z "$(git -C "$DIR" status --porcelain -- . 2>/dev/null)" ] || TAG="$TAG-dirty"
+fi
+IMAGE="$REGISTRY/$REPO:$TAG"
+
+if [ -n "$SOURCE" ]; then
+    docker tag "$SOURCE" "$IMAGE"
+else
+    docker build -t "$IMAGE" "$@" "$CONTEXT"
+fi
+
+# Minted after the build, so a slow one does not eat into the 30 minutes.
+TOKEN="$(mint_token "$REPO")"
+CONFIG="$(mktemp -d)"
+trap 'rm -rf "$CONFIG"' EXIT
+(umask 077; jq -n --arg r "$REGISTRY" --arg t "$TOKEN" '{auths: {($r): {registrytoken: $t}}}' >"$CONFIG/config.json")
+
+# A bare config would also forget the active docker context.
+if [ -z "${DOCKER_HOST:-}" ]; then
+    DOCKER_HOST="$(docker context inspect -f '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
+    if [ -n "$DOCKER_HOST" ]; then export DOCKER_HOST; else unset DOCKER_HOST; fi
+fi
+DOCKER_CONFIG="$CONFIG" docker push "$IMAGE" >&2
+printf '%s\n' "$IMAGE"
