@@ -57,7 +57,7 @@ def env(tmp_path: Path) -> dict[str, str]:
 
 
 def run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(HUBPUSH), *args], env=env, capture_output=True, text=True)
+    return subprocess.run([str(HUBPUSH), *args], check=False, env=env, capture_output=True, text=True)
 
 
 def test_builds_then_pushes_with_a_throwaway_config(env: dict[str, str], tmp_path: Path) -> None:
