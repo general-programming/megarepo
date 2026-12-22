@@ -10,7 +10,7 @@ RUN apk add --no-cache go git && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /gosu .
 
 # renovate: datasource=docker depName=librenms/librenms
-FROM docker.io/librenms/librenms:26.12.0@sha256:4f6dda4c4b31b0edd574ea3ca094000f663bb6e1009c618809cab9466d772946
+FROM docker.io/librenms/librenms:26.12.2@sha256:8be9c44610046c425789dd180e062d7962b7686ff106ac67c0e48949129e5760
 
 # Bump all Alpine packages to current 3.25 security releases: php 8.4.29
 # (2026-12-17 PHP security release), curl, busybox, krb5, shadow, sqlite.
