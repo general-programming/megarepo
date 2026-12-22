@@ -7,6 +7,9 @@
     extraConfig = {
       server = true;
       bootstrap_expect = 1;
+      # Default 168h: a longer outage makes the server refuse to start. That
+      # guards against stale peers, and this server has none.
+      server_rejoin_age_max = "87600h";
       ui = false;
       enable_local_script_checks = true;
       datacenter = "sea420";
