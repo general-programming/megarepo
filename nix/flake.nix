@@ -44,6 +44,7 @@
         "proxmox" = self.lib.nixosSystem "proxmox";
         "sea1-core" = self.lib.nixosSystem "sea1-core";
         "sea420-core" = self.lib.nixosSystem "sea420-core";
+        "hv0-egg-irl" = self.lib.nixosSystem "hv0-egg-irl";
         "sea1-vault-0" = self.lib.nixosSystem "sea1-vault-0";
         "sea420-vault-0" = self.lib.nixosSystem "sea420-vault-0";
       };

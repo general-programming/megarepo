@@ -24,4 +24,7 @@ nixpkgs.lib.mapAttrs (_: nixpkgs.lib.attrsets.recursiveUpdate base) {
   sea420-vault-0 = {
     machineID = "4f9508c25f9c460f965708f83ac649ea";
   };
+  hv0-egg-irl = {
+    machineID = "72a9d215de038fe5737e7b7da3272463";
+  };
 }

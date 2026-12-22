@@ -53,6 +53,12 @@ in
       description = "Directory holding the AppRole role_id/secret_id files.";
     };
 
+    enableProxy = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Expose the local proxy. Any local process can use the agent's token through it.";
+    };
+
     listenerAddress = lib.mkOption {
       type = lib.types.str;
       default = "127.0.0.1:8100";
@@ -117,16 +123,6 @@ in
         ];
       };
 
-      cache.use_auto_auth_token = true;
-
-      listener = [
-        {
-          type = "tcp";
-          address = cfg.listenerAddress;
-          tls_disable = true;
-        }
-      ];
-
       template = lib.mapAttrsToList (
         _: t:
         {
@@ -134,6 +130,17 @@ in
         }
         // lib.optionalAttrs (t.command != null) { command = t.command; }
       ) cfg.templates;
+    }
+    # The agent refuses an empty listener list, so leave the keys out.
+    // lib.optionalAttrs cfg.enableProxy {
+      cache.use_auto_auth_token = true;
+      listener = [
+        {
+          type = "tcp";
+          address = cfg.listenerAddress;
+          tls_disable = true;
+        }
+      ];
     };
 
     systemd.tmpfiles.rules = [
