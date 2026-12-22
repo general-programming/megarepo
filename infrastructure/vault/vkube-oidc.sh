@@ -19,12 +19,12 @@ vault write identity/oidc/key/vkube \
     algorithm=RS256 \
     rotation_period=24h \
     verification_ttl=1h \
-    allowed_client_ids=k8s-fmt2,k8s-sea1
+    allowed_client_ids=k8s-sea1
 
 ldap="$(vault auth list | awk '$1 == "ldap/" { print $3 }')"
 [ -n "$ldap" ] || { echo "no ldap/ auth mount" >&2; exit 1; }
 
-for cluster in fmt2 sea1; do
+for cluster in sea1; do
     for level in admin view; do
         case $level in
             admin) group="cluster-admin" ;;

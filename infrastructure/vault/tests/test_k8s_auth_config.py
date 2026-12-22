@@ -19,7 +19,7 @@ import pytest
 VAULT = Path(__file__).resolve().parent.parent
 SCRIPT = VAULT / "k8s-auth-config.sh"
 TALOS = VAULT.parent / "talos"
-CA_OLD = (TALOS / "fmt2" / "kubernetes-ca.crt").read_text()
+CA_OLD = (TALOS / "tests" / "testdata" / "retired-ca.crt").read_text()
 CA_NEW = (TALOS / "sea1" / "kubernetes-ca.crt").read_text()
 JWT = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ2YXVsdC1hdXRoIn0.c2lnbmF0dXJl"
 

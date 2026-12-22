@@ -1,4 +1,4 @@
-# AppRole for core NixOS machines (fmt2-core, sea1-core, ...).
+# AppRole for core NixOS machines (sea1-core, sea420-core, ...).
 # Seeded onto machines by `just provision` / `just rekey` (nix/justfile).
 #
 # The `approle` auth mount itself predates terraform (it also hosts the

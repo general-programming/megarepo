@@ -142,10 +142,10 @@ def test_save_adopts_a_live_key_without_a_trailing_newline(
     stripped = (tmp_path / "key").read_text().rstrip("\n")
     Path(env["_LIVE"]).write_text(base64.b64encode(stripped.encode()).decode())
 
-    saved = run(env, "save", "fmt2")
+    saved = run(env, "save", "sea1")
     assert saved.returncode == 0, saved.stderr
     assert fp in saved.stdout
-    assert run(env, "check", "fmt2").returncode == 0
+    assert run(env, "check", "sea1").returncode == 0
 
 
 def test_check_fails_when_cluster_and_vault_differ(

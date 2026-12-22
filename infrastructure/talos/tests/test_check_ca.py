@@ -1,6 +1,6 @@
 """Tests for infrastructure/talos/check-ca.sh, the guard against re-applying a rotated-out CA.
 
-The two committed cluster CAs stand in for "old" and "new": they are distinct, public certificates.
+A retired cluster CA and the sea1 one stand in for "old" and "new": they are distinct, public certificates.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import pytest
 
 TALOS = Path(__file__).resolve().parent.parent
 SCRIPT = TALOS / "check-ca.sh"
-CA_A = (TALOS / "fmt2" / "kubernetes-ca.crt").read_text()
+CA_A = (TALOS / "tests" / "testdata" / "retired-ca.crt").read_text()
 CA_B = (TALOS / "sea1" / "kubernetes-ca.crt").read_text()
 
 pytestmark = pytest.mark.skipif(shutil.which("yq") is None, reason="yq not on PATH")

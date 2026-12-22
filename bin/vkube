@@ -6,8 +6,8 @@
 # token and hands it to kubectl as an exec credential, so no client key or
 # long-lived bearer token ever lands on disk.
 #
-#   vkube kubeconfig fmt2 admin      # add context vkube-admin@fmt2 to your kubeconfig
-#   vkube token fmt2 admin           # ExecCredential JSON on stdout (kubectl runs this)
+#   vkube kubeconfig sea1 admin      # add context vkube-admin@sea1 to your kubeconfig
+#   vkube token sea1 admin           # ExecCredential JSON on stdout (kubectl runs this)
 #   vkube status                     # cached tokens: who they say you are, time left
 #   vkube logout [cluster [role]]    # drop the cache
 #

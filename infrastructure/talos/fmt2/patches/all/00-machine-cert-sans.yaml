@@ -1,3 +1,0 @@
-machine:
-  certSANs:
-    - kube.generalprogramming.org
