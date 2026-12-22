@@ -581,10 +581,17 @@ func vyosFabricWireGuard(c *renderCtx) ([]string, error) {
 				neigh+" interface v6only remote-as external",
 			)
 		} else {
+			source := management.IP.String()
+			if link.IPsec {
+				// The far side only accepts the tunnel address it was given.
+				if source, err = link.GetIP(c.host.Hostname, false); err != nil {
+					return nil, err
+				}
+			}
 			lines = append(lines,
 				fmt.Sprintf("%s description '%s'", neigh, peer.Hostname),
 				neigh+" remote-as external",
-				fmt.Sprintf("%s update-source %s", neigh, management.IP.String()),
+				fmt.Sprintf("%s update-source %s", neigh, source),
 				neigh+" peer-group fabric",
 			)
 		}
@@ -621,18 +628,27 @@ func vyosIPsecLink(c *renderCtx, link model.Link, peer *model.Host) ([]string, s
 	if err != nil {
 		return nil, "", err
 	}
+	localID := c.host.IPsecID()
+	if localID == "" {
+		return nil, "", fmt.Errorf("%s: ipsec link to %s needs a public IPv4 address",
+			c.host.Hostname, peer.Hostname)
+	}
+	vti := "set interfaces vti " + interfaceName
 
 	return []string{
-		fmt.Sprintf("set interfaces vti %s address '%s/31'",
-			interfaceName, ourIP),
+		fmt.Sprintf("%s address '%s/31'", vti, ourIP),
+		fmt.Sprintf("%s description 'ipsec link (%s -> %s)'", vti, link.A, link.B),
+		// Room for the ESP overhead; the default of 1500 fragments.
+		vti + " mtu 1420",
+		vti + " ip adjust-mss clamp-mss-to-pmtu",
 		"",
-		fmt.Sprintf("%s id '%s'", psk, c.host.AddressRaw),
+		fmt.Sprintf("%s id '%s'", psk, localID),
 		fmt.Sprintf("%s id '%s'", psk, peer.AddressRaw),
 		psk + " id any",
 		fmt.Sprintf("%s secret '%s'", psk, secret),
 		"",
 		fmt.Sprintf("%s description '%s -> %s'", sts, link.A, link.B),
-		fmt.Sprintf("%s authentication local-id '%s'", sts, c.host.AddressRaw),
+		fmt.Sprintf("%s authentication local-id '%s'", sts, localID),
 		sts + " authentication mode 'pre-shared-secret'",
 		fmt.Sprintf("%s authentication remote-id '%s'", sts, peer.AddressRaw),
 		sts + " connection-type initiate",

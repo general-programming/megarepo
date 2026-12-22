@@ -125,22 +125,19 @@ func TestEOSSnapshot(t *testing.T) {
 	checkSnapshot(t, got, "eos", "eos.conf")
 }
 
-// No fleet link is pinned or IPsec-wrapped, so one is added in memory.
-func TestPinnedIPsecLinkSnapshot(t *testing.T) {
+func TestIPsecLinkNeedsAPublicAddress(t *testing.T) {
 	network := loadFleet(t)
 	network.Links = append(network.Links, model.Link{
-		A: "sea1-vpn-spine-1", B: "oracle-vpn-1-1", Network: "172.31.255.20/31",
-		Port: 51831, Pinned: true, Secret: "test-oracle-vpn-1", IPsec: true,
+		A: "sea1-vpn-spine-1", B: "oci-vpn-iad-1", Network: "172.31.255.20/31",
+		Port: 51831, Pinned: true, Secret: "test-oci-vpn", IPsec: true,
 	})
 	host, ok := network.Host("sea1-vpn-spine-1")
 	if !ok {
 		t.Fatal("sea1-vpn-spine-1 missing from network.yml")
 	}
-	got, err := vendor.Render(host, network, fakeSecrets{})
-	if err != nil {
-		t.Fatalf("render: %v", err)
+	if _, err := vendor.Render(host, network, fakeSecrets{}); err == nil || !strings.Contains(err.Error(), "public IPv4") {
+		t.Errorf("err = %v, want a missing public IPv4 error", err)
 	}
-	checkSnapshot(t, got, "ipsec", "vyos.conf")
 }
 
 // network_devices/dnos9.j2 includes common/dnos6.j2, so output is identical.

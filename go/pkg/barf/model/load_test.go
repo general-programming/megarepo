@@ -33,8 +33,8 @@ func TestLoadRealNetworkYML(t *testing.T) {
 	network := loadReal(t)
 
 	// Fleet size, so it moves whenever a host is added to network.yml.
-	if got := len(network.Hosts); got != 13 {
-		t.Errorf("host count = %d, want 13", got)
+	if got := len(network.Hosts); got != 11 {
+		t.Errorf("host count = %d, want 11", got)
 	}
 	if got := network.Global.SearchDomain; got != "generalprogramming.org" {
 		t.Errorf("search domain = %q", got)

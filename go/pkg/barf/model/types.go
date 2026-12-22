@@ -389,6 +389,20 @@ func (h *Host) ManagementAddress() *Address {
 	return nil
 }
 
+// IPsecID is the public IPv4 address the host identifies itself by: its
+// `address:`, or else the first global one on an interface. Empty if none.
+func (h *Host) IPsecID() string {
+	if h.Address != nil {
+		return h.AddressRaw
+	}
+	for i := range h.Interfaces {
+		if v4 := h.Interfaces[i].V4(); v4 != nil && IsGlobal(v4.IP) {
+			return v4.IP.String()
+		}
+	}
+	return ""
+}
+
 // WGEndpoint is the address peers dial for WireGuard, preferring global IPv6;
 // empty for hosts nobody can dial (BaseHost.wg_endpoint).
 func (h *Host) WGEndpoint() string {

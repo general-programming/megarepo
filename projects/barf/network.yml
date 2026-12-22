@@ -140,46 +140,32 @@ hosts:
 
                 return false;
         }
-  # The OCI tunnels terminated on the fmt2 spines and have no link since that
-  # site shut down; re-home them on the sea1 spines to restore OCI.
-  oracle-vpn-1-1:
+  # Oracle's VPN endpoints. Its side of each tunnel pins the leaf's public IPv4,
+  # ASN and /31, and a new connection gets new endpoints.
+  oci-vpn-iad-1:
     id: 7
-    address: 193.122.165.81
+    address: 129.80.7.190
     asn: 31898
     type: external
     role: vpn
     site: iad
-  oracle-vpn-1-2:
+  oci-vpn-iad-2:
     id: 8
-    address: 150.136.206.67
+    address: 129.80.122.161
     asn: 31898
     type: external
     role: vpn
     site: iad
-  oracle-vpn-2-1:
-    id: 9
-    address: 150.136.206.67
-    asn: 31898
-    type: external
-    role: vpn
-    site: iad
-  oracle-vpn-2-2:
-    id: 10
-    address: 129.213.189.84
-    asn: 31898
-    type: external
-    role: vpn
-    site: iad
-  oci-vpn-ord-1-1:
+  oci-vpn-ord-1:
     id: 11
-    address: 131.186.6.35
+    address: 164.152.18.67
     asn: 31898
     type: external
     role: vpn
     site: ord
-  oci-vpn-ord-1-2:
+  oci-vpn-ord-2:
     id: 12
-    address: 131.186.1.114
+    address: 164.152.17.109
     asn: 31898
     type: external
     role: vpn
@@ -524,3 +510,15 @@ links:
   sea420-acc-v-hv2:
     sea1-vpn-spine-1: {}
     sea1-vpn-spine-2: {}
+
+  # OCI ends on the leaves: the spines have no public IPv4.
+  oci-vpn-iad-1:
+    sea1-vpn-leaf-1: {port: 51835, network: 172.31.255.28/31, secret: oci-vpn-iad-leaf-1-1, ipsec: true}
+    sea1-vpn-leaf-2: {port: 51837, network: 172.31.255.32/31, secret: oci-vpn-iad-leaf-2-1, ipsec: true}
+  oci-vpn-iad-2:
+    sea1-vpn-leaf-1: {port: 51836, network: 172.31.255.30/31, secret: oci-vpn-iad-leaf-1-2, ipsec: true}
+    sea1-vpn-leaf-2: {port: 51838, network: 172.31.255.34/31, secret: oci-vpn-iad-leaf-2-2, ipsec: true}
+  oci-vpn-ord-1:
+    sea1-vpn-leaf-1: {port: 51843, network: 172.31.255.44/31, secret: oci-vpn-ord-leaf-1-1, ipsec: true}
+  oci-vpn-ord-2:
+    sea1-vpn-leaf-1: {port: 51844, network: 172.31.255.46/31, secret: oci-vpn-ord-leaf-1-2, ipsec: true}
