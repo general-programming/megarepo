@@ -89,6 +89,10 @@ comin suspend | comin resume   # pause/unpause build+deploy (fetch still runs)
 - **Failed build = safe**: comin never switches to a failed build; the old
   generation (and its services) keep running. Fix forward or `git revert`
   and poke again.
+- **"Deployment failed", status 4, right after `user activation for root
+  failed`**: a root ssh session logged out during the switch. The config is
+  live; the next deploy clears it. Hold one session open instead of polling
+  with short ones.
 - **A commit outside nix/ still triggers a deploy** — the flake lives in
   `nix/` (`repositorySubdir`), but any new sha on main gets evaluated; a
   no-op closure deploys instantly.
