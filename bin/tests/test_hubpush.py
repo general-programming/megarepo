@@ -47,7 +47,11 @@ def env(tmp_path: Path) -> dict[str, str]:
     log.mkdir()
     home = tmp_path / "home"
     home.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKER_", "HUBPUSH_", "GIT_"))}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("DOCKER_", "HUBPUSH_", "GIT_"))
+    }
     return env | {
         "PATH": f"{stubs}:{os.environ['PATH']}",
         "HOME": str(home),
@@ -57,10 +61,14 @@ def env(tmp_path: Path) -> dict[str, str]:
 
 
 def run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([str(HUBPUSH), *args], check=False, env=env, capture_output=True, text=True)
+    return subprocess.run(
+        [str(HUBPUSH), *args], check=False, env=env, capture_output=True, text=True
+    )
 
 
-def test_builds_then_pushes_with_a_throwaway_config(env: dict[str, str], tmp_path: Path) -> None:
+def test_builds_then_pushes_with_a_throwaway_config(
+    env: dict[str, str], tmp_path: Path
+) -> None:
     ctx = tmp_path / "ctx"
     ctx.mkdir()
     r = run(env, "library/thing:v2", str(ctx), "-f", "Dev.Dockerfile")
@@ -84,7 +92,12 @@ def test_admin_password_stays_off_the_command_line(env: dict[str, str]) -> None:
     assert r.returncode == 0, r.stderr
     log = Path(env["LOG"])
     assert PASSWORD in (log / "curl-config").read_text()
-    for text in ((log / "curl").read_text(), (log / "docker").read_text(), r.stdout, r.stderr):
+    for text in (
+        (log / "curl").read_text(),
+        (log / "docker").read_text(),
+        r.stdout,
+        r.stderr,
+    ):
         assert PASSWORD not in text
 
 
@@ -98,17 +111,33 @@ def test_failed_push_fails_and_cleans_up(env: dict[str, str]) -> None:
 def test_tag_defaults_to_the_commit(env: dict[str, str], tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    git = [
+        "git",
+        "-C",
+        str(repo),
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "commit.gpgsign=false",
+    ]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
-    sha = subprocess.check_output([*git, "rev-parse", "--short=12", "HEAD"], text=True).strip()
+    sha = subprocess.check_output(
+        [*git, "rev-parse", "--short=12", "HEAD"], text=True
+    ).strip()
     assert run(env, "library/thing", str(repo)).stdout.strip().endswith(f":{sha}")
     (repo / "new").touch()
     assert run(env, "library/thing", str(repo)).stdout.strip().endswith(f":{sha}-dirty")
 
 
-@pytest.mark.parametrize("args", [(), ("thing", "."), ("library/thing:v1",), ("library/thing:v1", "/nope")])
-def test_bad_arguments_never_reach_docker(env: dict[str, str], args: tuple[str, ...]) -> None:
+@pytest.mark.parametrize(
+    "args", [(), ("thing", "."), ("library/thing:v1",), ("library/thing:v1", "/nope")]
+)
+def test_bad_arguments_never_reach_docker(
+    env: dict[str, str], args: tuple[str, ...]
+) -> None:
     assert run(env, *args).returncode != 0
     assert not (Path(env["LOG"]) / "docker").exists()
 
