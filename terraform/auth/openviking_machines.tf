@@ -8,6 +8,10 @@
 locals {
   # Must match server.oidc.audience in the OpenViking configuration.
   openviking_audience = "openviking"
+
+  # The LAN, and the tailnet's own range for machines that are off-site: Vault is
+  # on the tailnet, so it sees a client's tailnet address. It listens on IPv4 only.
+  openviking_machine_cidrs = ["10.0.0.0/8", "100.64.0.0/10"]
 }
 
 resource "vault_identity_oidc_key" "openviking" {
@@ -52,8 +56,8 @@ resource "vault_approle_auth_backend_role" "openviking_machine" {
   token_ttl      = 300
   token_max_ttl  = 300
 
-  secret_id_bound_cidrs = ["10.0.0.0/8"]
-  token_bound_cidrs     = ["10.0.0.0/8"]
+  secret_id_bound_cidrs = local.openviking_machine_cidrs
+  token_bound_cidrs     = local.openviking_machine_cidrs
 }
 
 resource "vault_identity_entity" "openviking_machine" {

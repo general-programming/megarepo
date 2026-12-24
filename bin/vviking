@@ -18,16 +18,23 @@
 #   VVIKING_CREDENTIALS_DIR  AppRole role_id and secret_id
 #                            (default: ~/.config/vviking)
 #   VVIKING_URL              OpenViking address
-#   BAO_ADDR/VAULT_ADDR, and for enroll BAO_TOKEN/VAULT_TOKEN, as usual
+#   BAO_ADDR/VAULT_ADDR      another way to reach Vault, with BAO_CACERT and so on
+#                            (default: its tailnet address, which works off-site)
 
 set -euo pipefail
 umask 077
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
-CREDENTIALS_DIR="${VVIKING_CREDENTIALS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/vviking}"
+CREDENTIALS_DIR="${VVIKING_CREDENTIALS_DIR:-${HOME}/.config/vviking}"
 URL="${VVIKING_URL:-https://openviking.tail285d8f.ts.net}"
-CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/vviking-$(id -u)"
+if [ "$(uname)" = Darwin ]; then
+    # No XDG_RUNTIME_DIR, and TMPDIR can differ between a shell and launchd.
+    CACHE_DIR="${HOME}/Library/Caches/vviking"
+else
+    CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/vviking-$(id -u)"
+fi
 CONFIG="${CACHE_DIR}/ovcli.conf"
+CA_FILE="$(dirname "$SELF")/../argocd/apps/erin-apps/openviking/base/vault-auth/vault-ca.pem"
 MINT_PATH="identity/oidc/token/openviking"
 
 # A client may hold a token for a while after reading it, so keep ten minutes
@@ -36,7 +43,7 @@ RENEW_MARGIN_SECS=600
 
 die() { printf 'vviking: %s\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,23p' "$SELF" | sed 's/^# \{0,1\}//'; }
 
 bao_cli() {
     if command -v bao >/dev/null 2>&1; then
@@ -50,7 +57,13 @@ bao_cli() {
 
 bridge_env() {
     [ -n "${BAO_ADDR:-}" ] || [ -z "${VAULT_ADDR:-}" ] || export BAO_ADDR="$VAULT_ADDR"
-    [ -n "${BAO_ADDR:-}" ] || die "BAO_ADDR/VAULT_ADDR is unset"
+    if [ -z "${BAO_ADDR:-}" ]; then
+        # The certificate names vault-proxy.catgirls.dev, not the tailnet name.
+        export BAO_ADDR="https://sea1-vault-0.tail285d8f.ts.net:8200"
+        export BAO_TLS_SERVER_NAME="vault-proxy.catgirls.dev" VAULT_TLS_SERVER_NAME="vault-proxy.catgirls.dev"
+        export BAO_CACERT="$CA_FILE" VAULT_CACERT="$CA_FILE"
+        unset BAO_CAPATH VAULT_CAPATH
+    fi
     export VAULT_ADDR="$BAO_ADDR"
     export BAO_CLIENT_TIMEOUT="${BAO_CLIENT_TIMEOUT:-10s}" VAULT_CLIENT_TIMEOUT="${VAULT_CLIENT_TIMEOUT:-10s}"
     export BAO_MAX_RETRIES="${BAO_MAX_RETRIES:-0}" VAULT_MAX_RETRIES="${VAULT_MAX_RETRIES:-0}"
@@ -61,7 +74,8 @@ claim() {
     local p="${1#*.}"
     p="$(printf '%s' "${p%%.*}" | tr '_-' '/+')"
     while [ $(( ${#p} % 4 )) -ne 0 ]; do p="${p}="; done
-    printf '%s' "$p" | base64 -d 2>/dev/null | sed -n "s/.*\"$2\":[[:space:]]*\"\{0,1\}\([^\",}]*\).*/\1/p"
+    # Older macOS only knows -D.
+    { printf '%s' "$p" | base64 -d 2>/dev/null || printf '%s' "$p" | base64 -D 2>/dev/null; } | sed -n "s/.*\"$2\":[[:space:]]*\"\{0,1\}\([^\",}]*\).*/\1/p"
 }
 
 current_token() {

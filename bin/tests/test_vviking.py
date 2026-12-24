@@ -28,7 +28,9 @@ def env(tmp_path: Path) -> dict[str, str]:
         import base64, json, os, sys, time
         args, path = sys.argv[1:], " ".join(sys.argv[1:])
         with open(os.environ["_CALLS"], "a") as f:
-            f.write(json.dumps({"args": args, "token": os.environ.get("BAO_TOKEN", "")}) + "\\n")
+            call = {"args": args, "token": os.environ.get("BAO_TOKEN", ""), "addr": os.environ["BAO_ADDR"]}
+            call.update(name=os.environ.get("BAO_TLS_SERVER_NAME"), ca=os.environ.get("BAO_CACERT"))
+            f.write(json.dumps(call) + "\\n")
         if any(name in path for name in os.environ.get("_FAIL", "").split()):
             sys.exit(2)
         if "auth/approle/login" in path:
@@ -45,6 +47,8 @@ def env(tmp_path: Path) -> dict[str, str]:
         """)
     )
     (stubs / "bao").chmod(0o755)
+    (stubs / "uname").write_text("#!/bin/sh\necho Linux\n")
+    (stubs / "uname").chmod(0o755)
     (tmp_path / "run").mkdir()
     return {
         "PATH": f"{stubs}:{os.environ['PATH']}",
@@ -134,3 +138,23 @@ def test_rejects_bad_machine_names(env: dict[str, str]) -> None:
     for name in ("", "../x", "Box", "a/b"):
         assert run(env, "enroll", name).returncode == 1
     assert not calls(env, "approle")
+
+
+def test_default_address_works_off_site(env: dict[str, str]) -> None:
+    run(env, "enroll", "box")
+    del env["BAO_ADDR"]
+    assert run(env, "write").returncode == 0
+    call = calls(env, "auth/approle/login")[0]
+    assert call["addr"] == "https://sea1-vault-0.tail285d8f.ts.net:8200"
+    assert call["name"] == "vault-proxy.catgirls.dev"
+    assert "BEGIN CERTIFICATE" in Path(call["ca"]).read_text()
+
+
+def test_macos_keeps_the_config_out_of_tmp(env: dict[str, str]) -> None:
+    uname = Path(env["PATH"].split(":")[0]) / "uname"
+    uname.write_text("#!/bin/sh\necho Darwin\n")
+    uname.chmod(0o755)
+    assert (
+        run(env, "path").stdout.strip()
+        == f"{env['HOME']}/Library/Caches/vviking/ovcli.conf"
+    )

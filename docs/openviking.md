@@ -83,7 +83,7 @@ pod restarts with the new value; user keys are not affected.
 `identity/oidc/token/openviking`, and writes an OpenViking client config that
 holds it. No long-lived OpenViking key is stored on the machine. The AppRole
 credentials are long-lived, but all they can do is mint this token, and only from
-`10.0.0.0/8`.
+the LAN (`10.0.0.0/8`) or the tailnet (`100.64.0.0/10`).
 
 ### Allow a machine
 
@@ -94,43 +94,99 @@ hostname.
 1. Add a label to the `openviking_machines` default in
    `terraform/auth/variables.tf`, then run `just plan auth` and `just apply auth`
    in `terraform/`.
-2. On the machine, with `BAO_ADDR` and `BAO_CACERT` set as in the unit below and
-   your own Vault token, run `bin/vviking enroll <label>`. This stores the
-   AppRole credentials in `~/.config/vviking`. Your token is not kept.
-3. Refresh the token every five minutes with a systemd user timer. Adjust the two
-   checkout paths, and `PATH` if `bao` is installed elsewhere:
-
-   ```ini
-   # ~/.config/systemd/user/vviking.service
-   [Service]
-   Type=oneshot
-   Environment=BAO_ADDR=https://vault-proxy.catgirls.dev:8200
-   Environment=BAO_CACERT=%h/src/megarepo/argocd/apps/erin-apps/openviking/base/vault-auth/vault-ca.pem
-   Environment=PATH=%h/.nix-profile/bin:/usr/bin:/bin
-   ExecStart=%h/src/megarepo/bin/vviking write
-   ```
-
-   ```ini
-   # ~/.config/systemd/user/vviking.timer
-   [Timer]
-   OnStartupSec=10s
-   OnUnitActiveSec=5min
-
-   [Install]
-   WantedBy=timers.target
-   ```
+2. On the machine, from a checkout of this repository, enroll it with your own
+   Vault account. `bao` can be replaced with `vault`. This stores the AppRole
+   credentials in `~/.config/vviking`; your own token is not kept.
 
    ```bash
-   systemctl --user enable --now vviking.timer
-   loginctl enable-linger   # keep refreshing while logged out
+   export BAO_ADDR=https://sea1-vault-0.tail285d8f.ts.net:8200
+   export BAO_TLS_SERVER_NAME=vault-proxy.catgirls.dev
+   export BAO_CACERT="$PWD/argocd/apps/erin-apps/openviking/base/vault-auth/vault-ca.pem"
+   BAO_TOKEN="$(bao login -method=ldap -token-only username=<you>)" bin/vviking enroll <label>
+   unset BAO_ADDR BAO_TLS_SERVER_NAME BAO_CACERT
+   bin/vviking write && bin/vviking status
    ```
 
-4. Point clients at the config with
-   `OPENVIKING_CLI_CONFIG_FILE="$(vviking path)"`, and remove any key from
-   `~/.openviking/ovcli.conf`. The Claude Code plugin rereads the file when it
-   changes, so it does not need a restart when the token is refreshed.
+3. Refresh the token every five minutes, with [systemd](#linux-timer) on Linux or
+   [launchd](#macos-timer) on macOS.
+4. Add this to your shell profile, with the path to your checkout, and remove any
+   key from `~/.openviking/ovcli.conf`:
+
+   ```bash
+   export OPENVIKING_CLI_CONFIG_FILE="$("$HOME/src/megarepo/bin/vviking" path)"
+   ```
+
+   The Claude Code plugin rereads the file when it changes, so it does not need a
+   restart when the token is refreshed.
 
 `vviking status` shows which machine the token names and how long it has left.
+
+#### Linux timer
+
+Run this from the checkout. It adds the directory that holds `bao` to the
+service's `PATH`.
+
+```bash
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/vviking.service <<EOF
+[Service]
+Type=oneshot
+Environment=PATH=$(dirname "$(command -v bao || command -v vault)"):/usr/local/bin:/usr/bin:/bin
+ExecStart=$PWD/bin/vviking write
+EOF
+cat > ~/.config/systemd/user/vviking.timer <<EOF
+[Timer]
+OnStartupSec=10s
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now vviking.timer
+loginctl enable-linger   # keep refreshing while logged out
+```
+
+Errors are in `journalctl --user -u vviking`.
+
+#### macOS timer
+
+Run this from the checkout, which should not be in Desktop, Documents or
+Downloads, because macOS stops background jobs from reading those.
+
+```bash
+mkdir -p ~/Library/LaunchAgents ~/Library/Logs
+cat > ~/Library/LaunchAgents/dev.catgirls.vviking.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>dev.catgirls.vviking</string>
+  <key>ProgramArguments</key>
+  <array><string>$PWD/bin/vviking</string><string>write</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$(dirname "$(command -v bao || command -v vault)"):/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>300</integer>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/vviking.log</string>
+</dict>
+</plist>
+EOF
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/dev.catgirls.vviking.plist
+```
+
+Errors are in `~/Library/Logs/vviking.log`. The job does not run while the Mac is
+asleep, so a token can be expired for a moment after it wakes. To remove the job,
+run `launchctl bootout "gui/$(id -u)/dev.catgirls.vviking"`.
+
+#### Off-site machines
+
+`vviking` reaches Vault at its tailnet address,
+`https://sea1-vault-0.tail285d8f.ts.net:8200`, so it works wherever the machine is
+connected to the tailnet. The certificate does not name that address, so it
+checks for `vault-proxy.catgirls.dev` instead. Public DNS for
+`vault-proxy.catgirls.dev` leads to a listener that needs a client certificate,
+which `vviking` does not use. Set `BAO_ADDR` to use another address.
 
 ### Remove a machine
 
