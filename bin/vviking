@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# vviking — OpenViking credentials from short-lived Vault identity tokens.
+#
+# Each allowed machine has its own Vault AppRole. vviking logs in with it, mints
+# a 15-minute JWT and hands it to OpenViking clients, so no long-lived
+# OpenViking key is stored on the machine.
+#
+#   vviking enroll <machine>   # once, with your own Vault token: store the AppRole here
+#   vviking write              # refresh the client config; run it from a timer
+#   vviking token              # print a token
+#   vviking path               # where `write` puts the client config
+#   vviking status             # which machine the current token names, time left
+#   vviking logout             # drop the current token
+#
+# Point clients at the config: export OPENVIKING_CLI_CONFIG_FILE="$(vviking path)"
+#
+# Env knobs:
+#   VVIKING_CREDENTIALS_DIR  AppRole role_id and secret_id
+#                            (default: ~/.config/vviking)
+#   VVIKING_URL              OpenViking address
+#   BAO_ADDR/VAULT_ADDR, and for enroll BAO_TOKEN/VAULT_TOKEN, as usual
+
+set -euo pipefail
+umask 077
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+CREDENTIALS_DIR="${VVIKING_CREDENTIALS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/vviking}"
+URL="${VVIKING_URL:-https://openviking.tail285d8f.ts.net}"
+CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/vviking-$(id -u)"
+CONFIG="${CACHE_DIR}/ovcli.conf"
+MINT_PATH="identity/oidc/token/openviking"
+
+# A client may hold a token for a while after reading it, so keep ten minutes
+# of the fifteen in hand. A five-minute timer then never lets one lapse.
+RENEW_MARGIN_SECS=600
+
+die() { printf 'vviking: %s\n' "$*" >&2; exit 1; }
+
+usage() { sed -n '2,22p' "$SELF" | sed 's/^# \{0,1\}//'; }
+
+bao_cli() {
+    if command -v bao >/dev/null 2>&1; then
+        command bao "$@"
+    elif command -v vault >/dev/null 2>&1; then
+        command vault "$@"
+    else
+        die "neither 'bao' nor 'vault' is on PATH"
+    fi
+}
+
+bridge_env() {
+    [ -n "${BAO_ADDR:-}" ] || [ -z "${VAULT_ADDR:-}" ] || export BAO_ADDR="$VAULT_ADDR"
+    [ -n "${BAO_ADDR:-}" ] || die "BAO_ADDR/VAULT_ADDR is unset"
+    export VAULT_ADDR="$BAO_ADDR"
+    export BAO_CLIENT_TIMEOUT="${BAO_CLIENT_TIMEOUT:-10s}" VAULT_CLIENT_TIMEOUT="${VAULT_CLIENT_TIMEOUT:-10s}"
+    export BAO_MAX_RETRIES="${BAO_MAX_RETRIES:-0}" VAULT_MAX_RETRIES="${VAULT_MAX_RETRIES:-0}"
+}
+
+# The claims are not secret (the signed token is), so status may show them.
+claim() {
+    local p="${1#*.}"
+    p="$(printf '%s' "${p%%.*}" | tr '_-' '/+')"
+    while [ $(( ${#p} % 4 )) -ne 0 ]; do p="${p}="; done
+    printf '%s' "$p" | base64 -d 2>/dev/null | sed -n "s/.*\"$2\":[[:space:]]*\"\{0,1\}\([^\",}]*\).*/\1/p"
+}
+
+current_token() {
+    [ -r "$CONFIG" ] || return 0
+    sed -n 's/.*"api_key": "\([^"]*\)".*/\1/p' "$CONFIG"
+}
+
+remaining() {
+    local exp now
+    exp="$(claim "$1" exp)"
+    now="$(date +%s)"
+    if [[ "$exp" =~ ^[0-9]+$ ]] && [ "$exp" -gt "$now" ]; then echo $((exp - now)); else echo 0; fi
+}
+
+mint() {
+    local session token
+    bridge_env
+    [ -r "${CREDENTIALS_DIR}/role_id" ] && [ -r "${CREDENTIALS_DIR}/secret_id" ] \
+        || die "this machine is not enrolled (no AppRole in ${CREDENTIALS_DIR}); run 'vviking enroll <machine>'"
+    session="$(bao_cli write -field=token auth/approle/login \
+        role_id=@"${CREDENTIALS_DIR}/role_id" secret_id=@"${CREDENTIALS_DIR}/secret_id")" \
+        || die "Vault login failed"
+    token="$(BAO_TOKEN="$session" VAULT_TOKEN="$session" bao_cli read -field=token "$MINT_PATH")" \
+        || die "this machine may not mint an OpenViking token"
+    BAO_TOKEN="$session" VAULT_TOKEN="$session" bao_cli token revoke -self >/dev/null 2>&1 || true
+    [[ "$token" =~ ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]] \
+        || die "unexpected response from ${MINT_PATH} (not a JWT)"
+    [ "$(remaining "$token")" -gt 0 ] || die "the new token is already expired (clock skew?)"
+    printf '%s' "$token"
+}
+
+cmd_write() {
+    local token tmp
+    token="$(current_token)"
+    [ "$(remaining "$token")" -le "$RENEW_MARGIN_SECS" ] || return 0
+    token="$(mint)"
+    mkdir -p "$CACHE_DIR"
+    chmod 700 "$CACHE_DIR"
+    # Write-then-rename: clients may read the file at any moment.
+    tmp="$(mktemp "${CACHE_DIR}/.ovcli.XXXXXX")"
+    printf '{"url": "%s", "api_key": "%s", "timeout": 60}\n' "$URL" "$token" > "$tmp"
+    mv -f "$tmp" "$CONFIG"
+}
+
+cmd_token() {
+    cmd_write
+    printf '%s\n' "$(current_token)"
+}
+
+cmd_enroll() {
+    local machine="${1:-}" role
+    [[ "$machine" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "usage: vviking enroll <machine>"
+    bridge_env
+    role="auth/approle/role/openviking-${machine}"
+    mkdir -p "$CREDENTIALS_DIR"
+    chmod 700 "$CREDENTIALS_DIR"
+    bao_cli read -field=role_id "${role}/role-id" > "${CREDENTIALS_DIR}/role_id.new" \
+        || die "no AppRole for ${machine}; is it in openviking_machines (terraform/auth/variables.tf)?"
+    bao_cli write -f -field=secret_id "${role}/secret-id" > "${CREDENTIALS_DIR}/secret_id.new" \
+        || die "could not issue a secret_id for ${machine}"
+    mv -f "${CREDENTIALS_DIR}/role_id.new" "${CREDENTIALS_DIR}/role_id"
+    mv -f "${CREDENTIALS_DIR}/secret_id.new" "${CREDENTIALS_DIR}/secret_id"
+    echo "vviking: enrolled ${machine}"
+}
+
+cmd_status() {
+    local token left
+    token="$(current_token)"
+    [ -n "$token" ] || { echo "no token"; return 1; }
+    left="$(remaining "$token")"
+    printf 'machine=%s entity=%s %dm%02ds left\n' \
+        "$(claim "$token" machine)" "$(claim "$token" sub)" "$((left / 60))" "$((left % 60))"
+}
+
+case "${1:-}" in
+    enroll) shift; cmd_enroll "$@" ;;
+    write) cmd_write ;;
+    token) cmd_token ;;
+    path) printf '%s\n' "$CONFIG" ;;
+    status) cmd_status ;;
+    logout) rm -f "$CONFIG" ;;
+    -h|--help|help) usage ;;
+    '') die "usage: vviking {enroll <machine>|write|token|path|status|logout}  (see --help)" ;;
+    *) die "unknown command '$1' (see --help)" ;;
+esac

@@ -25,7 +25,16 @@ data:
         "host": "0.0.0.0",
         "port": 1933,
         "workers": 1,
-        "auth_mode": "api_key",
+        "auth_mode": "api_key_or_vault",
+        "oidc": {
+          "issuer": "https://vault-proxy.catgirls.dev:8200/v1/identity/oidc",
+          "jwks_uri": "https://vault-proxy.catgirls.dev:8200/v1/identity/oidc/.well-known/keys",
+          "audience": "openviking",
+          "identity": {
+            "account_id": {"source": "fixed", "value": "default"},
+            "user_id": {"source": "fixed", "value": "default"}
+          }
+        },
         "root_api_key": "${OPENVIKING_ROOT_API_KEY}",
         "cors_origins": ["https://openviking.tail285d8f.ts.net"]
       },
