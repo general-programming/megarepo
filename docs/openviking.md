@@ -230,8 +230,9 @@ pod log for `Vault token accepted` or `Vault token rejected`.
 
 The code is `base/vault-auth/vault_auth.py`, which combines OpenViking's built-in
 `api_key` and `oidc` plugins and then starts the normal server. It depends on
-OpenViking internals, so run its tests before merging an image upgrade. They start
-the pinned image with the shipped config and need docker:
+OpenViking internals, so the `openviking` workflow runs its tests on every image
+upgrade; do not merge one while it fails. The tests start the pinned image with the
+shipped config. To run them yourself, with docker:
 
 ```bash
 uv run --no-project --with pytest --with pyyaml --with 'python-jose[cryptography]' \
@@ -263,4 +264,5 @@ none of them need another origin.
 ## Upgrades
 
 The image is pinned by tag and digest in `base/kustomization.yaml`, and Renovate
-opens a pull request for each new release. Run the tests above before merging one.
+opens a pull request for each new release. Merge one only when the `openviking`
+workflow passes.
