@@ -1,0 +1,21 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: ipmi-missing
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: ipmi-missing
+      rules:
+        # Every sea1 node is metal, so each must report. This covers a dead
+        # exporter, a missing pod and a BMC that stopped answering.
+        - alert: IPMIMetricsMissing
+          expr: |
+            count by (dc, cluster, node) (kube_node_info)
+            unless on (node) label_replace(ipmi_up{collector="ipmi"} == 1, "node", "$1", "instance", "(.+)")
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No hardware health from {{ $labels.node }}"
+            description: "ipmi-exporter on {{ $labels.node }} is down, missing or gets no answer from the BMC. A dead PSU on this node cannot alert until it returns, and a PSU alert that clears now is not a repair."

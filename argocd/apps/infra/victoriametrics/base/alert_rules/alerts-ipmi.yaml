@@ -1,0 +1,70 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: ipmi
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: ipmi
+      rules:
+        # A bay left empty or unplugged on purpose is declared with an
+        # ipmi_psu_unused{instance, psu} series; see docs/ipmi-monitoring.md.
+        - record: instance_psu:ipmi_psu_monitored
+          expr: |
+            ipmi_sensor_state{type="Power Supply", name!~".*Redundan.*"}
+            unless on (instance, psu) (ipmi_sensor_state{type="Entity Presence", psu!=""} == 2)
+            unless on (instance, psu) ipmi_psu_unused
+
+        - record: instance:ipmi_psus_healthy:count
+          expr: |
+            count by (dc, cluster, instance) (instance_psu:ipmi_psu_monitored == 0)
+
+        # keep_firing_for outlasts IPMIMetricsMissing's "for", so an exporter
+        # outage never looks like a repaired PSU.
+        - alert: PSUInputLost
+          expr: |
+            (instance_psu:ipmi_psu_monitored == 2)
+            and on (instance, psu) (ipmi_voltage_volts{psu!=""} < 80)
+          for: 2m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} PSU {{ $labels.psu }} has no input power"
+            description: "{{ $labels.name }} on {{ $labels.instance }} is installed but its input is dead: a lost PDU phase, a tripped or switched-off outlet, or a pulled cord. The node is running without power redundancy; do not reboot it or work on its other feed. Check the PDU outlet and cord before suspecting the PSU."
+
+        - alert: PSUFailed
+          expr: |
+            (instance_psu:ipmi_psu_monitored == 2)
+            unless on (instance, psu) (ipmi_voltage_volts{psu!=""} < 80)
+          for: 2m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} PSU {{ $labels.psu }} has failed"
+            description: "The BMC of {{ $labels.instance }} reports {{ $labels.name }} as critical: failed, predicted to fail, misconfigured, or without input on hardware that has no per-PSU voltage sensor. The node may be running without power redundancy; replace the PSU."
+
+        # Clears after a day, so a bay emptied for good stops paging by itself.
+        - alert: PSURemoved
+          expr: |
+            (ipmi_sensor_state{type="Entity Presence", psu!=""} == 2)
+            and on (instance, psu) (min_over_time(ipmi_sensor_state{type="Entity Presence", psu!=""}[1d]) == 0)
+            unless on (instance, psu) ipmi_psu_unused
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} PSU {{ $labels.psu }} is gone from its bay"
+            description: "The BMC of {{ $labels.instance }} saw a PSU in bay {{ $labels.psu }} within the last day and no longer does. Either it was pulled or it died hard enough to drop off the bus."
+
+        - alert: HardwareSensorCritical
+          expr: |
+            {__name__=~"ipmi_(sensor|temperature|fan_speed|voltage|current|power)_state", type!="Entity Presence"} == 2
+            unless on (instance, id) ipmi_sensor_state{type="Power Supply", name!~".*Redundan.*"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }}: {{ $labels.name }} is critical"
+            description: "The BMC of {{ $labels.instance }} reports sensor {{ $labels.name }} (id {{ $labels.id }}) as critical. Check its event log."

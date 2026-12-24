@@ -1,0 +1,9 @@
+modules:
+  default:
+    # Without this FreeIPMI may probe the BMC's I/O ports itself and race ipmi_si.
+    driver: OPENIPMI
+    collector_timeout: 20s
+    collectors: [ipmi, dcmi, chassis, sel, sel-events]
+    custom_args:
+      # "Power Supply 2 Status" instead of a bare "Status" per PSU.
+      ipmi: [--entity-sensor-names]
