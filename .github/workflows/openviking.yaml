@@ -1,0 +1,56 @@
+---
+# Runs the pinned OpenViking image with the shipped config, so an image bump
+# that breaks the auth plugin fails here instead of on the cluster.
+name: openviking
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "argocd/apps/erin-apps/openviking/**"
+      - "bin/vviking"
+      - "bin/tests/test_vviking.py"
+      - "nix/modules/vault-server/certs/**"
+      - ".github/workflows/openviking.yaml"
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: openviking-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Test the auth plugin
+        run: >-
+          uv run --no-project --with pytest==9.1.1 --with pyyaml==6.0.3
+          --with 'python-jose[cryptography]==3.5.0'
+          pytest -q argocd/apps/erin-apps/openviking/tests
+
+  vviking:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      # The system tools come first, so macOS runs its own bash 3.2.
+      - name: Test vviking
+        run: |
+          export PATH="/bin:/usr/bin:$PATH"
+          bash --version | head -1
+          uv run --managed-python --python 3.13 --no-project --with pytest==9.1.1 pytest -q bin/tests/test_vviking.py
