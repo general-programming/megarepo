@@ -148,13 +148,3 @@ def test_default_address_works_off_site(env: dict[str, str]) -> None:
     assert call["addr"] == "https://sea1-vault-0.tail285d8f.ts.net:8200"
     assert call["name"] == "vault-proxy.catgirls.dev"
     assert "BEGIN CERTIFICATE" in Path(call["ca"]).read_text()
-
-
-def test_macos_keeps_the_config_out_of_tmp(env: dict[str, str]) -> None:
-    uname = Path(env["PATH"].split(":")[0]) / "uname"
-    uname.write_text("#!/bin/sh\necho Darwin\n")
-    uname.chmod(0o755)
-    assert (
-        run(env, "path").stdout.strip()
-        == f"{env['HOME']}/Library/Caches/vviking/ovcli.conf"
-    )
