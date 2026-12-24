@@ -69,7 +69,9 @@ matching talosctl (the devenv pins the node version).
 - On sea1, explicitly live-migrate all guests off the source and verify their
   original UIDs, service health and BGP state; see `../kubevirt-vms/SKILL.md`.
   Cordon every not-yet-upgraded node first so guests land on an upgraded one
-  and move once. `barf status <vpn guests>` (uptime continuous, config
+  and move once. The VPN pairs cannot share a host (leaf-1/leaf-2,
+  spine-1/spine-2): target the node without the partner, or the migration stays
+  Pending. `barf status <vpn guests>` (uptime continuous, config
   consistent) works without the ssh agent that `barf device ssh` needs.
 - sea1's `br0` takes the lowest MAC among its ports, so guests joining or
   leaving change the node's MAC. The IPv6 router can keep the old one: the
