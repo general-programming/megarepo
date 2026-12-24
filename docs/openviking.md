@@ -87,13 +87,15 @@ credentials are long-lived, but all they can do is mint this token, and only fro
 
 ### Allow a machine
 
-Access is opt-in. A machine that is not listed cannot mint a token.
+Access is opt-in. A machine that is not listed cannot mint a token. The name in the
+list is only a label: it appears in the logs and in Vault, and need not match the
+hostname.
 
-1. Add its hostname to the `openviking_machines` default in
+1. Add a label to the `openviking_machines` default in
    `terraform/auth/variables.tf`, then run `just plan auth` and `just apply auth`
    in `terraform/`.
 2. On the machine, with `BAO_ADDR` and `BAO_CACERT` set as in the unit below and
-   your own Vault token, run `bin/vviking enroll <hostname>`. This stores the
+   your own Vault token, run `bin/vviking enroll <label>`. This stores the
    AppRole credentials in `~/.config/vviking`. Your token is not kept.
 3. Refresh the token every five minutes with a systemd user timer. Adjust the two
    checkout paths, and `PATH` if `bao` is installed elsewhere:
@@ -136,7 +138,7 @@ Remove it from `openviking_machines` and apply. It can no longer mint tokens, an
 the last one it holds expires within 15 minutes. To act before the next apply:
 
 ```bash
-vault write identity/entity/name/openviking-<hostname> disabled=true
+vault write identity/entity/name/openviking-<label> disabled=true
 ```
 
 ### Which user a machine acts as
@@ -155,7 +157,7 @@ To give one machine its own memories, create a user for it and map on the
 }
 ```
 
-A machine missing from `mapping` maps to a user with its own hostname, and is
+A machine missing from `mapping` maps to a user named after its label, and is
 rejected if there is no such user.
 
 ### How a token is checked
