@@ -52,10 +52,10 @@ returns 0.
 
 ## Mutable image tags
 
-Digest-pinned: 10 of 113 unique images. Running on
+Digest-pinned: 11 of 113 unique images. Running on
 moving tags: `library/debian:latest`, `docker.io/clickhouse/clickhouse-keeper:latest`,
 `lscr.io/linuxserver/deluge:latest`, `matrixdotorg/synapse:latest`,
-`crazymax/rrdcached:edge`, `ghcr.io/volcengine/openviking:latest`,
+`crazymax/rrdcached:edge`,
 `ghcr.io/general-programming/megarepo/{librenms,coder-nix-workspace}:latest`. `renovate.json` sets no
 `pinDigests`. Pin `repo:tag@sha256:...` and let Renovate raise the bumps,
 first-party `general-programming` images and base images first.

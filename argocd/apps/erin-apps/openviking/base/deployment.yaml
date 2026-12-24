@@ -19,8 +19,8 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: openviking
-          image: ghcr.io/volcengine/openviking:latest
-          imagePullPolicy: Always
+          image: ghcr.io/volcengine/openviking
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 1933
               name: http

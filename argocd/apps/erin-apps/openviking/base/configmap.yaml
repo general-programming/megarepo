@@ -25,8 +25,9 @@ data:
         "host": "0.0.0.0",
         "port": 1933,
         "workers": 1,
+        "auth_mode": "api_key",
         "root_api_key": "${OPENVIKING_ROOT_API_KEY}",
-        "cors_origins": ["*"]
+        "cors_origins": ["https://openviking.tail285d8f.ts.net"]
       },
       "embedding": {
         "max_concurrent": 10,
