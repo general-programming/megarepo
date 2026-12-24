@@ -41,7 +41,7 @@ def env(tmp_path: Path) -> dict[str, str]:
             print("secret")
         elif "identity/oidc/token/openviking" in path:
             b64 = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
-            ttl = int(os.environ.get("_TTL", "900"))
+            ttl = int(os.environ.get("_TTL", "43200"))
             claims = {"sub": "entity-1", "machine": "box", "exp": int(time.time()) + ttl}
             print(b64({"alg": "RS256"}) + "." + b64(claims) + ".c2ln")
         """)
@@ -118,7 +118,7 @@ def test_write_reuses_a_fresh_token_and_renews_an_old_one(env: dict[str, str]) -
     run(env, "write")
     assert len(calls(env, "auth/approle/login")) == 1
     run(env, "logout")
-    run(env, "write", _TTL="500")
+    run(env, "write", _TTL="21000")
     run(env, "write")
     assert len(calls(env, "auth/approle/login")) == 3
 
@@ -126,7 +126,7 @@ def test_write_reuses_a_fresh_token_and_renews_an_old_one(env: dict[str, str]) -
 def test_failures_keep_the_current_config(env: dict[str, str]) -> None:
     assert "not enrolled" in run(env, "write").stderr
     run(env, "enroll", "box")
-    run(env, "write", _TTL="500")
+    run(env, "write", _TTL="21000")
     before = run(env, "path").stdout.strip()
     content = Path(before).read_text()
     for failure in ("approle/login", "oidc/token"):

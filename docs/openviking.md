@@ -9,7 +9,7 @@ without one.
 The MCP endpoint alone is also public, at `https://viking.owo.me/mcp`, for hosted
 clients that cannot join the tailnet. See [Public MCP endpoint](#public-mcp-endpoint).
 
-Services use API keys. Machines use 15-minute tokens issued by Vault. Both work
+Services use API keys. Machines use 12-hour tokens issued by Vault. Both work
 at the same time.
 
 ## Which credential to use
@@ -110,8 +110,9 @@ hostname.
    bin/vviking write && bin/vviking status
    ```
 
-3. Refresh the token every five minutes, with [systemd](#linux-timer) on Linux or
-   [launchd](#macos-timer) on macOS.
+3. Run `vviking write` every five minutes, with [systemd](#linux-timer) on Linux or
+   [launchd](#macos-timer) on macOS. It replaces the token once less than six hours
+   are left, and does nothing before that.
 4. Add this to your shell profile, with the path to your checkout, and remove any
    key from `~/.openviking/ovcli.conf`:
 
@@ -194,11 +195,46 @@ which `vviking` does not use. Set `BAO_ADDR` to use another address.
 ### Remove a machine
 
 Remove it from `openviking_machines` and apply. It can no longer mint tokens, and
-the last one it holds expires within 15 minutes. To act before the next apply:
+but one it already holds works for up to 12 hours. To act before the next apply:
 
 ```bash
 vault write identity/entity/name/openviking-<label> disabled=true
 ```
+
+This also stops only new tokens.
+
+### Cut off tokens at once
+
+OpenViking checks a token's signature and does not ask Vault about it again, so the
+only way to end one early is to replace the signing key. That cuts off every machine
+until it mints a new token. API keys are not affected.
+
+1. If a machine is compromised, remove or disable it first, as above. Otherwise it
+   can mint a new token.
+2. Delete the role and its key, then create them again from `terraform/`:
+
+   ```bash
+   vault delete identity/oidc/role/openviking
+   vault delete identity/oidc/key/openviking
+   just plan auth    # should only create these two
+   just apply auth
+   ```
+
+3. Restart OpenViking, which remembers signing keys for up to an hour:
+
+   ```bash
+   kubectl -n openviking delete pod -l app=openviking
+   ```
+
+4. On each remaining machine, replace the token. `vviking` only looks at the expiry
+   time, so the timer does not notice that a token was cut off:
+
+   ```bash
+   bin/vviking logout && bin/vviking write
+   ```
+
+Rotating the key with `verification_ttl=0` is not enough. It drops only the current
+key, and tokens signed before the last daily rotation use the one before it.
 
 ### Which user a machine acts as
 
@@ -219,6 +255,24 @@ To give one machine its own memories, create a user for it and map on the
 A machine missing from `mapping` maps to a user named after its label, and is
 rejected if there is no such user.
 
+### How long a token lasts
+
+Three values have to agree. Vault refuses a role `ttl` above the key's
+`verification_ttl`, and OpenViking refuses a token that lasts longer than
+`MAX_LIFETIME_SECS`.
+
+| Setting | File | Value |
+| --- | --- | --- |
+| Role `ttl` | `terraform/auth/openviking_machines.tf` | 12 hours |
+| Key `verification_ttl` | `terraform/auth/openviking_machines.tf` | 13 hours |
+| `MAX_LIFETIME_SECS` | `base/vault-auth/vault_auth.py` | 12 hours |
+
+To lengthen the token, deploy the server change before applying Terraform. To
+shorten it, run `vault write identity/oidc/role/openviking ttl=<seconds>` before
+applying, because Terraform changes the key first and Vault refuses that while the
+role's `ttl` is higher. Then replace each machine's token, as in step 4 above,
+before deploying the lower server limit.
+
 ### How a token is checked
 
 A credential whose first segment decodes to a JSON object is a JWT. It is then
@@ -226,7 +280,7 @@ accepted or rejected as one, and never tried as an API key. The server checks:
 
 - the RS256 signature, against the signing keys Vault publishes
 - the issuer, the `openviking` audience and the expiry, all of which must be present
-- that the lifetime is at most an hour and the `machine` claim is not empty
+- that the lifetime is at most 12 hours and the `machine` claim is not empty
 
 Each request logs the machine and its Vault entity ID, never the token. Search the
 pod log for `Vault token accepted` or `Vault token rejected`.

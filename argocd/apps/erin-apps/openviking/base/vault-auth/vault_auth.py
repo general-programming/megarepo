@@ -31,7 +31,7 @@ logger = get_logger("openviking.vault_auth")
 CA_FILE = os.environ.get("OPENVIKING_VAULT_CA_FILE", "/app/vault-auth/vault-ca.pem")
 ALGORITHM = "RS256"
 REQUIRED_CLAIMS = ("iss", "aud", "iat", "exp", "sub", "machine")
-MAX_LIFETIME_SECS = 3600
+MAX_LIFETIME_SECS = 43200
 JWKS_MAX_AGE_SECS = 3600
 JWKS_RETRY_SECS = 10
 

@@ -298,6 +298,12 @@ def test_invalid_tokens_are_rejected(server: Server) -> None:
     assert server.status(DATA, valid) == 200
 
 
+def test_token_lifetime_limit(server: Server) -> None:
+    now = int(time.time())
+    assert server.status(DATA, server.token(iat=now, exp=now + 43200)) == 200
+    assert server.status(DATA, server.token(iat=now, exp=now + 43201)) == 401
+
+
 def test_user_key(server: Server) -> None:
     assert server.status(DATA, server.user_key) == 200
     assert server.status(DATA) == 401

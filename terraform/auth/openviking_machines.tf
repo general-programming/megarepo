@@ -15,10 +15,11 @@ locals {
 }
 
 resource "vault_identity_oidc_key" "openviking" {
-  name               = "openviking"
-  algorithm          = "RS256"
-  rotation_period    = 86400
-  verification_ttl   = 3600
+  name            = "openviking"
+  algorithm       = "RS256"
+  rotation_period = 86400
+  # Longer than the token below, so one minted just before a rotation stays valid.
+  verification_ttl   = 46800
   allowed_client_ids = [local.openviking_audience]
 }
 
@@ -26,7 +27,8 @@ resource "vault_identity_oidc_role" "openviking" {
   name      = "openviking"
   key       = vault_identity_oidc_key.openviking.name
   client_id = local.openviking_audience
-  ttl       = 900
+  # OpenViking refuses anything longer: MAX_LIFETIME_SECS in vault_auth.py.
+  ttl = 43200
 
   # Renders "" for an entity that is not a listed machine, which OpenViking rejects.
   template = "{\"machine\": {{identity.entity.metadata.openviking_machine}}}"
