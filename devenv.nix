@@ -49,12 +49,12 @@ let
 
   # Pinned to the version the Talos nodes run (nixpkgs lags); config rendering and
   # rotate-ca need a matching client. Bump talosctlVersion + talosctlHashes together.
-  talosctlVersion = "1.14.6";
+  talosctlVersion = "1.14.9";
   talosctlHashes = {
-    x86_64-linux = "sha256-Eazef3V4/+nL5vuDSbNFlQZfWX3ghCYVmC41CzZd6Yc=";
-    aarch64-linux = "sha256-/SLgZ414MQVkbYJMI+5Fz3pX9zftridMpBN20DpN72U=";
-    x86_64-darwin = "sha256-y0YOOI3gBijX1CvrbKA3YDAlGVwFEV3p7CVEKocKoe0=";
-    aarch64-darwin = "sha256-3SkHmHAtYM6MH1n0wiPVvbycBjjbRamCfX9stL1KPzk=";
+    x86_64-linux = "sha256-CKkJ1E8BuegIc0zvTQbIlouYxFGK8qJvmLy9IcfhEvg=";
+    aarch64-linux = "sha256-51RQZhuMOoFCcv7rtzwgar5sNaahTnriQRugrO+DUSk=";
+    x86_64-darwin = "sha256-wMMg1bl24y1GqNsfc68BokbClUJKV0coCznc8vN2T20=";
+    aarch64-darwin = "sha256-KiRSZW4n4CHjR7W3HDZxDFnsZgwNnNNCEl0Lid+bg+o=";
   };
   talosctlPlatform = {
     x86_64-linux = "linux-amd64";

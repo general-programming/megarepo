@@ -1,6 +1,6 @@
 # Talos config generation
 
-Both clusters (Talos v1.14.6, Kubernetes v1.37.2, config contract v1.13) render
+Both clusters (Talos v1.14.9, Kubernetes v1.37.2, config contract v1.13) render
 their machine configs with plain `talosctl` behind `infrastructure/talos/justfile`.
 This records how the tree works, why it is plain talosctl, and what is still open.
 Tags: **[P]** primary source, **[T]** tested here, **[S]** secondary or unverified.
