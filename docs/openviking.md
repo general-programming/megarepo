@@ -6,6 +6,9 @@ credential, sent as `X-API-Key: <value>` or `Authorization: Bearer <value>`. Onl
 `/health`, `/ready`, `/docs`, `/openapi.json` and the static Studio files answer
 without one.
 
+The MCP endpoint alone is also public, at `https://viking.owo.me/mcp`, for hosted
+clients that cannot join the tailnet. See [Public MCP endpoint](#public-mcp-endpoint).
+
 Services use API keys. Machines use 15-minute tokens issued by Vault. Both work
 at the same time.
 
@@ -254,6 +257,32 @@ token expires, as long as the pod had already fetched the keys.
 
 - A user cannot rotate their own key; an administrator does it as shown above.
 - Download and upload links always carry the plain user role.
+
+## Public MCP endpoint
+
+`https://viking.owo.me/mcp` reaches the same server through Cloudflare, the
+`sea1-traefik` tunnel and Traefik (`sea1/ingress-public.yaml`). It needs a user key,
+sent as `Authorization: Bearer <key>`. The root key is refused there, as it is on
+the tailnet. Every other path on that hostname returns 404.
+
+A user key allows everything the MCP tools can do: read, write and delete that
+user's memories, and read credentials saved with `privacy_upsert`. Its own key can
+be read back too. Give each hosted client its own user with the `user` role, and
+revoke that key if the client no longer needs it.
+
+- **Rate limit:** 10 requests a second for each client address, with bursts of 50,
+  counted separately by each Traefik pod. Beyond that the answer is 429. IPv6
+  clients are counted by /64.
+- **Long calls:** the server sends a keep-alive every 15 seconds while a tool runs,
+  so slow calls are not cut off as idle.
+- **File links do not work from outside:** the `download` tool, and `add_resource` and
+  `add_skill` for local files, return a link to `/api/v1/...`, which is not public.
+  Text and URLs are unaffected, because they stay inside `/mcp`.
+- **Logs:** Traefik's access log records the client address and user agent, and
+  drops the `Authorization` header.
+
+To close the public endpoint, remove `ingress-public.yaml` from
+`sea1/kustomization.yaml`. The tailnet address is not affected.
 
 ## Browser access
 

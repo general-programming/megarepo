@@ -24,3 +24,10 @@ spec:
           tailscale.com/parent-resource: openviking
           tailscale.com/parent-resource-ns: openviking
           tailscale.com/parent-resource-type: ingress
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: traefik-helm-traefik
+          app.kubernetes.io/name: traefik
