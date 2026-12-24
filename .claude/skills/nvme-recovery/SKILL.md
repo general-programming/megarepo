@@ -562,7 +562,13 @@ SBL console → either boot mode 4 `LOAD_N_GO` (`beqi a12,4` at `0x7ffaae2d`
 jumps over **both** `ball` crash tests *and* the empty-System-Area door) or
 write `0x80000008` into EEPROM SA section 6, copy 0, word 0.
 
-So: **none known in band; one plausible route with physical access.** Do not
+☠ **`LOAD_N_GO` wipes the drive unless the stored marker is 1 or 2.** Any other
+marker gives startup type 0, the first-time startup that rebuilds the mapping
+tables. A drive that crashed while running has no stored marker, because startup
+erases it (`docs/sn200-data-recovery.md`, top).
+
+So: **none known in band; the only route that keeps the data needs physical
+access and a way to write the marker record, which nobody has found.** Do not
 run a destructive recovery on a drive whose contents matter without weighing
 that first. In the SBL console never type `I2CErase` (destroys FRU/VPD) or
 `LogicTrap` (deliberate crash), and set exact name matching — under flexible

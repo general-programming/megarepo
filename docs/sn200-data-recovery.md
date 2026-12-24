@@ -14,6 +14,28 @@ Every claim below is labelled **PROVEN** (decoded from the image, from a functio
 entry), **INFERRED** (consistent with the evidence, one step of reasoning), or
 **SPECULATIVE** (a guess, flagged so you can price it).
 
+> ☠ **Do not use `LOAD_N_GO` on a drive whose data matters. It can wipe it.**
+> Earlier revisions said its failures were all "no progress, not data gone".
+> That was wrong.
+>
+> - `LOAD_N_GO` skips the crash test, but the boot then follows the **stored
+>   marker** (`0x7ffaae69`). Only marker 1 (clean) or 2 (power-fail) gives a
+>   startup that keeps the data. Markers 0, 3, 4, 5, 6 and 7 all give startup
+>   mode **0**, `FIRST STARTUP`. Marker 9 stays latched.
+> - Mode 0 is **not** the mode a healthy drive uses; that is mode 1. Mode 0 is
+>   the first-time startup that `sn200-firmware-re.md` §13.7 traces to zeroed
+>   mapping tables and newly created namespaces. The re-init that zeroed a drive
+>   on 2026-08-04 uses the same mode.
+> - Every startup except modes 3 and 6 **erases** the stored marker record just
+>   before `SYS: Inited` (`0x7ffa749a`..`0x7ffa74aa`: verb 3, section 6; modes 3
+>   and 6 branch past it at `0x7ffa7259` and `0x7ffa7261`). So a drive that
+>   crashed **while running** has no stored marker. `LOAD_N_GO` then takes the
+>   marker-0 path, or the `CellCare mismatch` re-init if the read returns erased
+>   bytes. Both end in mode 0.
+>
+> **PROVEN** statically in `KNGND122`; never run on hardware. Read the stored
+> marker before considering this route, and stop unless it is 1 or 2.
+
 ---
 
 ## 0-. PRACTICALITY VERDICT — read before spending any more effort here
@@ -41,7 +63,8 @@ other analysis — but stop treating the console as a recovery plan.
 
 Retained because it is still true and still useful: `MemWrite 0x7ff9ff64 4`
 **does** stick (§8.1 disproved the "SBL rewrites it at handoff" risk), so if a
-drive ever *is* on a bench for another reason, the procedure below is sound.
+drive ever *is* on a bench for another reason, the procedure below does boot it —
+but read the warning above first: it can cost the data.
 
 ---
 
@@ -72,14 +95,16 @@ recommends. They are new, and two of them are bad news.
    redone for every boot.** **PROVEN** (§2.2 of logic-escapes).
    → Plan the data copy as one long window with resumable tooling.
 
-3. **`LOAD_N_GO` does not give you a read-only drive — it gives you a fully
-   normal one.** Boot mode 4 lands in startup mode **0**, the same mode a healthy
-   drive uses: writes accepted, garbage collection running, and a background
-   thread that deliberately **writes the running firmware image into EEPROM slots
-   1–5** (`0x7ffa376f`..`0x7ffa37a3`). **PROVEN.** Freezing the drive is then the
+3. **`LOAD_N_GO` does not give you a read-only drive — it gives you a writable
+   one, and usually an empty one.** Unless the stored marker is 1 or 2, boot mode
+   4 lands in startup mode **0**, the first-time startup that rebuilds the
+   mapping tables (see the warning above). Writes are accepted, garbage
+   collection runs, and a background thread deliberately **writes the running
+   firmware image into EEPROM slots 1–5** (`0x7ffa376f`..`0x7ffa37a3`). **PROVEN.** Freezing the drive is then the
    *host's* job, not the firmware's.
 
-Net: the executable route is `LOAD_N_GO` + host-enforced read-only. The
+Net: the executable route is `LOAD_N_GO` + host-enforced read-only, and it keeps
+the data only if the stored marker is 1 or 2. The
 firmware-enforced read-only route (marker 8) is blocked on a write primitive
 nobody has found yet, and probably needs an SPI clip and a CRC we have not
 reversed.
@@ -339,28 +364,28 @@ unit and a spare HHHL exists, rehearse everything on the HHHL first.
 ## 3. Which option is safer: `LOAD_N_GO` or marker 8?
 
 Short answer: **marker 8 is the safer *outcome*; `LOAD_N_GO` is the only
-*executable* option.** Do `LOAD_N_GO` and enforce read-only from the host.
+*executable* option, and it can wipe the drive** (see the warning at the top).
 
 | | boot mode 4 `LOAD_N_GO` | marker 8 `READ ONLY` |
 |---|---|---|
 | How it is set | `MemWrite 0x7ff9ff64 4` at the SBL console | write `0x80000008` to EEPROM SA section 6 word 0, **both copies** |
 | Is there a command that does it? | **Yes** — `MemWrite` is in the SBL help text | **No known one.** No `WriteSpi` exists (§4.2) |
 | Latch bypassed? | Yes — jumps over both `ball` tests *and* the empty-SA door (`0x7ffaae2d`). **PROVEN** | **No — and this is fatal.** A crash bit forces the marker to 9 at `0x7ffaaf02` before the dispatch, discarding the 8. **PROVEN** |
-| Resulting startup mode | **0** (identical to a healthy drive) | **3** `READ ONLY STARTUP` |
+| Resulting startup mode | 1 or 2 if the stored marker is 1 or 2; otherwise **0**, first-time startup, which **loses the data** | **3** `READ ONLY STARTUP` |
 | Writes refused by firmware? | **No.** Full read/write | **Yes**, at the admin/IO layer, with L2P restored |
 | Does the drive write to itself? | **Yes** — GC/wear-levelling resume, journal updates, and the post-`LOAD_N_GO` thread writes the firmware image into EEPROM slots 1–5. **PROVEN** | Should be minimal. **INFERRED** |
 | Survives a power cycle? | **No** — one boot only | **Yes** — it is EEPROM state |
 | Blocked by | the latch is re-armed on media every boot, so repeat per boot | no write primitive; SA-journal CRC unreversed |
-| Risk if it goes wrong | a bad `MemWrite` hangs the loader → this drive stays dead. Cannot reach user data | an inconsistent/CRC-wrong section 6 could make the drive unbootable, or trip the "Unexpected empty System Area" path |
+| Risk if it goes wrong | a bad `MemWrite` hangs the loader → this drive stays dead. **A boot that works can still wipe the data**, through startup mode 0 | an inconsistent/CRC-wrong section 6 could make the drive unbootable, or trip the "Unexpected empty System Area" path |
 
 ### 3.1 Does `LOAD_N_GO` risk writes to a drive we want frozen? — Yes.
 
-Say it plainly: **`LOAD_N_GO` un-freezes the drive completely.** Startup mode 0 is
-the normal mode. Background GC will relocate blocks; the journal will be written;
-the firmware will rewrite EEPROM slots 1–5. None of that targets user LBAs, and
-none of it is a wipe — but it is not the "mount read-only" posture the brief
-wanted, and if the NAND is genuinely marginal, GC touching it is a real (if small)
-risk. **PROVEN for the writes; SPECULATIVE for whether GC can hurt you.**
+Say it plainly: **`LOAD_N_GO` un-freezes the drive completely.** At best
+it is a normal startup (mode 1 or 2). Startup mode 0 is a **wipe**, not the normal
+mode. Even in the best case, background GC will relocate blocks, the journal will
+be written, and the firmware will rewrite EEPROM slots 1–5. None of that targets
+user LBAs, but it is not the "mount read-only" posture the brief wanted, and if
+the NAND is genuinely marginal, GC touching it is a real (if small) risk. **PROVEN for the writes; SPECULATIVE for whether GC can hurt you.**
 
 Mitigations, all host-side, all cheap:
 
@@ -544,10 +569,12 @@ the boot rather than restarting it has not been determined from the image. Try
 `SBL` first; if the banner sequence restarts from `MBL: Starting`, the write is
 gone and you have learned the exit is wrong, at no cost.
 
-**Success looks like:** `SYS: Load-n-go boot override of failed shutdown.`
-(StrId 3043) or simply `SYS: First time startup` / `SYS: Normal startup`, and
-**not** `SYS: Post Crash startup` (StrId 1273). The startup-type name is printed
-from StrIds 303–309, so you will see `NORMAL`/`FIRST` rather than `INVALID`.
+**Success looks like:** `SYS: Normal startup` or `SYS: PFAIL startup`, and **not**
+`SYS: Post Crash startup` (StrId 1273). `SYS: Load-n-go boot override of failed
+shutdown.` (StrId 3043), `SYS: First time startup` and `SYS: Drive re-init` all
+mean startup mode 0: **the data is being lost**. The startup-type name is printed
+from StrIds 303–309, so look for `NORMAL` or `RECOVERY`, not `FIRST` or
+`INVALID`.
 **PROVEN** that these are the strings; **INFERRED** which one you get.
 
 ### 4.4 If you get marker 8 instead (the read-only variant)
@@ -591,10 +618,10 @@ is the option.
 
 ### 5.1 What the host sees
 
-After a successful mode-0 boot the drive should enumerate normally: `state=live`,
-`/dev/nvmeXn1` present, full 7.68 TB, GPT and filesystem intact (rows 3 and 5 of
-`sn200-field-evidence.md` show exactly this shape after a recovery). **INFERRED**
-— the field rows were recovered by other means, but mode 0 is mode 0.
+After a mode-1 or mode-2 boot the drive should enumerate normally: `state=live`,
+`/dev/nvmeXn1` present, full 7.68 TB, GPT and filesystem intact. **INFERRED.** A
+mode-0 boot also enumerates normally, but empty: every field recovery that checked
+the data found zeros.
 
 It is a normal NVMe block device. `dd`, `ddrescue`, `nvme`, `blkid`, `mount` all
 work. There is no special access path.
@@ -818,5 +845,6 @@ on the way in. Because the trap re-arms from media on every power cycle, treat t
 result as a single copy window: freeze the device from the host, capture the
 metadata in the first seconds, and image with `ddrescue` and a mapfile so an
 interruption costs minutes and not 7.68 TB. Rehearse the whole thing on a spare
-latched drive first. The failure modes are all "no progress", not "data gone" —
-except the two commands in §4.1 that must never be typed.
+latched drive first. The failure modes include "data gone": unless
+the stored marker is 1 or 2, the boot itself is a first-time startup (see the
+warning at the top). The two commands in §4.1 must also never be typed.
