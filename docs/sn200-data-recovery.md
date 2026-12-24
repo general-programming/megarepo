@@ -99,11 +99,12 @@ recommends. They are new, and two of them are bad news.
    one, and usually an empty one.** Unless the stored marker is 1 or 2, boot mode
    4 lands in startup mode **0**, the first-time startup that rebuilds the
    mapping tables (see the warning above). Writes are accepted, garbage
-   collection runs, and a background thread that deliberately **writes the running firmware image into EEPROM slots
-   1–5** (`0x7ffa376f`..`0x7ffa37a3`). **PROVEN.** Freezing the drive is then the
+   collection runs, and a background thread deliberately **writes the running
+   firmware image into EEPROM slots 1–5** (`0x7ffa376f`..`0x7ffa37a3`). **PROVEN.** Freezing the drive is then the
    *host's* job, not the firmware's.
 
-Net: the executable route is `LOAD_N_GO` + host-enforced read-only. The
+Net: the executable route is `LOAD_N_GO` + host-enforced read-only, and it keeps
+the data only if the stored marker is 1 or 2. The
 firmware-enforced read-only route (marker 8) is blocked on a write primitive
 nobody has found yet, and probably needs an SPI clip and a CRC we have not
 reversed.
