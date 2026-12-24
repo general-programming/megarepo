@@ -15,3 +15,4 @@ resources:
   - alerts-ceph-deadman.yaml
   - alerts-kata.yaml
   - alerts-node-health.yaml
+  - alerts-ipmi-missing.yaml

@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ipmi-exporter
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: ipmi-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ipmi-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ipmi-exporter
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: ipmi-exporter
+          image: quay.io/prometheuscommunity/ipmi-exporter
+          args:
+            - --config.file=/etc/ipmi-exporter/ipmi.yml
+          ports:
+            - name: metrics
+              containerPort: 9290
+          # The device cgroup only opens /dev/ipmi0 to a privileged container.
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+          readinessProbe:
+            httpGet:
+              path: /
+              port: metrics
+          livenessProbe:
+            httpGet:
+              path: /
+              port: metrics
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ipmi-exporter
+              readOnly: true
+            # FreeIPMI caches the sensor list here and fails without it.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: ipmi-exporter
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

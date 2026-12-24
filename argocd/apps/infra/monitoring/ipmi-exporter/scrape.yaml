@@ -1,0 +1,24 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: ipmi-exporter
+  namespace: monitoring
+spec:
+  jobLabel: app.kubernetes.io/name
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ipmi-exporter
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 1m
+      scrapeTimeout: 50s
+      relabelConfigs:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
+        # A pod roll must not start a new series, or firing alerts re-notify.
+        - action: labeldrop
+          regex: pod
+      metricRelabelConfigs:
+        - sourceLabels: [name]
+          regex: Power Supply (\d+) .+
+          targetLabel: psu

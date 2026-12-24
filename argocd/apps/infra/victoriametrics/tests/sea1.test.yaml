@@ -3,6 +3,7 @@ rule_files:
   - ../sea1/alerts-kata.yaml
   - ../sea1/alerts-kubevirt.yaml
   - ../sea1/alerts-node-health.yaml
+  - ../sea1/alerts-ipmi-missing.yaml
 # vmalert-tool runs every group at this interval, ignoring the group's own; these run at 30s.
 evaluation_interval: 30s
 tests:
@@ -265,3 +266,30 @@ tests:
         exp_samples:
           - labels: 'node:kube_pod_overhead_cpu_cores:sum{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
             value: 0
+
+  - name: node without BMC data, node whose BMC stopped answering
+    interval: 1m
+    input_series:
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+        values: '1x30'
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1"}'
+        values: '1x30'
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-2"}'
+        values: '1x30'
+      - series: 'ipmi_up{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",collector="ipmi"}'
+        values: '1x30'
+      - series: 'ipmi_up{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",collector="ipmi"}'
+        values: '0x30'
+      - series: 'ipmi_up{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",collector="sel"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: IPMIMetricsMissing
+        groupname: ipmi-missing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: IPMIMetricsMissing
+        groupname: ipmi-missing
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1}
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2}

@@ -1,0 +1,207 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+# Labels and readings copy what the sea1 R640s report.
+rule_files:
+  - ../base/alert_rules/alerts-ipmi.yaml
+evaluation_interval: 1m
+tests:
+  - name: psu loses its input, as when a PDU breaker trips
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="79",name="Power Supply 1 Status",type="Power Supply",psu="1"}'
+        values: '0x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="59",name="Power Supply 1 Voltage 1",psu="1"}'
+        values: '208x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="41",name="Power Supply 1 Presence",type="Entity Presence",psu="1"}'
+        values: '0x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '0x10 2x50'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '208x10 4x50'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="79",name="Power Supply 1 Status",type="Power Supply",psu="1"}'
+        values: '0x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="59",name="Power Supply 1 Voltage 1",psu="1"}'
+        values: '208x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="41",name="Power Supply 1 Presence",type="Entity Presence",psu="1"}'
+        values: '0x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '0x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '208x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x60'
+    metricsql_expr_test:
+      - expr: instance:ipmi_psus_healthy:count
+        eval_time: 20m
+        exp_samples:
+          - labels: 'instance:ipmi_psus_healthy:count{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0"}'
+            value: 1
+          - labels: 'instance:ipmi_psus_healthy:count{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1"}'
+            value: 2
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "80", name: Power Supply 2 Status, type: Power Supply, psu: "2"}
+      - eval_time: 20m
+        alertname: PSUFailed
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PSURemoved
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: HardwareSensorCritical
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: psu input comes back
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '2x10 0x50'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '4x10 208x50'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "80", name: Power Supply 2 Status, type: Power Supply, psu: "2"}
+      - eval_time: 40m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: psu fails with good input, or without a voltage sensor to tell
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="79",name="Power Supply 1 Status",type="Power Supply",psu="1"}'
+        values: '2x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="59",name="Power Supply 1 Voltage 1",psu="1"}'
+        values: '208x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="41",name="Power Supply 1 Presence",type="Entity Presence",psu="1"}'
+        values: '0x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="79",name="Power Supply 1 Status",type="Power Supply",psu="1"}'
+        values: '2x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="41",name="Power Supply 1 Presence",type="Entity Presence",psu="1"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PSUFailed
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "79", name: Power Supply 1 Status, type: Power Supply, psu: "1"}
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-1, id: "79", name: Power Supply 1 Status, type: Power Supply, psu: "1"}
+      - eval_time: 10m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: declared unused psu and always-empty bay stay quiet
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '2x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '4x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x60'
+      - series: 'ipmi_psu_unused{instance="sea1-k8s-0",psu="2"}'
+        values: '1x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '2x60'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '0x60'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '2x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: PSUFailed
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: PSURemoved
+        groupname: ipmi
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: HardwareSensorCritical
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: psu gone from its bay pages for a day
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '0x20 0x2000'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '208x20 0x2000'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x20 2x2000'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: PSURemoved
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "42", name: Power Supply 2 Presence, type: Entity Presence, psu: "2"}
+      - eval_time: 30h
+        alertname: PSURemoved
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: lost-input alert outlives the exporter until the missing alert takes over
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="80",name="Power Supply 2 Status",type="Power Supply",psu="2"}'
+        values: '2x20 _x100'
+      - series: 'ipmi_voltage_volts{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="60",name="Power Supply 2 Voltage 2",psu="2"}'
+        values: '4x20 _x100'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="42",name="Power Supply 2 Presence",type="Entity Presence",psu="2"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 32m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "80", name: Power Supply 2 Status, type: Power Supply, psu: "2"}
+      - eval_time: 60m
+        alertname: PSUInputLost
+        groupname: ipmi
+        exp_alerts: []
+
+  - name: other sensors warn, absent cards do not
+    interval: 1m
+    input_series:
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="81",name="System Board CMOS Battery",type="Battery"}'
+        values: '2x30'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="44",name="Add-in Card 3 Presence",type="Entity Presence"}'
+        values: '2x30'
+      - series: 'ipmi_sensor_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-0",id="67",name="System Board PS Redundancy",type="Power Supply"}'
+        values: '2x30'
+      - series: 'ipmi_temperature_state{dc="sea1",cluster="sea1-k8s",instance="sea1-k8s-1",id="1",name="System Board Inlet Temp"}'
+        values: '2x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HardwareSensorCritical
+        groupname: ipmi
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "81", name: System Board CMOS Battery, type: Battery}
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-0, id: "67", name: System Board PS Redundancy, type: Power Supply}
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, instance: sea1-k8s-1, id: "1", name: System Board Inlet Temp}
+      - eval_time: 10m
+        alertname: PSUFailed
+        groupname: ipmi
+        exp_alerts: []
