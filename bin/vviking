@@ -2,7 +2,7 @@
 # vviking — OpenViking credentials from short-lived Vault identity tokens.
 #
 # Each allowed machine has its own Vault AppRole. vviking logs in with it, mints
-# a 15-minute JWT and hands it to OpenViking clients, so no long-lived
+# a 12-hour JWT and hands it to OpenViking clients, so no long-lived
 # OpenViking key is stored on the machine.
 #
 #   vviking enroll <machine>   # once, with your own Vault token: store the AppRole here
@@ -37,9 +37,9 @@ CONFIG="${CACHE_DIR}/ovcli.conf"
 CA_FILE="$(dirname "$SELF")/../argocd/apps/erin-apps/openviking/base/vault-auth/vault-ca.pem"
 MINT_PATH="identity/oidc/token/openviking"
 
-# A client may hold a token for a while after reading it, so keep ten minutes
-# of the fifteen in hand. A five-minute timer then never lets one lapse.
-RENEW_MARGIN_SECS=600
+# Renew at half of the twelve hours, so a machine that loses Vault, or sleeps,
+# still has at least six in hand. Until then a timer run does nothing.
+RENEW_MARGIN_SECS=21600
 
 die() { printf 'vviking: %s\n' "$*" >&2; exit 1; }
 
@@ -146,8 +146,8 @@ cmd_status() {
     token="$(current_token)"
     [ -n "$token" ] || { echo "no token"; return 1; }
     left="$(remaining "$token")"
-    printf 'machine=%s entity=%s %dm%02ds left\n' \
-        "$(claim "$token" machine)" "$(claim "$token" sub)" "$((left / 60))" "$((left % 60))"
+    printf 'machine=%s entity=%s %dh%02dm left\n' \
+        "$(claim "$token" machine)" "$(claim "$token" sub)" "$((left / 3600))" "$((left % 3600 / 60))"
 }
 
 case "${1:-}" in
