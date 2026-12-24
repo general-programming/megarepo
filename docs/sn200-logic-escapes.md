@@ -33,7 +33,13 @@ except the physical wiring.**
 > the "write EEPROM section 6" arm has nothing to execute it; a crash latch forces
 > the marker to 9 at `0x7ffaaf02`, so marker 8 would be discarded anyway; and
 > `LOAD_N_GO` lands in startup mode 0, i.e. a fully writable drive, not a
-> read-only one. `LOAD_N_GO` is still the escape — just not a read-only posture.
+> read-only one.
+>
+> ☠ **`LOAD_N_GO` is not a data-preserving escape.** Startup mode 0 is the
+> first-time startup that rebuilds the mapping tables, not a normal boot. Unless
+> the stored marker is 1 or 2, `LOAD_N_GO` ends there. A drive that crashed while
+> running has no stored marker, because startup erases it. See the warning at the
+> top of `sn200-data-recovery.md`.
 
 The pieces, each PROVEN separately and now joined:
 
@@ -149,7 +155,8 @@ other type, including `READ ONLY`, sails through it.
    with the admin interface fully open and the L2P restored. See §3.
 3. **A load-n-go boot of a drive whose shutdown never finished writes mode 0** —
    i.e. it is treated as an ordinary first-time boot, with the marker cleared
-   (`s32i.n a6,a7,0x0` at `0x7ffaaf78`, `a6 == 0`).
+   (`s32i.n a6,a7,0x0` at `0x7ffaaf78`, `a6 == 0x80000000`). A first-time boot
+   rebuilds the mapping tables, so **this loses the data**.
 
 ### 1.1 How the mode reaches the gate — one hop, one writer
 
@@ -240,10 +247,13 @@ So a `LOAD_N_GO` boot:
 - never consults the crash sections at all;
 - never takes the empty-System-Area door;
 - **clears** a stale 5/6/7 marker instead of converting it to `UNEXSTRT`;
-- comes up in mode 0, with the admin gate wide open and the L2P untouched.
+- with a 5/6/7, 0, 3 or 4 marker, comes up in mode 0: admin gate open, but the
+  mapping tables are rebuilt and **the data is lost**
+  (`sn200-firmware-re.md` §13.7).
 
-That is a complete, non-destructive escape. It is the single strongest finding
-here. **PROVEN.**
+It is an escape from the latch, **not** a non-destructive one. Only a stored
+marker of 1 or 2 gives a startup that keeps the data. An earlier revision of this
+section claimed the L2P was untouched; that was wrong.
 
 Corroboration that mode 4 is exactly "the host handed me this image": after a
 `LOAD_N_GO` boot the background thread persists the running image into the
@@ -1018,7 +1028,7 @@ firmware link proven:
 5. **In the SBL console**, take whichever of the two proven predicates the console
    can actually reach:
    - `MemWrite 0x7ff9ff64 4` — boot mode `LOAD_N_GO`, which skips the latch
-     entirely (§2.2); or
+     entirely (§2.2) but **wipes the drive unless the stored marker is 1 or 2**; or
    - a read-modify-write of **EEPROM System-Area section 6, copy 0, word 0** to
      `0x80000008` — startup type 3, `READ ONLY STARTUP`, ungated, L2P intact
      (§3.3). Remember copy 1 at `+0xF4`: the dispatcher heals the primary from the
@@ -1028,11 +1038,12 @@ firmware link proven:
 
 **Risk.** The console itself is read/write access to a live controller with no
 undo. `MemWrite` to a wrong address can hang or corrupt the running loader — but
-it cannot reach user data, and the drive is already unusable, so the downside is
-bounded at "this drive stays dead". The genuine hazards are mistyping into
+the `MemWrite` itself cannot reach user data. **The boot that follows can:**
+`LOAD_N_GO` usually ends in a first-time startup, which loses the data (§2.2).
+The other hazards are mistyping into
 `I2CErase` (destroys FRU/VPD, does not touch user data) and any write to the
-System Area that leaves the two section-6 copies inconsistent. **The data-bearing
-risk is low; the brick-the-controller risk is real.** Do it on a spare latched
+System Area that leaves the two section-6 copies inconsistent. **Both the
+data risk and the brick-the-controller risk are real.** Do it on a spare latched
 drive first, and never on the drive still holding data until the sequence has been
 rehearsed end to end.
 

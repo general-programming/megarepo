@@ -297,8 +297,8 @@ flowchart TD
     C --> E[write 0x80000008 to<br/>EEPROM SA section 6 copy 0 word 0]
     D --> F[beqi a12,4 at 0x7ffaae2d<br/>jumps over BOTH ball tests<br/>and the empty-SA door]
     E --> G[startup type 3 READ ONLY<br/>ungated, L2P intact]
-    F --> H[drive boots]
-    G --> H
+    F --> H[drive boots<br/>data lost unless stored marker is 1 or 2]
+    G --> I[drive boots read-only]
 ```
 
 Every firmware link is proven; **only the UART pinout is unknown** — PROC0 has no
