@@ -61,6 +61,14 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        io.kubernetes.pod.namespace: openviking
+        app: openviking
+    toPorts:
+    - ports:
+      - port: '1933'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         io.kubernetes.pod.namespace: baserow
         app.kubernetes.io/instance: baserow
         app.kubernetes.io/name: baserow-frontend

@@ -1,0 +1,37 @@
+# Hosted MCP clients that cannot join the tailnet. Only /mcp is public: the admin
+# and data APIs, Studio and the API docs stay on the tailnet (ingress.yaml).
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: mcp-ratelimit
+spec:
+  rateLimit:
+    average: 10
+    burst: 50
+    # Every request arrives from a cloudflared pod. traefik's cloudflare-realip
+    # middleware runs first and replaces X-Forwarded-For with the client address
+    # that Cloudflare reports, so depth 1 cannot be forged from outside.
+    sourceCriterion:
+      ipStrategy:
+        depth: 1
+        ipv6Subnet: 64
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: openviking-mcp
+spec:
+  # cloudflare-realip only runs on websecure.
+  entryPoints:
+  - websecure
+  routes:
+  - kind: Rule
+    # Path, not PathPrefix: nothing below /mcp is needed.
+    match: Host(`viking.owo.me`) && Path(`/mcp`)
+    middlewares:
+    - name: mcp-ratelimit
+    services:
+    - kind: Service
+      name: openviking
+      port: 1933
