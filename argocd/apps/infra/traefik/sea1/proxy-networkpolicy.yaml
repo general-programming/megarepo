@@ -145,6 +145,9 @@ spec:
         io.kubernetes.pod.namespace: ipfs
         app: ipfs
     - matchLabels:
+        io.kubernetes.pod.namespace: nepeat-binventory
+        app: binventory
+    - matchLabels:
         io.kubernetes.pod.namespace: netbox
         app: netbox
     toPorts:
