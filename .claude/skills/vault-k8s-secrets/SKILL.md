@@ -18,6 +18,9 @@ only that name and audience and grants policy `k8s-read`
   `argocd/apps/infra/vault/sea1/vso-auth-serviceaccounts.yaml` first. Without
   it the VaultStaticSecret never syncs; an existing Secret goes stale rather
   than being deleted.
+- **App from nepeat/nepeat:** no `vso-auth`. Give it its own ServiceAccount,
+  VaultAuth, role and policy, limited to its path; copy `nepeat-binventory`
+  (`argocd/apps/infra/vault/sea1/`, `infrastructure/vault/setup.sh`).
 - **New KV prefix:** anything outside `app/`, `apps/` or `shared/` is denied
   until the policy file is extended and re-applied with
   `bao policy write k8s-read infrastructure/vault/policy-k8s-read.hcl`.
