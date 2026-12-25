@@ -19,6 +19,13 @@ The ApplicationSets in `projects/` generate one Application per app directory pe
 
 An app gets an Application only on clusters it has an overlay directory for; do not add empty overlays.
 
+## Apps from nepeat/nepeat
+
+`projects/nepeat.yaml` deploys each folder under `argocd/sea1/` in [nepeat/nepeat](https://github.com/nepeat/nepeat) to sea1. The folder `<app>` becomes the Application `nepeat-<app>` in the namespace `nepeat-<app>`. The `nepeat` project limits which kinds those apps can create, so two things are registered here before the app is merged there:
+
+1. The namespace `nepeat-<app>`, in `apps/infra/namespace/sea1/`.
+2. If the app reads Vault, a `vso-auth` ServiceAccount for that namespace in `apps/infra/vault/sea1/vso-auth-serviceaccounts.yaml`. This lets anyone who can merge to nepeat/nepeat read every path the `k8s-read` Vault policy covers.
+
 ## Secrets
 
 Never commit plaintext secrets. Put the secret in Vault and reference it with a `VaultStaticSecret` resource (see any existing `secret.yaml` for the pattern).

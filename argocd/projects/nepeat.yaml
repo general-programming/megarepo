@@ -1,0 +1,104 @@
+# Apps whose manifests live in the public nepeat/nepeat repository, one folder
+# per app under argocd/sea1/.
+#
+# Anyone who can merge there controls these manifests, so the ApplicationSet
+# fixes the project and the project limits the namespaces and kinds. Do not add
+# Namespace, ServiceAccount or RBAC kinds: a Namespace sets its own PSA level,
+# and a ServiceAccount named vso-auth can read Vault. Both are registered in
+# megarepo instead; see apps/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: PruneLast=true
+    argocd.argoproj.io/sync-wave: "-2"
+  name: nepeat
+  namespace: argocd
+spec:
+  # no clusterResourceWhitelist: these apps may not create cluster-scoped resources
+  description: apps from nepeat/nepeat
+  destinations:
+  - namespace: 'nepeat-*'
+    server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+  - group: ''
+    kind: ConfigMap
+  - group: ''
+    kind: PersistentVolumeClaim
+  - group: ''
+    kind: Service
+  - group: apps
+    kind: Deployment
+  - group: apps
+    kind: StatefulSet
+  - group: batch
+    kind: CronJob
+  - group: batch
+    kind: Job
+  - group: cilium.io
+    kind: CiliumNetworkPolicy
+  - group: networking.k8s.io
+    kind: Ingress
+  - group: networking.k8s.io
+    kind: NetworkPolicy
+  - group: objectbucket.io
+    kind: ObjectBucketClaim
+  - group: operator.victoriametrics.com
+    kind: VMPodScrape
+  - group: secrets.hashicorp.com
+    kind: VaultStaticSecret
+  - group: traefik.io
+    kind: IngressRoute
+  - group: traefik.io
+    kind: Middleware
+  # ArgoCD hides child resources of kinds the project does not permit
+  - group: ''
+    kind: Pod
+  - group: apps
+    kind: ReplicaSet
+  sourceRepos:
+  - https://github.com/nepeat/nepeat.git
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: nepeat
+  namespace: argocd
+spec:
+  generators:
+    - matrix:
+        generators:
+          # sea1 only, whatever folders nepeat/nepeat has
+          - clusters: {}
+            selector:
+              matchLabels:
+                name: sea1
+          - git:
+              repoURL: https://github.com/nepeat/nepeat.git
+              revision: HEAD
+              directories:
+              - path: argocd/sea1/*
+  syncPolicy: {}
+  template:
+    metadata:
+      # The prefix keeps a folder from taking over an existing Application by name.
+      name: 'nepeat-{{path.basename}}'
+    spec:
+      project: "nepeat"
+      source:
+        repoURL: https://github.com/nepeat/nepeat.git
+        targetRevision: HEAD
+        path: '{{path}}'
+      destination:
+        server: '{{server}}'
+        namespace: 'nepeat-{{path.basename}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+          allowEmpty: true
+        syncOptions:
+          - allowEmpty=true
