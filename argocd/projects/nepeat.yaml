@@ -45,6 +45,8 @@ spec:
     kind: ObjectBucketClaim
   - group: operator.victoriametrics.com
     kind: VMPodScrape
+  - group: postgresql.cnpg.io
+    kind: Cluster
   - group: secrets.hashicorp.com
     kind: VaultStaticSecret
   - group: traefik.io
