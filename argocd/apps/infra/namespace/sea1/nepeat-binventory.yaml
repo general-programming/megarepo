@@ -1,0 +1,14 @@
+# Registered before its first pod. restricted comes from the binventory image:
+# it runs as uid 1000 and writes only to its /data volume.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nepeat-binventory
+  labels:
+    kubernetes.io/metadata.name: nepeat-binventory
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest

@@ -1,0 +1,26 @@
+# binventory's manifests live in nepeat/nepeat, whose project may not create these.
+# A Claude federation rule matches this account's exact name and namespace.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: binventory
+  namespace: nepeat-binventory
+automountServiceAccountToken: false
+---
+# Not vso-auth: the k8s-read role reads every app's secrets. This role reads
+# only secret/app/binventory; see infrastructure/vault/setup.sh.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: binventory
+  namespace: nepeat-binventory
+spec:
+  vaultConnectionRef: vault/default
+  method: kubernetes
+  mount: kubernetes-sea1
+  kubernetes:
+    role: vso-nepeat-binventory
+    serviceAccount: binventory
+    audiences:
+      - vault
