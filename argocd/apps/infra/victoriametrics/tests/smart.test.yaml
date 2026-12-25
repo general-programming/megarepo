@@ -1,0 +1,292 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+# Labels and limits copy what the sea1 R640s report.
+rule_files:
+  - ../base/alert_rules/alerts-smart.yaml
+evaluation_interval: 1m
+tests:
+  - name: failing nvme drives are named by node, model and serial
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x600'
+      - series: 'smartctl_device_critical_warning{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '0x10 4x110'
+      - series: 'smartctl_device_smart_status{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '1x10 0x110'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme1",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S1"}'
+        values: '1x600'
+      - series: 'smartctl_device_available_spare{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme1"}'
+        values: '99x10 10x110'
+      - series: 'smartctl_device_available_spare_threshold{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme1"}'
+        values: '10x120'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme2",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S2"}'
+        values: '1x600'
+      - series: 'smartctl_device_media_errors{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme2"}'
+        values: '7x40 9x80'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme3",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S3"}'
+        values: '1x600'
+      - series: 'smartctl_device_percentage_used{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme3"}'
+        values: '79x10 80x110'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme4",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S4"}'
+        values: '1x600'
+      - series: 'smartctl_device_percentage_used{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme4"}'
+        values: '94x10 95x110'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S5"}'
+        values: '1x600'
+      - series: 'smartctl_device_critical_warning{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '0x120'
+      - series: 'smartctl_device_smart_status{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '1x120'
+      - series: 'smartctl_device_available_spare{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '99x120'
+      - series: 'smartctl_device_available_spare_threshold{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '10x120'
+      - series: 'smartctl_device_media_errors{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '7x120'
+      - series: 'smartctl_device_percentage_used{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme5"}'
+        values: '9x120'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: SmartSpareLow
+        groupname: smart-disks
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme0, model_name: INTEL SSDPE2KX020T8, serial_number: S0}
+      - eval_time: 30m
+        alertname: SmartSpareLow
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme1, model_name: INTEL SSDPE2KX020T8, serial_number: S1}
+      - eval_time: 30m
+        alertname: SmartMediaErrorsIncreasing
+        groupname: smart-disks
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: SmartMediaErrorsIncreasing
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme2, model_name: INTEL SSDPE2KX020T8, serial_number: S2, counter: media_errors}
+      - eval_time: 100m
+        alertname: SmartWearHigh
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme3, model_name: INTEL SSDPE2KX020T8, serial_number: S3}
+      - eval_time: 100m
+        alertname: SmartWearCritical
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme4, model_name: INTEL SSDPE2KX020T8, serial_number: S4}
+
+  - name: failing sata drive listed twice by the raid controller alerts once
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",interface="sat",model_name="SDLF1CRR-019T-1HA1",serial_number="A1"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="bus_0_megaraid_0",interface="sat+megaraid,0",model_name="SDLF1CRR-019T-1HA1",serial_number="A1"}'
+        values: '1x600'
+      - series: 'smartctl_device_smart_status{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda"}'
+        values: '0x120'
+      - series: 'smartctl_device_smart_status{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="bus_0_megaraid_0"}'
+        values: '0x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="245",attribute_name="Drive_Life_Remaining%",attribute_value_type="value"}'
+        values: '15x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="bus_0_megaraid_0",attribute_id="245",attribute_name="Drive_Life_Remaining%",attribute_value_type="value"}'
+        values: '15x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="245",attribute_name="Drive_Life_Remaining%",attribute_value_type="thresh"}'
+        values: '2x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="194",attribute_name="Temperature_Celsius",attribute_value_type="value"}'
+        values: '30x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="194",attribute_name="Temperature_Celsius",attribute_value_type="thresh"}'
+        values: '30x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="170",attribute_name="Reserve_Erase_BlkCt",attribute_value_type="value"}'
+        values: '0x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="170",attribute_name="Reserve_Erase_BlkCt",attribute_value_type="thresh"}'
+        values: '0x120'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="5",attribute_name="Reallocated_Sector_Ct",attribute_value_type="raw"}'
+        values: '0x40 3x80'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="13",attribute_name="Lifetime_UECC_Ct",attribute_value_type="raw"}'
+        values: '0x40 1x80'
+      - series: 'smartctl_device_attribute{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="sda",attribute_id="197",attribute_name="Current_Pending_Sector",attribute_value_type="raw"}'
+        values: '4x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1}
+      - eval_time: 90m
+        alertname: SmartWearHigh
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1}
+      - eval_time: 90m
+        alertname: SmartAttributeBelowThreshold
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1, attribute_name: Temperature_Celsius}
+      - eval_time: 90m
+        alertname: SmartReallocatedSectorsGrowing
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1, counter: Reallocated_Sector_Ct}
+      - eval_time: 90m
+        alertname: SmartMediaErrorsIncreasing
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1, counter: Lifetime_UECC_Ct}
+      - eval_time: 90m
+        alertname: SmartPendingSectors
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: sda, model_name: SDLF1CRR-019T-1HA1, serial_number: A1}
+
+  - name: hot nvme drives get a temperature alert, not a failed-drive one
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",node="sea1-k8s-1"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x600'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0",temperature_type="current"}'
+        values: '71x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0",temperature_type="op_limit_max"}'
+        values: '70x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0",temperature_type="critical_limit_max"}'
+        values: '80x60'
+      - series: 'smartctl_device_critical_warning{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0"}'
+        values: '2x60'
+      - series: 'smartctl_device_smart_status{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0"}'
+        values: '0x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme1",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S1"}'
+        values: '1x600'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme1",temperature_type="current"}'
+        values: '81x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme1",temperature_type="op_limit_max"}'
+        values: '70x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme1",temperature_type="critical_limit_max"}'
+        values: '80x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme2",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S2"}'
+        values: '1x600'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme2",temperature_type="current"}'
+        values: '69x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme2",temperature_type="op_limit_max"}'
+        values: '70x60'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme2",temperature_type="critical_limit_max"}'
+        values: '80x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="sda",interface="sat",model_name="SDLF1CRR-019T-1HA1",serial_number="A1"}'
+        values: '1x600'
+      - series: 'smartctl_device_temperature{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="sda",temperature_type="current"}'
+        values: '71x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SmartTemperatureHigh
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, device: nvme0, model_name: INTEL SSDPE2KX020T8, serial_number: S0}
+      - eval_time: 30m
+        alertname: SmartTemperatureCritical
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, device: nvme1, model_name: INTEL SSDPE2KX020T8, serial_number: S1}
+      - eval_time: 30m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts: []
+
+  - name: exporter pod roll with a standing error count stays quiet
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="old",node="sea1-k8s-0"}'
+        values: '1x60 _x60'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="new",node="sea1-k8s-0"}'
+        values: '_x61 1x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="old",instance="10.244.2.1:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x60 _x60'
+      - series: 'smartctl_device_media_errors{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="old",instance="10.244.2.1:9633",device="nvme0"}'
+        values: '5x60 _x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="new",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '_x61 1x60'
+      - series: 'smartctl_device_media_errors{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="new",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '_x61 5x60'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: SmartMediaErrorsIncreasing
+        groupname: smart-disks
+        exp_alerts: []
+      - eval_time: 110m
+        alertname: SmartMediaErrorsIncreasing
+        groupname: smart-disks
+        exp_alerts: []
+
+  - name: drive that stops answering keeps its last readings and is caught
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x600'
+      - series: 'smartctl_device_power_on_seconds{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '3600x60 7200x540'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme1",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S1"}'
+        values: '1x600'
+      - series: 'smartctl_device_power_on_seconds{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme1"}'
+        values: '3600x60 7200x60 10800x60 14400x60 18000x60 21600x60 25200x60 28800x60 32400x60 36000x60'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme2",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S2"}'
+        values: '_x400 1x200'
+      - series: 'smartctl_device_power_on_seconds{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme2"}'
+        values: '_x400 3600x200'
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: SmartReadingsFrozen
+        groupname: smart-disks
+        exp_alerts: []
+      - eval_time: 9h
+        alertname: SmartReadingsFrozen
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme0, model_name: INTEL SSDPE2KX020T8, serial_number: S0}
+
+  - name: failed drive outlives the exporter until the missing alert takes over
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x20 _x100'
+      - series: 'smartctl_device_critical_warning{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '8x20 _x100'
+    alert_rule_test:
+      - eval_time: 32m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme0, model_name: INTEL SSDPE2KX020T8, serial_number: S0}
+      - eval_time: 60m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts: []
+
+  - name: without kube-state-metrics the pod address stands in for the node
+    interval: 1m
+    input_series:
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="S0"}'
+        values: '1x600'
+      - series: 'smartctl_device_critical_warning{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0"}'
+        values: '4x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SmartDeviceUnhealthy
+        groupname: smart-disks
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: "10.244.2.93:9633", device: nvme0, model_name: INTEL SSDPE2KX020T8, serial_number: S0}

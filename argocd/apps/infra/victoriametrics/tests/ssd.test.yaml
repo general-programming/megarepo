@@ -1,0 +1,586 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+# Drives, labels and paths copy what the sea1 R640s report; serials are <node>-<slot>.
+rule_files:
+  - ../base/alert_rules/alerts-smart.yaml
+  - ../sea1/alerts-ssd-missing.yaml
+evaluation_interval: 1m
+tests:
+  - name: full node, node that loses a data drive, node with a latched sn200
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="1-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="1-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data3"}'
+        values: '1x60 _x60'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="1-data7"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme3",model="INTEL SSDPE2KX020T8",serial="1-data3",state="live"}'
+        values: '1x60 _x60'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme7",model="HUSMR7676BDP3Y1",serial="1-data7",state="live"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data6"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme6",model="INTEL SSDPE2KX020T8",serial="2-data6",state="live"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme7",model="HUSMR7676BDP3Y1",serial="2-data7",state="live"}'
+        values: '1x120'
+    metricsql_expr_test:
+      - expr: node_role:ssd_present:count
+        eval_time: 90m
+        exp_samples:
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0",role="system"}'
+            value: 2
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0",role="data"}'
+            value: 8
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",role="system"}'
+            value: 2
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",role="data"}'
+            value: 7
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-2",role="system"}'
+            value: 2
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-2",role="data"}'
+            value: 7
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, role: data}
+      - eval_time: 50m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, device: nvme7, model: HUSMR7676BDP3Y1, serial: 2-data7}
+      - eval_time: 50m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, role: data}
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, role: data}
+      - eval_time: 90m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, device: nvme7, model: HUSMR7676BDP3Y1, serial: 2-data7}
+      - eval_time: 90m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, role: data, path: "pci-0000:89:00.0-nvme-1", model: INTEL SSDPE2KX020T8, serial: 1-data3}
+
+  - name: lost system drive, and a node that reports disks but has none
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="nvme"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: system}
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, role: system}
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, role: data}
+      - eval_time: 60m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: system, path: "pci-0000:18:00.0-scsi-0:0:1:0", model: SDLF1CRR-019T-1HA1, serial: 0-sys1}
+
+  - name: node-exporter pod roll and other disks do not hide a missing drive
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0-new",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0-new",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdc",path="pci-0000:00:14.0-usb-0:1:1.0-scsi-0:0:0:0",rotational="1",model="Virtual_Floppy",serial="v1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="rbd0",rotational="0"}'
+        values: '1x120'
+    metricsql_expr_test:
+      - expr: node_role:ssd_present:count
+        eval_time: 60m
+        exp_samples:
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0",role="system"}'
+            value: 2
+          - labels: 'node_role:ssd_present:count{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0",role="data"}'
+            value: 7
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: data}
+
+  - name: swapped drive clears the alerts for the old one
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="new"}'
+        values: '_x60 1x60'
+    alert_rule_test:
+      - eval_time: 55m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: data}
+      - eval_time: 55m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: data, path: "pci-0000:86:00.0-nvme-1", model: INTEL SSDPE2KX020T8, serial: 0-data0}
+      - eval_time: 90m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts: []
+
+  - name: node with no data raises the missing alert, not lost drives
+    interval: 1m
+    input_series:
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+        values: '1x120'
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1"}'
+        values: '1x120'
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-2"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x30 _x90'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x30 _x90'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="diskstats"}'
+        values: '1x30 _x90'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="nvme"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="1-sys0"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="1-sys1"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data0"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data1"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data2"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data3"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data4"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data5"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data6"}'
+        values: '1x30 _x90'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="1-data7"}'
+        values: '1x30 _x90'
+      - series: 'up{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1"}'
+        values: '1x30 0x90'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="2-data7"}'
+        values: '1x120'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="0-data0"}'
+        values: '1x600'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",node="sea1-k8s-1"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-1",instance="10.244.0.206:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="1-data0"}'
+        values: '1x600'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-2",node="sea1-k8s-2"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-2",instance="10.244.1.144:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="2-data0"}'
+        values: '1x30 _x90'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SSDMetricsMissing
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: SSDMetricsMissing
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, source: node-exporter}
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, source: smartctl-exporter}
+      - eval_time: 60m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts: []
+
+  - name: declared missing drive stays quiet, the next loss does not
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="2-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data1"}'
+        values: '1x60 _x60'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="2-data6"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-2",pod="ne-2",device="nvme7",model="HUSMR7676BDP3Y1",serial="2-data7",state="live"}'
+        values: '1x120'
+      - series: 'ssd_known_missing{node="sea1-k8s-2",role="data",serial="2-data7"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, role: data}
+      - eval_time: 90m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-2, role: data, path: "pci-0000:87:00.0-nvme-1", model: INTEL SSDPE2KX020T8, serial: 2-data1}
+
+  - name: controller stuck resetting with its disk still listed
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7",model="HUSMR7676BDP3Y1",serial="0-data7",state="live"}'
+        values: '1x30 _x90'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7",model="HUSMR7676BDP3Y1",serial="0-data7",state="resetting"}'
+        values: '_x31 1x90'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme7, model: HUSMR7676BDP3Y1, serial: 0-data7}
+
+  - name: drive in use that smartctl cannot read
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x600'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="0-data0"}'
+        values: '1x600'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-1",pod="ne-1",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="1-data0"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SSDWithoutSmartData
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: data, device: nvme1n1, path: "pci-0000:87:00.0-nvme-1", model: INTEL SSDPE2KX020T8, serial: 0-data1}
+
+  - name: sn200 that latches while running is named once
+    interval: 1m
+    input_series:
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sda",path="pci-0000:18:00.0-scsi-0:0:0:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="sdb",path="pci-0000:18:00.0-scsi-0:0:1:0",rotational="0",model="SDLF1CRR-019T-1HA1",serial="0-sys1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0n1",path="pci-0000:86:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data0"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme1n1",path="pci-0000:87:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data1"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme2n1",path="pci-0000:88:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data2"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme3n1",path="pci-0000:89:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data3"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme4n1",path="pci-0000:af:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data4"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme5n1",path="pci-0000:b0:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data5"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme6n1",path="pci-0000:b1:00.0-nvme-1",rotational="0",model="INTEL SSDPE2KX020T8",serial="0-data6"}'
+        values: '1x120'
+      - series: 'node_disk_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7n1",path="pci-0000:b2:00.0-nvme-1",rotational="0",model="HUSMR7676BDP3Y1",serial="0-data7"}'
+        values: '1x30 _x90'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme7",model="HUSMR7676BDP3Y1",serial="0-data7",state="live"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, role: data}
+      - eval_time: 60m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: critical, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, device: nvme7, model: HUSMR7676BDP3Y1, serial: 0-data7}
+      - eval_time: 60m
+        alertname: SSDDisappeared
+        groupname: ssd-missing
+        exp_alerts: []
+
+  - name: unreadable disk list is missing data, not eight dead drives
+    interval: 1m
+    input_series:
+      - series: 'kube_node_info{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-0"}'
+        values: '1x120'
+      - series: 'kube_pod_info{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",node="sea1-k8s-0"}'
+        values: '1x120'
+      - series: 'smartctl_device{dc="sea1",cluster="sea1-k8s",namespace="monitoring",pod="smart-0",instance="10.244.2.93:9633",device="nvme0",interface="nvme",model_name="INTEL SSDPE2KX020T8",serial_number="0-data0"}'
+        values: '1x120'
+      - series: 'node_nvme_info{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",pod="ne-0",device="nvme0",model="INTEL SSDPE2KX020T8",serial="0-data0",state="live"}'
+        values: '1x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="diskstats"}'
+        values: '0x120'
+      - series: 'node_scrape_collector_success{dc="sea1",cluster="sea1-k8s",job="node-exporter",instance="sea1-k8s-0",collector="nvme"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SSDMetricsMissing
+        groupname: ssd-missing
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-0, source: node-exporter}
+      - eval_time: 60m
+        alertname: NVMeDriveUnusable
+        groupname: ssd-missing
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: SSDCountLow
+        groupname: ssd-missing
+        exp_alerts: []
