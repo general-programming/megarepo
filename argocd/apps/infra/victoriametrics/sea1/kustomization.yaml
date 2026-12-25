@@ -16,3 +16,4 @@ resources:
   - alerts-kata.yaml
   - alerts-node-health.yaml
   - alerts-ipmi-missing.yaml
+  - alerts-ssd-missing.yaml

@@ -1,0 +1,150 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: ssd-missing
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: ssd-missing
+      rules:
+        # SSDs every sea1 node must have. All of them are R640s with 2 SATA
+        # system drives and 8 NVMe data drives, so 10 in total.
+        - record: ssd_expected
+          expr: |
+            label_set(vector(2), "role", "system")
+            or label_set(vector(8), "role", "data")
+
+        # A drive that is gone on purpose is declared with an
+        # ssd_known_missing{node, role, serial} series; see docs/ssd-monitoring.md.
+
+        # One series per SSD the kernel can use. SMART cannot be counted instead:
+        # a latched SN200 keeps a live controller that passes SMART, with no disk.
+        - record: node_serial:ssd:info
+          expr: |
+            max by (dc, cluster, node, role, device, path, model, serial) (
+              label_copy(
+                label_set(node_disk_info{job="node-exporter", rotational="0", device=~"sd[a-z]+"}, "role", "system")
+                or label_set(node_disk_info{job="node-exporter", rotational="0", device=~"nvme[0-9]+n[0-9]+"}, "role", "data"),
+                "instance", "node"
+              )
+            )
+
+        # Counts 0 rather than nothing when a node reports its disks but has none.
+        - record: node_role:ssd_present:count
+          expr: |
+            WITH (
+              reporting = 0 * max by (dc, cluster, node) (
+                label_copy(node_scrape_collector_success{job="node-exporter", collector="diskstats"} == 1, "instance", "node")
+              ),
+            )
+            count by (dc, cluster, node, role) (
+              max by (dc, cluster, node, role, serial) (node_serial:ssd:info)
+            )
+            or label_set(reporting, "role", "system")
+            or label_set(reporting, "role", "data")
+
+        # No separate alert for the total: a node with fewer than 10 is always
+        # short of system or data drives.
+        - alert: SSDCountLow
+          expr: |
+            ssd_expected
+            - on (role) group_right () (
+              node_role:ssd_present:count
+              + on (node, role) group_left () (
+                count by (node, role) (ssd_known_missing unless on (serial) node_serial:ssd:info)
+                or 0 * max by (node, role) (node_role:ssd_present:count)
+              )
+            )
+            > 0
+          for: 10m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} is missing {{ $value }} {{ $labels.role }} SSD(s)"
+            description: "{{ $labels.node }} has {{ $value }} fewer usable {{ $labels.role }} SSDs than an R640 must have (2 system, 8 data). SSDDisappeared or NVMeDriveUnusable names the drive; docs/ssd-monitoring.md shows how to find it otherwise. Do not power-cycle the node to bring it back."
+
+        # Gone from the bus; NVMeDriveUnusable names one that is still there.
+        # Quiet once the node has as many drives as before, so a swap clears it.
+        # Seven days, so a drive lost on a Friday is still named on Monday.
+        - alert: SSDDisappeared
+          expr: |
+            max by (dc, cluster, node, role, path, model, serial) (
+              last_over_time(node_serial:ssd:info[7d])
+              unless on (serial) node_serial:ssd:info
+              unless on (serial) node_nvme_info{job="node-exporter"}
+              unless on (serial) ssd_known_missing
+            )
+            and on (node, role) (
+              node_role:ssd_present:count < max_over_time(node_role:ssd_present:count[7d])
+            )
+          for: 5m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} lost {{ $labels.role }} SSD {{ $labels.serial }}"
+            description: "{{ $labels.model }} serial {{ $labels.serial }} was in {{ $labels.node }} at {{ $labels.path }} within the last 7 days and the kernel no longer sees it at all. It failed, lost its link or was pulled. For a HUSMR model (SN200), follow docs/sn200-runbook.md: do not power-cycle the node or send the drive commands."
+
+        # What a latched SN200 looks like. This also names a drive that was
+        # already dead when the node booted.
+        - alert: NVMeDriveUnusable
+          expr: |
+            max by (dc, cluster, node, device, model, serial) (
+              label_copy(
+                (
+                  node_nvme_info{job="node-exporter"}
+                  unless on (instance, serial) node_disk_info{job="node-exporter"}
+                  and on (instance) (node_scrape_collector_success{job="node-exporter", collector="diskstats"} == 1)
+                )
+                or node_nvme_info{job="node-exporter", state!="live"},
+                "instance", "node"
+              )
+              unless on (serial) ssd_known_missing
+            )
+          for: 5m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }}: NVMe drive {{ $labels.serial }} has no usable disk"
+            description: "{{ $labels.model }} serial {{ $labels.serial }} ({{ $labels.device }} on {{ $labels.node }}) answers on the bus but offers no disk, or its controller is stuck resetting. SMART may still call it healthy. For a HUSMR model (SN200) this is the latch: follow docs/sn200-runbook.md, and do not power-cycle the node or send the drive commands."
+
+        # The exporter drops a drive it has never read, so a restart would
+        # otherwise clear every alert about a drive that stopped answering.
+        - alert: SSDWithoutSmartData
+          expr: |
+            node_serial:ssd:info
+            unless on (node, serial) label_copy(instance_device:smartctl_device:info, "serial_number", "serial")
+            and on (node) instance_device:smartctl_device:info
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }}: no SMART data for {{ $labels.device }}"
+            description: "{{ $labels.model }} serial {{ $labels.serial }} ({{ $labels.device }} on {{ $labels.node }}) is in use but smartctl-exporter cannot read it, while other drives on the node report. Its health is unknown."
+
+        # NodeExporterDown already covers a node-exporter that fails its scrape.
+        # SmartctlExporterDown covers hosts outside Kubernetes only.
+        - alert: SSDMetricsMissing
+          expr: |
+            WITH (nodes = count by (dc, cluster, node) (kube_node_info))
+            label_set(
+              nodes
+              unless on (node) label_copy(
+                min by (instance) (node_scrape_collector_success{job="node-exporter", collector=~"diskstats|nvme"}) == 1,
+                "instance", "node"
+              )
+              unless on (node) label_copy(up{job="node-exporter"} == 0, "instance", "node"),
+              "source", "node-exporter"
+            )
+            or label_set(
+              nodes unless on (node) instance_device:smartctl_device:info,
+              "source", "smartctl-exporter"
+            )
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No SSD data from {{ $labels.node }} ({{ $labels.source }})"
+            description: "{{ $labels.source }} on {{ $labels.node }} is down, missing or cannot read the drives. Without node-exporter a lost SSD cannot alert; without smartctl-exporter a failing one cannot. An SSD alert that clears now is not a repair."
