@@ -1,0 +1,31 @@
+# The k8s-read Vault role accepts a ServiceAccount called vso-auth from every
+# namespace. Apps from nepeat/nepeat may not create ServiceAccounts, but
+# CloudNativePG creates one named after each Cluster, so refuse the name itself.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: nepeat-no-vso-auth
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [serviceaccounts]
+  matchConditions:
+    - name: vso-auth-in-a-nepeat-namespace
+      expression: request.namespace.startsWith("nepeat-") && object.metadata.name == "vso-auth"
+  validations:
+    - expression: "false"
+      message: A ServiceAccount called vso-auth can read every app's secrets in Vault, so it is not allowed in nepeat-* namespaces.
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: nepeat-no-vso-auth
+spec:
+  policyName: nepeat-no-vso-auth
+  validationActions: [Deny]
