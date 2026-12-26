@@ -8,7 +8,7 @@ resources:
   - deployment.yaml
 images:
   - name: ghcr.io/volcengine/openviking
-    newTag: v0.5.6@sha256:121dc552743bb4cdf1db9782b9662dd0ef2cea128362f0d1a4b3e19ad9e07b38
+    newTag: v0.6.0@sha256:471884baf17eed8d67a9adabc0b0291a5d98437ee5ecd953c09248957f0cd318
 configMapGenerator:
   - name: openviking-vault-auth
     files:
