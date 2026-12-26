@@ -21,9 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # Keep at the vmalert the operator deploys (its VM_METRICS_VERSION default).
-      # renovate: datasource=github-releases depName=VictoriaMetrics/VictoriaMetrics
-      VMUTILS_VERSION: v1.158.0
       # renovate: datasource=pypi depName=pytest
       PYTEST_VERSION: 9.2.0
     steps:
@@ -31,8 +28,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
 
+      # The vmalert that the pinned operator deploys: its VM_METRICS_VERSION default.
       - name: Install vmalert and vmalert-tool
         run: |
+          operator="$(sed -nE 's|.*VictoriaMetrics/operator/.*[?]ref=(v[0-9.]+)$|\1|p' argocd/apps/infra/victoriametrics/base/kustomization.yaml)"
+          VMUTILS_VERSION="$(curl -fsSL "https://raw.githubusercontent.com/VictoriaMetrics/operator/${operator:?}/internal/config/config.go" \
+            | sed -nE 's/.*"VM_METRICS_VERSION": *"(v[0-9.]+)".*/\1/p')"
+          echo "operator ${operator} deploys vmalert ${VMUTILS_VERSION:?}"
           curl -fsSL "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/${VMUTILS_VERSION}/vmutils-linux-amd64-${VMUTILS_VERSION}.tar.gz" \
             | sudo tar xz -C /usr/local/bin --transform 's/-prod$//' vmalert-prod vmalert-tool-prod
           vmalert --version
