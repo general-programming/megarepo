@@ -1,0 +1,86 @@
+# Exactly one connector may use the dock token: a second one replaces the first.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: capy-dock-connector
+  annotations:
+    # A rotated token needs a new config, which connector.sh writes at start.
+    secret.reloader.stakater.com/reload: capy-dock-token
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: capy-dock-connector
+  template:
+    metadata:
+      labels:
+        app: capy-dock-connector
+    spec:
+      serviceAccountName: capy-dock-connector
+      securityContext:
+        runAsNonRoot: true
+        # nobody: the CLI needs a user that exists in the image.
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: connector
+          image: buildpack-deps:trixie-curl@sha256:0ef1f7985094f84de459839374fcab108f9d03dd4b324b68bdc6daf7a7905f4c
+          command: [/opt/capy/connector.sh]
+          env:
+            # Not an emptyDir: those are writable by everyone, and the CLI then refuses to keep its config there.
+            - name: HOME
+              value: /tmp/capy
+            - name: PATH
+              value: /opt/kubectl/bin:/opt/jq:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: CAPY_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          envFrom:
+            - configMapRef:
+                name: capy-dock-release
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: scripts
+              mountPath: /opt/capy
+            - name: token
+              mountPath: /run/capy-dock-token
+              readOnly: true
+            - name: kubectl
+              mountPath: /opt/kubectl
+              readOnly: true
+            - name: jq
+              mountPath: /opt/jq
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: capy-dock-scripts
+            defaultMode: 0555
+        - name: token
+          secret:
+            secretName: capy-dock-token
+            items:
+              - key: CAPY_DOCK_TOKEN
+                path: CAPY_DOCK_TOKEN
+        # Binaries only; nothing in these images runs by itself.
+        - name: kubectl
+          image:
+            reference: registry.k8s.io/kubectl:v1.37.2@sha256:fe049faa65ae483ac200009a949a68fa4c9985daea12c9cb1195c9c7965301fc
+        - name: jq
+          image:
+            reference: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91

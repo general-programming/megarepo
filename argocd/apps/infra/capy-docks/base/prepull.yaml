@@ -1,0 +1,40 @@
+# Keeps the sandbox image on every node that can run a sandbox. It is 1.7 GB to
+# download, and a sandbox has 3 minutes to connect.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: capy-dock-image
+spec:
+  selector:
+    matchLabels:
+      app: capy-dock-image
+  template:
+    metadata:
+      labels:
+        app: capy-dock-image
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      nodeSelector:
+        generalprogramming.org/kata: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: image
+          # The image that this version of the CLI starts sandboxes from.
+          image: ghcr.io/scrapybara/capy-dock:0.14.0@sha256:660243b721fa1954a3a44eb2d6a4363b41064b50bcae241fdad55b573f75cfa3
+          command: [sleep, infinity]
+          resources:
+            requests:
+              cpu: 1m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

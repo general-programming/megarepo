@@ -1,0 +1,39 @@
+# Not vso-auth: the k8s-read role reads every app's secrets. This role reads
+# only secret/app/capy-docks; see infrastructure/vault/setup.sh.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: capy-docks-vault
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: capy-docks
+spec:
+  vaultConnectionRef: vault/default
+  method: kubernetes
+  mount: kubernetes-sea1
+  kubernetes:
+    role: vso-capy-docks
+    serviceAccount: capy-docks-vault
+    audiences:
+      - vault
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: capy-dock-token
+spec:
+  vaultAuthRef: capy-docks
+  type: kv-v2
+  mount: secret
+  path: app/capy-docks
+  destination:
+    name: capy-dock-token
+    create: true
+    transformation:
+      excludeRaw: true
+      includes:
+        - ^CAPY_DOCK_TOKEN$
+  refreshAfter: 1m
