@@ -4,6 +4,7 @@ resources:
   - ../base
   - capy-docks.yaml
   - nepeat-binventory.yaml
+  - nepeat-wiki.yaml
   - znc.yaml
 patches:
   - path: patch_traefik_psa.yaml

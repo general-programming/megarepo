@@ -1,0 +1,14 @@
+# Registered before its first pod. The Wiki.js image runs as uid 1000 on a
+# read-only root filesystem.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nepeat-wiki
+  labels:
+    kubernetes.io/metadata.name: nepeat-wiki
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest

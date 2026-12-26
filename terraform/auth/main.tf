@@ -65,3 +65,8 @@ module "authentik_app_argocd_sea1" {
   cluster = "sea1"
   slug = "argocd_sea1"
 }
+
+module "authentik_app_wiki" {
+  source   = "./authentik/app-wiki"
+  username = "erin"
+}
