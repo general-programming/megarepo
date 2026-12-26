@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - connector.yaml
+  - networkpolicy.yaml
+  - prepull.yaml
+  - rbac.yaml
+configMapGenerator:
+  # Update these together with the image in prepull.yaml; see docs/capy-docks.md.
+  - name: capy-dock-release
+    literals:
+      - CAPY_CLI_VERSION=0.14.0
+      - CAPY_CLI_SHA256=69a3069764aef12a146a8876ba8308feaad174c588be27711860b57ca6616286
+  - name: capy-dock-scripts
+    files:
+      - connector.sh
+      - dispatch.sh

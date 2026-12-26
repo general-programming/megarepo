@@ -1,0 +1,77 @@
+# From https://docs.capy.ai/docks/kubernetes. Cilium matches ipBlock against
+# addresses outside the cluster only, so pods and nodes, and with them the
+# Kubernetes API, stay unreachable too.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: capy-dock-sandbox-isolation
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: capy-dock
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 168.63.129.16/32
+              # sea1: our own public range. Its addresses forward to the nodes and to Vault.
+              - 199.255.18.160/27
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: capy-dock-connector
+spec:
+  endpointSelector:
+    matchLabels:
+      app: capy-dock-connector
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEntities:
+        - kube-apiserver
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    # Capy's downloads and gateway.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: rfc1918
+        - cidrGroupRef: link-local-metadata
+        - cidrGroupRef: bogons
