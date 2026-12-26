@@ -246,12 +246,17 @@ Download" as set by the VUC at `PROC8@30000000 0x300351ac`. That VUC is a strict
 1↔2 toggle, PSID-authenticated, refuses outright when the state is 0, and writes
 only DRAM — **per-boot, never persisted**.
 
-**And `+0x10` is never read on the download or commit path.** A whole-fleet literal
+**Download reads `+0x10` to select the requested security level.** A whole-fleet literal
 scan finds exactly seven references to `0x7ff9137c`: the writer at
 `PROC8@7ff80000 0x7ffa9dbb`, and six in the PROC8 overlay — `0x30025861`
 (the FW handler), `0x300330c4`, `0x30033f8c`, `0x3003438f`, `0x300345a1`,
-`0x300351b1`. Only `0x300351b1` (the VUC itself) touches `+0x10`. The FW handler
-uses `+0x00`, `+0x04`, `+0x08`, `+0x0c`, `+0x14` and never `+0x10`:
+`0x300351b1`. That scan missed the Download read through the already-loaded
+state pointer `a5`: `0x30025802` loads `a5+0x10`, `0x30025804`–`0x30025811`
+maps states `0`/`2` to level `0` and state `1` to level `1`, and
+`0x30025813`–`0x30025815` compares the previous level at `+0x1c` and stores
+the desired level at `+0x20`. If it changed, `0x3002568d`–`0x300256a2`
+passes that level to the security-level setter. The following FW handler
+offsets are additional bookkeeping accesses, not a complete list of Download reads:
 
 ```
 300258f7 s32i.n a6,a7,0x18   300258fb s32i.n a5,a7,0xc
@@ -260,14 +265,15 @@ uses `+0x00`, `+0x04`, `+0x08`, `+0x0c`, `+0x14` and never `+0x10`:
 30025eb1 l32i.n a11,a7,0x0   30025eb6 l32i.n a13,a7,0x8   30025ed9 l32i.n a11,a7,0x14
 ```
 
-The struct's real job on that path is bookkeeping: `+0x00` = "an image is present"
+The struct also holds bookkeeping: `+0x00` = "an image is present"
 (set to 1 at `0x30025723` when the host-to-DDR transfer completes), `+0x08` = "the
 image failed Check" (set to 1 at `0x300255d2` / `0x30025b98`), `+0x14` = the PCIe
 port the session is locked to.
 
 **Verdict: "PSID not active; FW download allowed, security disabled" does not
-disable signature checking. It is a mode variable that a vendor command validates
-against itself.**
+disable signature checking. The Download mode selects the header compatibility
+check and eligible RSA key indices; both levels still proceed to RSA-PSS
+verification (§1.6).**
 
 ### 1.6 The security level relaxes the *compat* check, not the signature — PROVEN
 
