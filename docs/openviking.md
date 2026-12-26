@@ -320,9 +320,11 @@ sent as `Authorization: Bearer <key>`. The root key is refused there, as it is o
 the tailnet. Every other path on that hostname returns 404.
 
 A user key allows everything the MCP tools can do: read, write and delete that
-user's memories, and read credentials saved with `privacy_upsert`. Its own key can
-be read back too. Give each hosted client its own user with the `user` role, and
-revoke that key if the client no longer needs it.
+user's memories, and read that user's saved credentials. There is no MCP tool for
+credentials, but `read` and `grep` return them in plain text from
+`viking://user/<user>/privacy`. Its own key can be read back too. Give each hosted
+client its own user with the `user` role, and revoke that key if the client no
+longer needs it.
 
 - **Rate limit:** 10 requests a second for each client address, with bursts of 50,
   counted separately by each Traefik pod. Beyond that the answer is 429. IPv6
