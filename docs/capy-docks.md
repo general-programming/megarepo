@@ -14,8 +14,9 @@ deploys it from `argocd/apps/infra/capy-docks`; Capy's own guide is
 - **Size:** each sandbox reserves half of its CPU limit and all of its memory. A
   default one reserves 2 CPUs and 16 GB, and can use 4 CPUs.
 - **Network:** sandboxes reach the internet over IPv4, and nothing in the
-  cluster or on our private networks except DNS. Their traffic leaves from
-  sea1's public address, so do not trust that address anywhere.
+  cluster or on our private networks except DNS. Public addresses are open on
+  purpose, sea1's included. Their traffic leaves from sea1's public address, so
+  do not trust that address anywhere.
 - **Limits in a sandbox:** no `sudo`, no Docker and no port previews.
 
 ```sh
