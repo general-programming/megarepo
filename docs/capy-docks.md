@@ -11,6 +11,8 @@ deploys it from `argocd/apps/infra/capy-docks`; Capy's own guide is
   idle its pod is deleted and the volume stays, for up to 14 days. The volume
   holds `/workspace`, the home folder and installed tools; nothing else
   survives.
+- **Size:** each sandbox reserves half of its CPU limit and all of its memory. A
+  default one reserves 2 CPUs and 16 GB, and can use 4 CPUs.
 - **Network:** sandboxes reach the internet over IPv4, and nothing in the
   cluster or on our private networks except DNS. Their traffic leaves from
   sea1's public address, so do not trust that address anywhere.
