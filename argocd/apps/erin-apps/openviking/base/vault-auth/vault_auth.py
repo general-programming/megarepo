@@ -16,8 +16,8 @@ import time
 from typing import Any
 
 import httpx
-from jose import jwk
-from jose.exceptions import JOSEError
+import jwt
+from jwt.exceptions import PyJWTError
 from openviking.server.auth.plugins.api_key import ApiKeyAuthPlugin, _remove_header
 from openviking.server.auth.plugins.oidc import OIDCAuthPlugin, _check_jwt_available
 from openviking.server.auth.registry import register_auth_plugin
@@ -63,7 +63,7 @@ class VaultTokenVerifier(OIDCAuthPlugin):
 
     async def initialize(self, app, service, config) -> None:
         if not _check_jwt_available():
-            raise RuntimeError("python-jose is required to verify Vault tokens")
+            raise RuntimeError("PyJWT is required to verify Vault tokens")
         self._ssl = ssl.create_default_context(cafile=CA_FILE)
         await super().initialize(app, service, config)
 
@@ -71,7 +71,7 @@ class VaultTokenVerifier(OIDCAuthPlugin):
         if header.get("alg") != ALGORITHM or not isinstance(header.get("kid"), str):
             raise UnauthenticatedError("Unsupported token header")
         claims = await self._validate_token(token)
-        # python-jose skips the audience and expiry checks when the claim is absent.
+        # PyJWT skips the expiry check when the claim is absent.
         if any(not claims.get(name) for name in REQUIRED_CLAIMS):
             raise UnauthenticatedError("Token is missing a required claim")
         if int(claims["exp"]) - int(claims["iat"]) > MAX_LIFETIME_SECS:
@@ -120,12 +120,12 @@ class VaultTokenVerifier(OIDCAuthPlugin):
                 response = await client.get(url)
                 response.raise_for_status()
             self._jwks = {
-                key["kid"]: jwk.construct(key, ALGORITHM)
+                key["kid"]: (jwt.PyJWK.from_dict(key, ALGORITHM).key, (ALGORITHM,))
                 for key in response.json()["keys"]
                 if key.get("kty") == "RSA" and key.get("alg") == ALGORITHM
             }
             self._fetched_at = time.monotonic()
-        except (httpx.HTTPError, JOSEError, KeyError, TypeError, ValueError) as exc:
+        except (httpx.HTTPError, PyJWTError, KeyError, TypeError, ValueError) as exc:
             logger.warning("Vault signing key fetch failed: %s", type(exc).__name__)
 
 
