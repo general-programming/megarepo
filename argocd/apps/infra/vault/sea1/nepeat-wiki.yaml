@@ -1,0 +1,24 @@
+# The wiki's manifests live in nepeat/nepeat, whose project may not create these.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wiki
+  namespace: nepeat-wiki
+automountServiceAccountToken: false
+---
+# Reads only secret/app/wiki; see infrastructure/vault/setup.sh.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: wiki
+  namespace: nepeat-wiki
+spec:
+  vaultConnectionRef: vault/default
+  method: kubernetes
+  mount: kubernetes-sea1
+  kubernetes:
+    role: vso-nepeat-wiki
+    serviceAccount: wiki
+    audiences:
+      - vault

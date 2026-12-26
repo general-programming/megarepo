@@ -4,6 +4,7 @@ resources:
   - ../base
   - nepeat-binventory.yaml
   - nepeat-vso-auth-policy.yaml
+  - nepeat-wiki.yaml
   - vso-auth-serviceaccounts.yaml
 helmCharts:
   - name: vault-secrets-operator

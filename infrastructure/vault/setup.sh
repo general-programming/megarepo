@@ -25,3 +25,13 @@ vault write auth/kubernetes-sea1/role/vso-capy-docks \
     token_policies=vso-sea1-capy-docks \
     token_ttl=1h \
     token_max_ttl=1h
+
+vault policy write vso-sea1-nepeat-wiki policy-vso-sea1-nepeat-wiki.hcl
+
+vault write auth/kubernetes-sea1/role/vso-nepeat-wiki \
+    bound_service_account_names=wiki \
+    bound_service_account_namespaces=nepeat-wiki \
+    audience=vault \
+    token_policies=vso-sea1-nepeat-wiki \
+    token_ttl=1h \
+    token_max_ttl=1h
