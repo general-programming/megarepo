@@ -28,6 +28,8 @@ resource "authentik_provider_oauth2" "wiki" {
   invalidation_flow  = data.authentik_flow.invalidation_flow.id
   signing_key        = data.authentik_certificate_key_pair.generated.id
   property_mappings  = data.authentik_property_mapping_provider_scope.default_scopes.ids
+  # Left out, authentik stores an empty list and refuses every login.
+  grant_types = ["authorization_code"]
   allowed_redirect_uris = [
     {
       # The UUID is the login strategy's ID, which Wiki.js picks.
