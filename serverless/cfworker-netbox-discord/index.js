@@ -8,12 +8,8 @@ export default {
     },
 };
 
-function byteStringToUint8Array(byteString) {
-    const ui = new Uint8Array(byteString.length);
-    for (let i = 0; i < byteString.length; ++i) {
-        ui[i] = byteString.charCodeAt(i);
-    }
-    return ui;
+function hexToUint8Array(hex) {
+    return Uint8Array.from(hex.match(/../g) ?? [], (byte) => parseInt(byte, 16));
 }
 
 /**
@@ -45,12 +41,7 @@ async function handleRequest(request, env) {
         ['verify'],
     );
 
-    const verified = await crypto.subtle.verify(
-        'HMAC',
-        key,
-        byteStringToUint8Array(signature),
-        encoder.encode(bodyText),
-    );
+    const verified = await crypto.subtle.verify('HMAC', key, hexToUint8Array(signature), encoder.encode(bodyText));
 
     if (!verified) {
         console.warn('Payload HMAC failed to parse.');
