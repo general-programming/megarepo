@@ -86,7 +86,8 @@ EOF
       )
     }' | kubectl -n "$NS" apply -f - >/dev/null
 
-    resources="{requests: {cpu: \"${cpus}\", memory: \"${memory}Mi\"}, limits: {cpu: \"${cpus}\", memory: \"${memory}Mi\"}}"
+    # sea1: reserve half the CPU limit, so that more sandboxes fit. Memory stays reserved in full.
+    resources="{requests: {cpu: \"$((cpus * 500))m\", memory: \"${memory}Mi\"}, limits: {cpu: \"${cpus}\", memory: \"${memory}Mi\"}}"
     init='[]'
     mounts='[{name: workspace, mountPath: /workspace}]'
     if [ -n "$kept" ]; then
