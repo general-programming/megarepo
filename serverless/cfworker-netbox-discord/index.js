@@ -2,9 +2,11 @@ import { INTERESTING_FIELDS, DISPLAY_FIELDS, LABEL_FIELDS, COLOR_MAX } from './c
 
 const encoder = new TextEncoder();
 
-addEventListener('fetch', (event) => {
-    event.respondWith(handleRequest(event.request));
-});
+export default {
+    fetch(request, env) {
+        return handleRequest(request, env);
+    },
+};
 
 function byteStringToUint8Array(byteString) {
     const ui = new Uint8Array(byteString.length);
@@ -17,8 +19,9 @@ function byteStringToUint8Array(byteString) {
 /**
  * Respond to the request
  * @param {Request} request
+ * @param {{ NETBOX_DOMAIN: string, DISCORD_WEBHOOK: string, HOOK_SECRET: string }} env
  */
-async function handleRequest(request) {
+async function handleRequest(request, env) {
     const bodyText = await request.text();
     const extraFields = [];
 
@@ -32,12 +35,11 @@ async function handleRequest(request) {
     }
 
     // Return a 403 if the HMAC is not good...
-    // eslint-disable-next-line no-undef
     const signature = request.headers.get('X-Hook-Signature');
 
     const key = await crypto.subtle.importKey(
         'raw',
-        encoder.encode(HOOK_SECRET),
+        encoder.encode(env.HOOK_SECRET),
         { name: 'HMAC', hash: 'SHA-512' },
         false,
         ['verify'],
@@ -212,8 +214,7 @@ async function handleRequest(request) {
             {
                 title: title,
                 // HTTPS only. No exceptions.
-                // eslint-disable-next-line no-undef
-                url: `https://${NETBOX_DOMAIN}/core/changelog/?request_id=${body.request_id}`,
+                url: `https://${env.NETBOX_DOMAIN}/core/changelog/?request_id=${body.request_id}`,
                 color: Math.round(Math.random() * COLOR_MAX),
                 fields: fields,
                 footer: {
@@ -225,8 +226,7 @@ async function handleRequest(request) {
 
     // Make the request to Discord and hope it works.
     try {
-        // eslint-disable-next-line no-undef
-        const payload_response = await fetch(DISCORD_WEBHOOK, {
+        const payload_response = await fetch(env.DISCORD_WEBHOOK, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
