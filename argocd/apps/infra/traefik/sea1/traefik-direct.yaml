@@ -137,7 +137,7 @@ spec:
       automountServiceAccountToken: true
       containers:
         - name: traefik
-          image: docker.io/traefik:v3.7.10
+          image: docker.io/traefik:v3.7.23  # renovate: datasource=docker depName=docker.io/traefik
           args:
             - "--entrypoints.publicsecure.address=:443"
             - "--entrypoints.publicsecure.http.tls=true"
