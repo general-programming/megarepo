@@ -32,12 +32,12 @@
     },
     {
       "customType": "regex",
-      "description": "Update image tags with inline '# renovate:' annotations in argocd values files",
+      "description": "Update image tags with inline '# renovate:' annotations in argocd manifests and values files",
       "managerFilePatterns": [
         "/^argocd/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "tag:\\s*\"?(?<currentValue>[^\\s\"]+)\"?\\s*#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?"
+        "(?:tag:\\s*\"?|image:\\s*\"?[^\\s\"]+:)(?<currentValue>[^\\s\"]+)\"?\\s*#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?"
       ]
     },
     {
@@ -54,6 +54,15 @@
     }
   ],
   "packageRules": [
+    {
+      "matchFileNames": [
+        "argocd/apps/infra/traefik/sea1/traefik-direct.yaml"
+      ],
+      "matchPackageNames": [
+        "docker.io/traefik"
+      ],
+      "allowedVersions": "/^v3\\.7\\.\\d+$/"
+    },
     {
       "matchPackageNames": [
         "ghcr.io/theessem/mastodon",
