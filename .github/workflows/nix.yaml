@@ -35,5 +35,8 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
+      - name: Test cache builder host selection and failures
+        run: nix shell --inputs-from ./nix nixpkgs#just -c bash nix/tests/build-cache.sh
+
       - name: Evaluate all nixosConfigurations
         run: nix flake check ./nix

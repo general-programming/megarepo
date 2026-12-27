@@ -2,13 +2,15 @@
 
 Keeps the [Attic](../attic/README.md) binary cache ahead of the fleet. A
 CronJob on **sea1** watches `main`, and when anything under `nix/` or `go/`
-moves it runs `just build_cache` (`nix/justfile`) — building every
-`nixosConfigurations.*` system closure and pushing it to
-`general-programming`. By the time comin polls (every 600s,
-`nix/modules/gitops.nix`) the closures are already substitutable, so no fleet
-host builds.
+moves it runs `just build_cache` (`nix/justfile`) to push native system
+closures to `general-programming` for comin to substitute. The recipe compares
+each configuration's `pkgs.stdenv.hostPlatform.system` with the builder's
+`builtins.currentSystem`. It logs and skips other systems; run the same
+recipe on a matching builder to populate those closures.
 
-This replaces running `just build_cache` on a laptop.
+If a host fails to evaluate, build or push, the recipe still tries the
+remaining hosts, then exits nonzero. `build.sh` leaves `last-built-ref`
+unchanged so the next tick retries. Already cached paths need no re-upload.
 
 ## Shape
 
