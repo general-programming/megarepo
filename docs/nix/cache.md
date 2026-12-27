@@ -55,9 +55,10 @@ Nix clients → https://attic.owo.me → sea1 traefik-direct → proxy → Attic
 [`nix-cache-builder`](../../argocd/apps/infra/nix-cache-builder/README.md), a
 CronJob on sea1 (every 5 minutes), runs `just build_cache` (`nix/justfile`)
 whenever `nix/`, `go/`, `go.mod`, `go.sum` or `vendor/` moves on
-`main`: it builds every `nixosConfiguration` and pushes each closure, so by
-the time comin polls (600s) fleet hosts substitute instead of building. Its
-README covers the MTU and Lix traps.
+`main`. It pushes each closure whose NixOS host platform matches the builder's
+Nix system. Other platforms build locally unless the same recipe runs on a
+matching builder. A failed host does not block later hosts, but the job fails
+and retries on the next tick.
 
 By hand, from `nix/`:
 
