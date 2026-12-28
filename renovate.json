@@ -11,6 +11,11 @@
       "/argocd/.+\\.yaml$/"
     ]
   },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^argocd/.+\\.ya?ml$/"
+    ]
+  },
   "nix": {
     "enabled": true
   },
@@ -18,7 +23,9 @@
     "gomodTidy",
     "gomodVendor"
   ],
-  "prHourlyLimit": 10,
+  "automerge": false,
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
   "customManagers": [
     {
       "customType": "regex",
@@ -32,12 +39,12 @@
     },
     {
       "customType": "regex",
-      "description": "Update image tags with inline '# renovate:' annotations in argocd manifests and values files",
+      "description": "Update annotated tag fields in Argo CD values files; the Kubernetes manager owns image lines",
       "managerFilePatterns": [
         "/^argocd/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "(?:tag:\\s*\"?|image:\\s*\"?[^\\s\"]+:)(?<currentValue>[^\\s\"]+)\"?\\s*#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?"
+        "tag:\\s*\"?(?<currentValue>[^\\s\"]+)\"?\\s*#\\s*renovate:\\s*datasource=(?<datasource>[a-z-]+)\\s+depName=(?<depName>[^\\s]+)(?:\\s+versioning=(?<versioning>[^\\s]+))?"
       ]
     },
     {
@@ -54,6 +61,84 @@
     }
   ],
   "packageRules": [
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchDatasources": [
+        "kubernetes-api"
+      ],
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchCurrentValue": "/^(latest|nightly|edge|alpine|snapshot-thick)$/",
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "quay.io/jetstack/cert-manager-*"
+      ],
+      "groupName": "cert-manager images"
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchFileNames": [
+        "argocd/apps/infra/capy-docks/base/connector.yaml"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "dock connector tools"
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "quay.io/prometheus/*",
+        "quay.io/brancz/kube-rbac-proxy",
+        "registry.k8s.io/kube-state-metrics/*"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "monitoring exporters"
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "timescale/timescaledb-ha"
+      ],
+      "versioning": "regex:^pg(?<major>\\d+)\\.(?<minor>\\d+)-ts(?<patch>\\d+)\\.(?<build>\\d+)\\.(?<revision>\\d+)-all$"
+    },
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "/(^|/)(postgres|postgresql|timescaledb|timescaledb-ha|valkey|redis|elasticsearch|ceph|kafka|solr)$/"
+      ],
+      "groupName": null,
+      "separateMajorMinor": true,
+      "separateMultipleMajor": true
+    },
     {
       "matchFileNames": [
         "argocd/apps/infra/traefik/sea1/traefik-direct.yaml"
