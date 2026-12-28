@@ -1,0 +1,34 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: binventory-backups
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: binventory-backups
+      interval: 1m
+      rules:
+        - alert: BinventoryWALArchiveStale
+          expr: |
+            time() - (max(binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}) or vector(0)) > 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Binventory WAL archive is stale or missing
+            description: Check the binventory-wal receiver, spool usage and archive logs in nepeat-binventory. Verify continuity before resuming recovery.
+        - alert: BinventoryDatabaseBackupStale
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-base"}) or vector(0)) > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Binventory base backup is stale or missing
+            description: Check the latest binventory-base Job and both its base and upload logs in nepeat-binventory.
+        - alert: BinventoryFileBackupStale
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-files"}) or vector(0)) > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Binventory file snapshot is stale or missing
+            description: Check the binventory-files Job in nepeat-binventory and confirm a complete snapshot was published.

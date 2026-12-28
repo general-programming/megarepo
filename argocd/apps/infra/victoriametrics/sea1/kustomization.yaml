@@ -17,3 +17,4 @@ resources:
   - alerts-node-health.yaml
   - alerts-ipmi-missing.yaml
   - alerts-ssd-missing.yaml
+  - alerts-binventory.yaml
