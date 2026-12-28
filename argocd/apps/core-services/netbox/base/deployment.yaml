@@ -9,6 +9,8 @@ spec:
     matchLabels:
       app: netbox
   replicas: 1
+  strategy:
+    type: Recreate
   template:
     metadata:
       labels:
@@ -17,7 +19,19 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: netbox
-        image: netboxcommunity/netbox:v4.5-4.0.1
+        image: netboxcommunity/netbox:v4.7.8-5.1.2
+        args:
+          - /opt/netbox/docker-entrypoint.sh
+          - /bin/sh
+          - -ec
+          - |
+            ./manage.py rebuild_config_context_cache
+            exec /opt/netbox/launch-netbox.sh
+        readinessProbe:
+          exec:
+            command: ["/opt/netbox/health.sh"]
+          periodSeconds: 5
+          timeoutSeconds: 3
         resources: {}
         env:
           - name: DB_NAME
@@ -82,6 +96,8 @@ spec:
     matchLabels:
       app: netbox-worker
   replicas: 1
+  strategy:
+    type: Recreate
   template:
     metadata:
       labels:
@@ -90,11 +106,17 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: netbox-worker
-        image: netboxcommunity/netbox:v4.5-4.0.1
-        command:
-          - /opt/netbox/venv/bin/python
-          - /opt/netbox/netbox/manage.py
-          - rqworker
+        image: netboxcommunity/netbox:v4.7.8-5.1.2
+        args:
+          - /bin/sh
+          - -ec
+          - |
+            until ./manage.py migrate --check; do sleep 10; done
+            exec /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py rqworker
+        readinessProbe:
+          exec:
+            command: ["pgrep", "-fx", "/opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py rqworker"]
+          periodSeconds: 5
         resources: {}
         env:
           - name: DB_NAME
