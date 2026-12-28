@@ -4,6 +4,6 @@ namespace: grafana
 helmCharts:
   - name: grafana
     releaseName: grafana
-    repo: https://grafana.github.io/helm-charts
-    version: 10.5.15
+    repo: https://grafana-community.github.io/helm-charts
+    version: 15.5.4
     valuesFile: grafana_values.yaml
