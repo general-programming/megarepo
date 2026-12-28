@@ -9,8 +9,8 @@ configMapGenerator:
   # Update these together with the image in prepull.yaml; see docs/capy-docks.md.
   - name: capy-dock-release
     literals:
-      - CAPY_CLI_VERSION=0.14.0
-      - CAPY_CLI_SHA256=69a3069764aef12a146a8876ba8308feaad174c588be27711860b57ca6616286
+      - CAPY_CLI_VERSION=0.14.1
+      - CAPY_CLI_SHA256=7ca9ac17d6e3d6276408e5b6794b33361c3ac4931968b94adf12064712301f24
   - name: capy-dock-scripts
     files:
       - connector.sh

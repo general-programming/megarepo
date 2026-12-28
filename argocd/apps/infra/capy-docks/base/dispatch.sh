@@ -118,6 +118,7 @@ spec:
     - name: sandbox
       image: ${image}
       command: ["sh", "-c", "(su -s /bin/sh user -c 'test -w /workspace' || chown user:user /workspace) && rm -f /etc/capy-dock/sandbox-token && exec /usr/local/bin/node /opt/capy/capy-dock-agent.mjs"]
+      securityContext: {capabilities: {drop: [MKNOD, NET_RAW, SETFCAP]}}
       envFrom:
         - secretRef:
             name: ${k8s_name}-env
@@ -148,6 +149,7 @@ EOF
     pvc=$(kubectl -n "$NS" get pvc "$k8s_name" --ignore-not-found -o name)
     pod=$(kubectl -n "$NS" get pod "$k8s_name" --ignore-not-found -o json)
     if [ -z "$pvc" ] && [ -z "$pod" ]; then
+      printf '{"exists":false,"running":false}\n'
       exit 2
     fi
     jq -cn --argjson pod "${pod:-null}" "$active"'

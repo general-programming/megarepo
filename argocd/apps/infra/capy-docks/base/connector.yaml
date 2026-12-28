@@ -19,6 +19,9 @@ spec:
         app: capy-dock-connector
     spec:
       serviceAccountName: capy-dock-connector
+      # The connector finishes a start, wake or pause before it stops, which can
+      # take up to 330 seconds.
+      terminationGracePeriodSeconds: 360
       securityContext:
         runAsNonRoot: true
         # nobody: the CLI needs a user that exists in the image.

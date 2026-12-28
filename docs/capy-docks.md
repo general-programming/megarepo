@@ -17,7 +17,9 @@ deploys it from `argocd/apps/infra/capy-docks`; Capy's own guide is
   cluster or on our private networks except DNS. Public addresses are open on
   purpose, sea1's included. Their traffic leaves from sea1's public address, so
   do not trust that address anywhere.
-- **Limits in a sandbox:** no `sudo`, no Docker and no port previews.
+- **Root in a sandbox:** agents can use `sudo` without a password, inside the
+  microVM. Sandboxes created before CLI 0.14.1 have no `sudo`.
+- **Limits in a sandbox:** no Docker and no port previews.
 
 ```sh
 kubectl -n capy-docks logs deploy/capy-dock-connector
@@ -45,7 +47,9 @@ DOCKER_CONFIG=$(mktemp -d) docker buildx imagetools inspect "ghcr.io/scrapybara/
    its digest in `base/prepull.yaml`.
 2. Compare `dispatch.sh` with the script in Capy's guide, and keep the lines
    marked `sea1:`.
-3. Merge while no thread is starting or waking. Running sandboxes continue.
+3. Running sandboxes continue. The connector finishes a start or wake before it
+   stops; one older than 0.14.1 cuts it off, so then merge while no thread is
+   starting or waking.
 4. The connector's log names the image it uses. It must be the one in
    `prepull.yaml`.
 
