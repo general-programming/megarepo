@@ -1,0 +1,76 @@
+rule_files:
+  - ../sea1/alerts-binventory.yaml
+evaluation_interval: 1m
+tests:
+  - name: Only fresh timestamps in the correct namespace clear each alert
+    interval: 1m
+    input_series:
+      - series: 'binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}'
+        values: '946681260x2 946684980'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-base"}'
+        values: '946591260x2 946684980'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-files"}'
+        values: '946591260x2 946684980'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="binventory-files"}'
+        values: '946684800+60x3'
+    alert_rule_test:
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryWALArchiveStale
+        exp_alerts: []
+      - eval_time: 2m
+        groupname: binventory-backups
+        alertname: BinventoryWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 3m
+        groupname: binventory-backups
+        alertname: BinventoryWALArchiveStale
+        exp_alerts: []
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryDatabaseBackupStale
+        exp_alerts: []
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryFileBackupStale
+        exp_alerts: []
+      - eval_time: 2m
+        groupname: binventory-backups
+        alertname: BinventoryDatabaseBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 2m
+        groupname: binventory-backups
+        alertname: BinventoryFileBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 3m
+        groupname: binventory-backups
+        alertname: BinventoryDatabaseBackupStale
+        exp_alerts: []
+      - eval_time: 3m
+        groupname: binventory-backups
+        alertname: BinventoryFileBackupStale
+        exp_alerts: []
+  - name: Missing exporter or deleted schedules cannot silence backup alerts
+    interval: 1m
+    input_series:
+      - series: 'unrelated_metric'
+        values: '1x1'
+    alert_rule_test:
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryDatabaseBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryFileBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
