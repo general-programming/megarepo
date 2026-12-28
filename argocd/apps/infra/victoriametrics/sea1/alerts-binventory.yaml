@@ -32,3 +32,16 @@ spec:
           annotations:
             summary: Binventory file snapshot is stale or missing
             description: Check the binventory-files Job in nepeat-binventory and confirm a complete snapshot was published.
+        - alert: BinventoryFileMirrorUnhealthy
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-mirror"}) or vector(0)) > 3600
+            or
+            max(
+              kube_job_created{namespace="nepeat-binventory",job_name=~"binventory-mirror-[0-9]+"}
+              and on(namespace, job_name) (kube_job_status_failed{namespace="nepeat-binventory"} > 0)
+            ) > max(kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-mirror"})
+          labels:
+            severity: critical
+          annotations:
+            summary: Binventory file mirror failed or is over one hour behind
+            description: Check the latest binventory-mirror Job in nepeat-binventory. If the deletion limit tripped, verify the primary and the last snapshot before allowing any deletes.

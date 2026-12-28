@@ -13,7 +13,24 @@ tests:
         values: '946591260x2 946684980'
       - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="binventory-files"}'
         values: '946684800+60x3'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-mirror"}'
+        values: '946681260x2 946684980'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="binventory-mirror"}'
+        values: '946684800+60x3'
     alert_rule_test:
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts: []
+      - eval_time: 2m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 3m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts: []
       - eval_time: 1m
         groupname: binventory-backups
         alertname: BinventoryWALArchiveStale
@@ -61,6 +78,11 @@ tests:
     alert_rule_test:
       - eval_time: 1m
         groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 1m
+        groupname: binventory-backups
         alertname: BinventoryWALArchiveStale
         exp_alerts:
           - exp_labels: {severity: critical}
@@ -74,3 +96,26 @@ tests:
         alertname: BinventoryFileBackupStale
         exp_alerts:
           - exp_labels: {severity: critical}
+  - name: A stopped mirror alerts immediately and the next successful copy clears it
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-binventory",cronjob="binventory-mirror"}'
+        values: '946684800x2 946684980'
+      - series: 'kube_job_created{namespace="nepeat-binventory",job_name="binventory-mirror-123"}'
+        values: '946684860x3'
+      - series: 'kube_job_status_failed{namespace="nepeat-binventory",job_name="binventory-mirror-123",reason="BackoffLimitExceeded"}'
+        values: '0 0 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts: []
+      - eval_time: 2m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 3m
+        groupname: binventory-backups
+        alertname: BinventoryFileMirrorUnhealthy
+        exp_alerts: []
