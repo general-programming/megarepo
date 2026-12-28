@@ -25,7 +25,7 @@ spec:
       containers:
         - name: image
           # The image that this version of the CLI starts sandboxes from.
-          image: ghcr.io/scrapybara/capy-dock:0.14.0@sha256:660243b721fa1954a3a44eb2d6a4363b41064b50bcae241fdad55b573f75cfa3
+          image: ghcr.io/scrapybara/capy-dock:0.14.1@sha256:aee148be20f3ecd95a39b047747e4522e2857277aa386a03f9c1b59719e6ac3d
           command: [sleep, infinity]
           resources:
             requests:
