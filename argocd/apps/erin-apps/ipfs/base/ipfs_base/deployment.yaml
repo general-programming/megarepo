@@ -23,7 +23,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: ipfs
-        image: ipfs/kubo:v0.39.0
+        image: ipfs/kubo:v0.43.2
         envFrom:
         - configMapRef:
             name: ipfs-config
