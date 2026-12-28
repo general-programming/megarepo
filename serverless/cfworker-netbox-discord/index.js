@@ -1,4 +1,4 @@
-import { INTERESTING_FIELDS, DISPLAY_FIELDS, LABEL_FIELDS, COLOR_MAX } from './constants';
+import { INTERESTING_FIELDS, DISPLAY_FIELDS, LABEL_FIELDS, COLOR_MAX } from './constants.js';
 
 const encoder = new TextEncoder();
 
@@ -53,7 +53,9 @@ async function handleRequest(request, env) {
         //     )
     }
 
-    console.log(body);
+    const username = body.request?.user ?? body.username;
+    const requestId = body.request?.id ?? body.request_id;
+    console.log({ event: body.event, object_type: body.object_type, requestId });
 
     // Add status.
     if (body.data['status']) {
@@ -179,7 +181,7 @@ async function handleRequest(request, env) {
 
     // Add all fields together.
     const fields = [
-        { name: 'User', value: body.username, inline: true },
+        { name: 'User', value: username || 'Unknown', inline: true },
         { name: 'Timestamp', value: body.timestamp, inline: true },
         ...extraFields,
     ];
@@ -204,13 +206,10 @@ async function handleRequest(request, env) {
         embeds: [
             {
                 title: title,
-                // HTTPS only. No exceptions.
-                url: `https://${env.NETBOX_DOMAIN}/core/changelog/?request_id=${body.request_id}`,
+                url: requestId ? `https://${env.NETBOX_DOMAIN}/core/changelog/?request_id=${requestId}` : undefined,
                 color: Math.round(Math.random() * COLOR_MAX),
                 fields: fields,
-                footer: {
-                    text: body.request_id,
-                },
+                footer: requestId ? { text: requestId } : undefined,
             },
         ],
     };
