@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: mas
 spec:
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: mas
@@ -38,7 +40,7 @@ spec:
               name: oidc-secrets
       containers:
       - name: mas
-        image: ghcr.io/element-hq/matrix-authentication-service:1.0.0
+        image: ghcr.io/element-hq/matrix-authentication-service:1.31.1
         args: ["server", "-c", "/data/config.yaml"]
         resources:
           limits:
@@ -49,13 +51,12 @@ spec:
           containerPort: 8080
         - name: health
           containerPort: 8081
-        volumeMounts:
-          - name: data
-            mountPath: /data
-      - name: debug
-        image: library/debian:latest
-        command: ["bash", "-c", "while true; do sleep 300; done"]
-        resources: {}
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: health
+          periodSeconds: 3
+          timeoutSeconds: 2
         volumeMounts:
           - name: data
             mountPath: /data
