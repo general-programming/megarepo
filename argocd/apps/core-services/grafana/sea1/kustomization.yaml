@@ -4,6 +4,7 @@ namespace: grafana
 resources:
   - datasources.yaml
   - ../base
+  - metrics-route.yaml
   - web-networkpolicy.yaml
   - secrets.yaml
 configMapGenerator:

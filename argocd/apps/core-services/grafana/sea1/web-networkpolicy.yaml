@@ -23,3 +23,10 @@ spec:
         matchLabels:
           app.kubernetes.io/instance: traefik-helm-traefik
           app.kubernetes.io/name: traefik
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoriametrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: vmagent
+          app.kubernetes.io/name: vmagent
