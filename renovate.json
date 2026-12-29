@@ -97,9 +97,41 @@
         "https://github\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/releases/download/(?<currentValue>v\\d+\\.\\d+\\.\\d+)/"
       ],
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "CloudNativePG image catalogs, which upstream publishes only as commits on main",
+      "managerFilePatterns": [
+        "/^argocd/apps/infra/cnpg-system/base/kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/cloudnative-pg/artifacts/image-catalogs\\?ref=(?<currentDigest>[a-f0-9]{40})"
+      ],
+      "depNameTemplate": "cloudnative-pg image catalogs",
+      "packageNameTemplate": "https://github.com/cloudnative-pg/artifacts",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
     }
   ],
   "packageRules": [
+    {
+      "description": "A new catalog restarts the databases: propose one at most once a month, and leave an open pull request as it was reviewed",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "cloudnative-pg image catalogs"
+      ],
+      "schedule": [
+        "* 0-5 1 * *"
+      ],
+      "updateNotScheduled": false,
+      "prConcurrentLimit": 0,
+      "prHourlyLimit": 0,
+      "prBodyNotes": [
+        "**Merging this restarts every PostgreSQL database on sea1** except `shared-timescaledb`, which has its own catalog. Expect each database to be unavailable for up to about four minutes."
+      ]
+    },
     {
       "matchManagers": [
         "kubernetes"

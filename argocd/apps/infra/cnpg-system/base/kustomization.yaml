@@ -4,7 +4,7 @@ namespace: cnpg-system
 resources:
   - images.yaml
   - scrape-cnpg.yaml
-  - https://github.com/cloudnative-pg/artifacts/image-catalogs?ref=main
+  - https://github.com/cloudnative-pg/artifacts/image-catalogs?ref=62a927210510112b37e73452e51423fa5d67fd39
 helmCharts:
   - name: cloudnative-pg
     repo: https://cloudnative-pg.github.io/charts
