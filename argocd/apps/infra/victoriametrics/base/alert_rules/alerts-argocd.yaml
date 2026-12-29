@@ -31,7 +31,7 @@ spec:
         - alert: ArgoCDApplicationHealthDegraded
           expr: |
             argocd_app_info{health_status!~"Healthy|Unknown|Progressing"} == 1
-          for: 20m
+          for: 30m
           labels:
             severity: warning
           annotations:
