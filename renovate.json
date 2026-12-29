@@ -166,6 +166,19 @@
       "groupName": "dock connector tools"
     },
     {
+      "description": "kubectl follows the sea1 cluster's Kubernetes minor version. Raise this limit when upgrading the cluster.",
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchFileNames": [
+        "argocd/apps/infra/capy-docks/base/connector.yaml"
+      ],
+      "matchPackageNames": [
+        "registry.k8s.io/kubectl"
+      ],
+      "allowedVersions": "/^v1\\.37\\.\\d+$/"
+    },
+    {
       "matchManagers": [
         "kubernetes"
       ],
