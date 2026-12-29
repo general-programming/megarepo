@@ -106,14 +106,22 @@ baserow-celery-beat-worker:
     - secretRef:
         name: baserow-secrets
 
+# Left unset, each celery worker forks one process per CPU of the node: 72 on
+# the sea1 workers, about 230 MiB each.
 baserow-celery-export-worker:
   workingDir: ""
+  extraEnv:
+    - name: BASEROW_AMOUNT_OF_WORKERS
+      value: "4"
   envFrom:
     - secretRef:
         name: baserow-secrets
 
 baserow-celery-worker:
   workingDir: ""
+  extraEnv:
+    - name: BASEROW_AMOUNT_OF_WORKERS
+      value: "4"
   envFrom:
     - secretRef:
         name: baserow-secrets
