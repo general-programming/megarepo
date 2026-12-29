@@ -1,9 +1,11 @@
 ---
 name: capy-dock-release
 
-# Renovate cannot read the checksum of Capy's CLI archive, so this publishes the
-# version, checksum and sandbox image digest of the current stable release in one
-# file, which renovate.json reads. See docs/capy-docks.md.
+# Builds the sandbox image for the current Capy release, and only then publishes
+# the version, the CLI checksum and the image digest in one file, which
+# renovate.json reads. So Renovate cannot offer a release that has no image yet.
+# On a pull request it checks that the three belong together. See
+# docs/capy-docks.md.
 
 on:
   schedule:
@@ -13,27 +15,59 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/capy-dock-release.yaml"
+      - "infrastructure/capy-dock/**"
+  pull_request:
+    paths:
+      - ".github/workflows/capy-dock-release.yaml"
+      - "infrastructure/capy-dock/**"
+      - "argocd/apps/infra/capy-docks/base/**"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: capy-dock-release
+  group: capy-dock-release-${{ github.ref }}
+
+env:
+  CAPY_IMAGE_NAME: ghcr.io/scrapybara/capy-dock
+  IMAGE_NAME: ghcr.io/general-programming/megarepo/capy-dock
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  image:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      checksum: ${{ steps.release.outputs.checksum }}
+      digest: ${{ steps.image.outputs.digest }}
     steps:
-      - name: Describe the current stable release
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Describe the Capy release
+        id: release
         run: |
           set -euo pipefail
           base=https://downloads.capy.ai/stable/dock
           archive=capy-dock-linux-x64.tar.gz
           fetch() { curl --proto '=https' --tlsv1.2 -fsSL --retry 5 "$@"; }
 
-          version=$(fetch "$base/latest" | tr -d '[:space:]')
+          # A pull request has to be right for the version that it names.
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            version=$(sed -n 's/^ *- CAPY_CLI_VERSION=//p' argocd/apps/infra/capy-docks/base/kustomization.yaml)
+          else
+            version=$(fetch "$base/latest" | tr -d '[:space:]')
+          fi
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
             echo "not a stable version: $version" >&2
             exit 1
@@ -41,36 +75,44 @@ jobs:
           fetch -o "$archive" "$base/$version/$archive"
           fetch "$base/$version/SHA256SUMS" | grep "  $archive\$" | sha256sum -c -
           checksum=$(sha256sum "$archive" | cut -d ' ' -f 1)
-          digest=$(docker buildx imagetools inspect \
-            "ghcr.io/scrapybara/capy-dock:$version" \
+          digest=$(docker buildx imagetools inspect "$CAPY_IMAGE_NAME:$version" \
             --format '{{json .Manifest.Digest}}' | jq -r .)
           [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || {
             echo "no image digest for $version" >&2
             exit 1
           }
+          {
+            echo "version=$version"
+            echo "checksum=$checksum"
+            echo "capy_image=$CAPY_IMAGE_NAME:$version@$digest"
+          } | tee -a "$GITHUB_OUTPUT"
 
-          # Earlier releases stay listed, so that Renovate can look up the one in
-          # use. Anything newer than "latest" was withdrawn and is dropped.
-          fetch -o previous.json "https://github.com/$GITHUB_REPOSITORY/releases/download/capy-dock-release/capy-dock.json" ||
-            echo '{"releases": []}' > previous.json
-          jq --arg version "$version" --arg checksum "$checksum" \
-            --arg digest "$digest" '
-              def v: split(".") | map(tonumber);
-              {releases: (
-                [.releases[] | select((.version | v) < ($version | v))] +
-                [{version: $version, cliSha256: $checksum, imageDigest: $digest}]
-              )}' previous.json |
-            tee capy-dock.json
-
-      - name: Publish it
+      - name: Build the image, unless this one exists
+        id: image
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.release.outputs.version }}
+          CAPY_IMAGE: ${{ steps.release.outputs.capy_image }}
         run: |
           set -euo pipefail
-          tag=capy-dock-release
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --prerelease --latest=false \
-              --title "Current Capy dock release" \
-              --notes "Data for Renovate, rewritten by the capy-dock-release workflow."
-          gh release upload "$tag" capy-dock.json --clobber
+          cd infrastructure/capy-dock
+          # Two builds of the same input differ, so each input is built once.
+          input=$({ echo "$CAPY_IMAGE"; cat Dockerfile; } | sha256sum | cut -c 1-12)
+          tag="$IMAGE_NAME:$VERSION-$input"
+          digest_of() {
+            docker buildx imagetools inspect "$1" --format '{{json .Manifest.Digest}}' | jq -r .
+          }
+          if ! digest=$(digest_of "$tag" 2> error.txt); then
+            cat error.txt
+            grep -q 'not found' error.txt
+            build=(docker buildx build --progress plain --platform linux/amd64
+              --provenance=false --build-arg "CAPY_IMAGE=$CAPY_IMAGE")
+            "${build[@]}" --target test .
+            "${build[@]}" --target sandbox --push \
+              --tag "$tag" --tag "$IMAGE_NAME:$VERSION" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.description=Sandbox image of the Capy dock on sea1" .
+            digest=$(digest_of "$tag")
+          fi
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "\`$IMAGE_NAME:$VERSION@$digest\`" | tee -a "$GITHUB_STEP_SUMMARY"
