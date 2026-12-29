@@ -75,3 +75,17 @@ spec:
           annotations:
             summary: "Ceph has {{ $value }} slow ops"
             description: "Requests have been blocked for over 30s for 5 minutes; guests on RBD will stall on I/O. `ceph health detail` names the OSDs; check their drives per the nvme-recovery skill."
+
+        # 1.5 times osd_memory_target (16 GiB, cephConfig in the CephCluster).
+        # The target is not exported as a metric; change both together.
+        - alert: CephOSDMemoryHigh
+          expr: |
+            max by (dc, cluster, node, pod) (
+              container_memory_working_set_bytes{namespace="ceph", container="osd"}
+            ) > 24 * 2^30
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} uses {{ $value | humanize1024 }}B of memory"
+            description: "The OSD has been 50% above its 16 GiB osd_memory_target for an hour, so its caches no longer follow the target. Compare `ceph config show osd.N osd_memory_target` with `ceph tell osd.N heap stats`."

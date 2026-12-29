@@ -16,6 +16,21 @@ spec:
             summary: "Low available memory on {{ $labels.instance }}"
             description: "Only {{ $value | humanizePercentage }} of RAM available (includes reclaimable caches)."
 
+        # The trend of one day, three days ahead. The subquery keeps the history
+        # of a node when its node-exporter pod, and with it the series, changes.
+        - alert: NodeMemoryRunsOut
+          expr: |
+            predict_linear(
+              (max by (dc, cluster, instance) (node_memory_MemAvailable_bytes))[1d:10m],
+              3 * 86400
+            ) < 0
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} runs out of memory within three days"
+            description: "Available memory on {{ $labels.instance }} has been falling for hours, fast enough to reach zero within three days. Find the pod that grows: `topk(10, sum by (namespace, pod) (container_memory_working_set_bytes{node=\"{{ $labels.instance }}\", container!=\"\"}))`."
+
         - alert: NodeSwapHighUsage
           expr: (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) / node_memory_SwapTotal_bytes > 0.5
           for: 5m

@@ -1,6 +1,7 @@
 # rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
 rule_files:
   - ../base/alert_rules/alerts-ceph.yaml
+  - ../base/alert_rules/resources-memory.yaml
 evaluation_interval: 1m
 tests:
   - name: ceph mon out of quorum and slow ops
@@ -23,3 +24,34 @@ tests:
         groupname: ceph
         exp_alerts:
           - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s}
+
+  - name: osd far above its memory target, osd at its target ignored
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",namespace="ceph",pod="rook-ceph-osd-18-a",container="osd"}'
+        values: '32212254720x90'
+      - series: 'container_memory_working_set_bytes{dc="sea1",cluster="sea1-k8s",node="sea1-k8s-1",namespace="ceph",pod="rook-ceph-osd-1-a",container="osd"}'
+        values: '17179869184x90'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: CephOSDMemoryHigh
+        groupname: ceph
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, node: sea1-k8s-1, pod: rook-ceph-osd-18-a}
+
+  # 300 GiB that lose 2 GiB an hour are empty after 6 days, 100 GiB after 2.
+  - name: node memory runs out within three days, slower loss ignored
+    interval: 10m
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{dc="sea1",cluster="sea1-k8s",instance="soon",pod="node-exporter-a"}'
+        values: '107374182400-357913941x190'
+      - series: 'node_memory_MemAvailable_bytes{dc="sea1",cluster="sea1-k8s",instance="later",pod="node-exporter-b"}'
+        values: '322122547200-357913941x190'
+      - series: 'node_memory_MemAvailable_bytes{dc="sea1",cluster="sea1-k8s",instance="flat",pod="node-exporter-c"}'
+        values: '53687091200x190'
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: NodeMemoryRunsOut
+        groupname: resources-memory
+        exp_alerts:
+          - exp_labels: {severity: warning, dc: sea1, cluster: sea1-k8s, instance: soon}
