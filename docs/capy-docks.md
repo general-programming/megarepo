@@ -51,7 +51,8 @@ missing. Start the workflow by hand to skip the wait.
 The same workflow checks each pull request that touches the dock: version,
 checksum and image have to belong together, and the image has to be built from the
 Dockerfile in that pull request. GitHub does not enforce the check, so merge only
-when it is green.
+when it is green. If Renovate changes the checksum or digest of an unchanged
+version, Capy replaced a published file: find out why before you merge it.
 
 Before you merge:
 

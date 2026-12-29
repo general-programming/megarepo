@@ -134,16 +134,16 @@ jobs:
           USED: ${{ steps.release.outputs.used }}
         run: |
           set -euo pipefail
-          cd argocd/apps/infra/capy-docks/base
+          base=argocd/apps/infra/capy-docks/base
           image=$CAPY_IMAGE
           [[ -z $DIGEST ]] || image="$IMAGE_NAME:$VERSION@$DIGEST"
           failed=0
-          grep -q "^ *- CAPY_CLI_SHA256=$CHECKSUM\$" kustomization.yaml || {
-            echo "::error file=$PWD/kustomization.yaml::CAPY_CLI_SHA256 of $VERSION is $CHECKSUM"
+          grep -q "^ *- CAPY_CLI_SHA256=$CHECKSUM\$" "$base/kustomization.yaml" || {
+            echo "::error file=$base/kustomization.yaml::CAPY_CLI_SHA256 of $VERSION is $CHECKSUM"
             failed=1
           }
           [[ $USED == "$image" ]] || {
-            echo "::error file=$PWD/prepull.yaml::The image for $VERSION is $image"
+            echo "::error file=$base/prepull.yaml::The image for $VERSION is $image"
             failed=1
           }
           exit $failed
