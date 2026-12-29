@@ -4,6 +4,8 @@ metadata:
   name: papers
   namespace: victoriametrics
 spec:
+  # A missing metric counts only once the database has existed for half an hour, and
+  # for 30 days after its volumes are gone. Before the launch nothing fires.
   groups:
     - name: papers
       interval: 1m
@@ -11,6 +13,9 @@ spec:
         - alert: PapersWALArchiveStale
           expr: |
             time() - (max(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}) or vector(0)) > 3600
+            and on() (
+              count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
+            )
           labels:
             severity: critical
           annotations:
@@ -19,6 +24,9 @@ spec:
         - alert: PapersDatabaseBackupStale
           expr: |
             time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-base"}) or vector(0)) > 26 * 3600
+            and on() (
+              count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
+            )
           labels:
             severity: critical
           annotations:
@@ -27,6 +35,9 @@ spec:
         - alert: PapersFileBackupStale
           expr: |
             time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}) or vector(0)) > 26 * 3600
+            and on() (
+              count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
+            )
           labels:
             severity: critical
           annotations:
@@ -53,8 +64,15 @@ spec:
                 and (kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers"} > 0)
               )
             )
-            or absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"})
-            or absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"})
+            or (
+              (
+                absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"})
+                or absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"})
+              )
+              and on() (
+                count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
+              )
+            )
           for: 10m
           labels:
             severity: warning
@@ -69,7 +87,11 @@ spec:
             summary: Papers has jobs that exhausted their retries
             description: Check failed jobs and worker logs in nepeat-papers before retrying.
         - alert: PapersJobsMetricMissing
-          expr: absent(papers_jobs_given_up{namespace="nepeat-papers"})
+          expr: |
+            absent(papers_jobs_given_up{namespace="nepeat-papers"})
+            and on() (
+              count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
+            )
           for: 10m
           labels:
             severity: warning
