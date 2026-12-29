@@ -1,0 +1,78 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: papers
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: papers
+      interval: 1m
+      rules:
+        - alert: PapersWALArchiveStale
+          expr: |
+            time() - (max(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}) or vector(0)) > 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Papers WAL archive is stale or missing
+            description: Check the papers-wal receiver, spool usage and archive logs in nepeat-papers. Verify WAL continuity before recovery.
+        - alert: PapersDatabaseBackupStale
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-base"}) or vector(0)) > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Papers base backup is stale or missing
+            description: Check the latest papers-base Job and its base backup and upload logs in nepeat-papers.
+        - alert: PapersFileBackupStale
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}) or vector(0)) > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Papers file snapshot is stale or missing
+            description: Check the latest papers-files Job in nepeat-papers and confirm a complete snapshot was published.
+        - alert: PapersVolumeNearFull
+          expr: |
+            max by (persistentvolumeclaim) (
+              kubelet_volume_stats_used_bytes{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+|papers-wal-spool"}
+              / kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers"}
+            ) > 0.8
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Papers volume {{ $labels.persistentvolumeclaim }} is over 80% full"
+            description: Check database growth, replication slots and the WAL uploader in nepeat-papers. Do not discard unarchived WAL.
+        - alert: PapersVolumeStatsMissing
+          expr: |
+            max by (persistentvolumeclaim) (
+              kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+|papers-wal-spool"}
+              unless on (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_used_bytes{namespace="nepeat-papers"}
+                and (kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers"} > 0)
+              )
+            )
+            or absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"})
+            or absent(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Papers database or WAL spool volume metrics are missing
+            description: Check the database and spool PVCs, their mounts, kube-state-metrics and kubelet volume stats in nepeat-papers.
+        - alert: PapersJobsGivenUp
+          expr: max(papers_jobs_given_up{namespace="nepeat-papers"}) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: Papers has jobs that exhausted their retries
+            description: Check failed jobs and worker logs in nepeat-papers before retrying.
+        - alert: PapersJobsMetricMissing
+          expr: absent(papers_jobs_given_up{namespace="nepeat-papers"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Papers job metrics are missing
+            description: Check the papers-records pods and the vmagent scrape of port 8080 /metrics in nepeat-papers.

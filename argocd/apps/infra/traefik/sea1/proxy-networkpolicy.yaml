@@ -148,6 +148,9 @@ spec:
         io.kubernetes.pod.namespace: nepeat-binventory
         app: binventory
     - matchLabels:
+        io.kubernetes.pod.namespace: nepeat-papers
+        app: papers-api
+    - matchLabels:
         io.kubernetes.pod.namespace: netbox
         app: netbox
     toPorts:
