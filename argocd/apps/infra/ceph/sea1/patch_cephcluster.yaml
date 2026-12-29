@@ -22,13 +22,13 @@ spec:
       auth_client_required: cephx
     mon:
       auth_allow_insecure_global_id_reclaim: "false"
-    # Without a pod memory limit Ceph derives the target from the node's
-    # allocatable memory: 637 GB for every OSD, so no cache ever shrinks.
-    # Going down to 16 GiB in steps, because an OSD above a new target empties
-    # its caches at once and stalls for seconds (tracker.ceph.com/issues/73353,
-    # fixed in 20.2.5). 36 GiB is done, this step is 26 GiB.
+    # 16 GiB for each of a node's seven OSDs. Without a pod memory limit Ceph
+    # derives the target from the node's allocatable memory: 637 GB for every
+    # OSD, so no cache ever shrinks. Lower it in steps: before 20.2.5 an OSD
+    # drops a cache shard in one go and stalls (tracker.ceph.com/issues/73353).
+    # Rook does not delete a key from the mon database when it leaves this list.
     osd:
-      osd_memory_target: "27917287424"
+      osd_memory_target: "17179869184"
   mgr:
     # Two Rook mgrs alongside cephadm's three. mgrs are active/standby, so extra
     # ones are harmless standbys -- no quorum maths, unlike the mons.
