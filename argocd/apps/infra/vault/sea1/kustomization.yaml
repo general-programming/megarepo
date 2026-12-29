@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../base
   - nepeat-binventory.yaml
+  - nepeat-papers.yaml
   - nepeat-vso-auth-policy.yaml
   - nepeat-wiki.yaml
   - vso-auth-serviceaccounts.yaml

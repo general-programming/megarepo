@@ -7,6 +7,7 @@ vault policy write k8s-read policy-k8s-read.hcl
 vault policy write vkube-admin policy-vkube-admin.hcl
 vault policy write vkube-view policy-vkube-view.hcl
 vault policy write vso-sea1-nepeat-binventory policy-vso-sea1-nepeat-binventory.hcl
+vault policy write vso-sea1-nepeat-papers policy-vso-sea1-nepeat-papers.hcl
 vault policy write vso-sea1-capy-docks policy-vso-sea1-capy-docks.hcl
 
 # Kubernetes auth roles for apps that must not use k8s-read
@@ -15,6 +16,14 @@ vault write auth/kubernetes-sea1/role/vso-nepeat-binventory \
     bound_service_account_namespaces=nepeat-binventory \
     audience=vault \
     token_policies=vso-sea1-nepeat-binventory \
+    token_ttl=1h \
+    token_max_ttl=1h
+
+vault write auth/kubernetes-sea1/role/vso-nepeat-papers \
+    bound_service_account_names=papers-vso \
+    bound_service_account_namespaces=nepeat-papers \
+    audience=vault \
+    token_policies=vso-sea1-nepeat-papers \
     token_ttl=1h \
     token_max_ttl=1h
 

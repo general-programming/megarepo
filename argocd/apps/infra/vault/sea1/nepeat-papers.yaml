@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: papers-tagger
+  namespace: nepeat-papers
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: papers-vso
+  namespace: nepeat-papers
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: papers
+  namespace: nepeat-papers
+spec:
+  vaultConnectionRef: vault/default
+  method: kubernetes
+  mount: kubernetes-sea1
+  kubernetes:
+    role: vso-nepeat-papers
+    serviceAccount: papers-vso
+    audiences:
+      - vault

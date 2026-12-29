@@ -18,3 +18,4 @@ resources:
   - alerts-ipmi-missing.yaml
   - alerts-ssd-missing.yaml
   - alerts-binventory.yaml
+  - alerts-papers.yaml

@@ -1,0 +1,139 @@
+rule_files:
+  - ../sea1/alerts-papers.yaml
+evaluation_interval: 1m
+tests:
+  - name: WAL and daily backups become stale only past their deadlines and recover independently
+    interval: 1m
+    input_series:
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946681260x2 946684980x1'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-base"}'
+        values: '946591260x2 946684980x1'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}'
+        values: '946591260x3 946685040'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="other"}'
+        values: '946684800+60x4'
+    alert_rule_test:
+      - {eval_time: 1m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 1m, groupname: papers, alertname: PapersDatabaseBackupStale, exp_alerts: []}
+      - {eval_time: 1m, groupname: papers, alertname: PapersFileBackupStale, exp_alerts: []}
+      - eval_time: 2m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 2m
+        groupname: papers
+        alertname: PapersDatabaseBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 2m
+        groupname: papers
+        alertname: PapersFileBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - {eval_time: 3m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 3m, groupname: papers, alertname: PapersDatabaseBackupStale, exp_alerts: []}
+      - eval_time: 3m
+        groupname: papers
+        alertname: PapersFileBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - {eval_time: 4m, groupname: papers, alertname: PapersFileBackupStale, exp_alerts: []}
+  - name: Other namespaces cannot hide missing backups, volumes or job metrics
+    interval: 1m
+    input_series:
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="elsewhere"}'
+        values: '946684800+60x11'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="papers-base"}'
+        values: '946684800+60x11'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="papers-files"}'
+        values: '946684800+60x11'
+      - series: 'papers_jobs_given_up{namespace="elsewhere"}'
+        values: '0x11'
+      - series: 'kube_persistentvolumeclaim_info{namespace="elsewhere",persistentvolumeclaim="papers-db-1"}'
+        values: '1x11'
+    alert_rule_test:
+      - eval_time: 1m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 1m
+        groupname: papers
+        alertname: PapersDatabaseBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 1m
+        groupname: papers
+        alertname: PapersFileBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 11m
+        groupname: papers
+        alertname: PapersJobsMetricMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: nepeat-papers}
+      - eval_time: 11m
+        groupname: papers
+        alertname: PapersVolumeStatsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: nepeat-papers}
+          - exp_labels: {severity: warning, namespace: nepeat-papers, persistentvolumeclaim: papers-wal-spool}
+  - name: Any nonzero job count fires until cleared, and zero is not missing
+    interval: 1m
+    input_series:
+      - series: 'papers_jobs_given_up{namespace="nepeat-papers",pod="records-a"}'
+        values: '0 1 0x10'
+      - series: 'papers_jobs_given_up{namespace="nepeat-papers",pod="records-b"}'
+        values: '0x12'
+      - series: 'papers_jobs_given_up{namespace="elsewhere"}'
+        values: '10x12'
+    alert_rule_test:
+      - eval_time: 1m
+        groupname: papers
+        alertname: PapersJobsGivenUp
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - {eval_time: 2m, groupname: papers, alertname: PapersJobsGivenUp, exp_alerts: []}
+      - {eval_time: 11m, groupname: papers, alertname: PapersJobsMetricMissing, exp_alerts: []}
+  - name: Only database and spool above 80 percent fire, and one missing replica cannot hide
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x13'
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-2"}'
+        values: '1x13'
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"}'
+        values: '1x13'
+      - series: 'kubelet_volume_stats_used_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '81x6 80x6'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '100x13'
+      - series: 'kubelet_volume_stats_used_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-db-2"}'
+        values: '40x13'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-db-2"}'
+        values: '_x12 100'
+      - series: 'kubelet_volume_stats_used_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"}'
+        values: '99x6 20x6'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers",persistentvolumeclaim="papers-wal-spool"}'
+        values: '100x13'
+      - series: 'kubelet_volume_stats_used_bytes{namespace="nepeat-papers",persistentvolumeclaim="unrelated"}'
+        values: '99x13'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="nepeat-papers",persistentvolumeclaim="unrelated"}'
+        values: '100x13'
+    alert_rule_test:
+      - {eval_time: 4m, groupname: papers, alertname: PapersVolumeNearFull, exp_alerts: []}
+      - eval_time: 6m
+        groupname: papers
+        alertname: PapersVolumeNearFull
+        exp_alerts:
+          - exp_labels: {severity: critical, persistentvolumeclaim: papers-db-1}
+          - exp_labels: {severity: critical, persistentvolumeclaim: papers-wal-spool}
+      - {eval_time: 13m, groupname: papers, alertname: PapersVolumeNearFull, exp_alerts: []}
+      - eval_time: 11m
+        groupname: papers
+        alertname: PapersVolumeStatsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, persistentvolumeclaim: papers-db-2}
+      - {eval_time: 13m, groupname: papers, alertname: PapersVolumeStatsMissing, exp_alerts: []}

@@ -4,6 +4,7 @@ resources:
   - ../base
   - capy-docks.yaml
   - nepeat-binventory.yaml
+  - nepeat-papers.yaml
   - nepeat-wiki.yaml
   - znc.yaml
 patches:
