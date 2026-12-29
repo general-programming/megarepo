@@ -1,7 +1,10 @@
+# Deleting the namespace deletes the database volumes in it.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: nepeat-papers
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     kubernetes.io/metadata.name: nepeat-papers
     pod-security.kubernetes.io/enforce: restricted

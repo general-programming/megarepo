@@ -11,3 +11,12 @@ path "secret/data/apps/*" {
 path "secret/data/shared/*" {
   capabilities = ["read"]
 }
+
+# The household's papers and the keys of their archive: only vso-nepeat-papers.
+path "secret/data/app/papers" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/papers/*" {
+  capabilities = ["deny"]
+}
