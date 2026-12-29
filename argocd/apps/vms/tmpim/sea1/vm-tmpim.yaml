@@ -62,7 +62,7 @@ spec:
                     operator: In
                     values:
                       - "true"
-            # 384 GiB only fits on sea1-k8s-{1,2} (742 GiB allocatable each);
+            # 256 GiB only fits on sea1-k8s-{1,2} (742 GiB allocatable each);
             # sea1-k8s-0 has 125 GiB. Prefer the emptier of the two rather than
             # hard-pinning, so a drain still has somewhere to go.
             - weight: 50
@@ -80,7 +80,7 @@ spec:
           # live migration to sea1-k8s-2 is not gated on identical silicon.
           cores: 16
         memory:
-          guest: 384Gi
+          guest: 256Gi
         firmware:
           # Preserved from the Proxmox smbios1 uuid.
           uuid: 9adbc2b6-918c-465d-8ec1-33ebee1db577
