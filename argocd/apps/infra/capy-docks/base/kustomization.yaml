@@ -15,3 +15,15 @@ configMapGenerator:
     files:
       - connector.sh
       - dispatch.sh
+replacements:
+  # The connector starts sandboxes from the image that prepull.yaml names.
+  - source:
+      kind: DaemonSet
+      name: capy-dock-image
+      fieldPath: spec.template.spec.containers.[name=image].image
+    targets:
+      - select:
+          kind: Deployment
+          name: capy-dock-connector
+        fieldPaths:
+          - spec.template.spec.containers.[name=connector].env.[name=SANDBOX_IMAGE].value
