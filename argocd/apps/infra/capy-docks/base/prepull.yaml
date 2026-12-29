@@ -1,4 +1,4 @@
-# Keeps the sandbox image on every node that can run a sandbox. It is 1.7 GB to
+# Keeps the sandbox image on every node that can run a sandbox. It is 1.8 GB to
 # download, and a sandbox has 3 minutes to connect.
 apiVersion: apps/v1
 kind: DaemonSet
@@ -24,8 +24,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: image
-          # The image that this version of the CLI starts sandboxes from.
-          image: ghcr.io/scrapybara/capy-dock:0.14.1@sha256:aee148be20f3ecd95a39b047747e4522e2857277aa386a03f9c1b59719e6ac3d
+          # The connector starts sandboxes from this one too. It is built from
+          # Capy's image for the CLI version in kustomization.yaml.
+          image: ghcr.io/general-programming/megarepo/capy-dock:0.14.1@sha256:eec64f7c8d068c66b86d39e2aaf6b94d03d81666ccf766a0909a102c1e4e7434
           command: [sleep, infinity]
           resources:
             requests:

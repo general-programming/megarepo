@@ -16,5 +16,5 @@ capy="$HOME/capy-dock/bin/capy"
 
 # The config holds only the token and these flags, so a new pod gets the same one.
 CAPY_DOCK_TOKEN="$(cat /run/capy-dock-token/CAPY_DOCK_TOKEN)" \
-  "$capy" dock init --dispatch /opt/capy/dispatch.sh
+  "$capy" dock init --dispatch /opt/capy/dispatch.sh --image "$SANDBOX_IMAGE"
 exec "$capy" dock serve

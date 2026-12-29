@@ -63,8 +63,12 @@ jobs:
           fetch() { curl --proto '=https' --tlsv1.2 -fsSL --retry 5 "$@"; }
 
           # A pull request has to be right for the version that it names.
+          used=
           if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
-            version=$(sed -n 's/^ *- CAPY_CLI_VERSION=//p' argocd/apps/infra/capy-docks/base/kustomization.yaml)
+            cd argocd/apps/infra/capy-docks/base
+            version=$(sed -n 's/^ *- CAPY_CLI_VERSION=//p' kustomization.yaml)
+            used=$(sed -n 's/^ *image: //p' prepull.yaml)
+            cd "$RUNNER_TEMP"
           else
             version=$(fetch "$base/latest" | tr -d '[:space:]')
           fi
@@ -85,10 +89,13 @@ jobs:
             echo "version=$version"
             echo "checksum=$checksum"
             echo "capy_image=$CAPY_IMAGE_NAME:$version@$digest"
+            echo "used=$used"
           } | tee -a "$GITHUB_OUTPUT"
 
+      # A pull request that goes back to Capy's own image needs none of ours.
       - name: Build the image, unless this one exists
         id: image
+        if: steps.release.outputs.used != steps.release.outputs.capy_image
         env:
           VERSION: ${{ steps.release.outputs.version }}
           CAPY_IMAGE: ${{ steps.release.outputs.capy_image }}
@@ -116,3 +123,64 @@ jobs:
           [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "\`$IMAGE_NAME:$VERSION@$digest\`" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the pull request names these
+        if: github.event_name == 'pull_request'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          CHECKSUM: ${{ steps.release.outputs.checksum }}
+          CAPY_IMAGE: ${{ steps.release.outputs.capy_image }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          USED: ${{ steps.release.outputs.used }}
+        run: |
+          set -euo pipefail
+          cd argocd/apps/infra/capy-docks/base
+          image=$CAPY_IMAGE
+          [[ -z $DIGEST ]] || image="$IMAGE_NAME:$VERSION@$DIGEST"
+          failed=0
+          grep -q "^ *- CAPY_CLI_SHA256=$CHECKSUM\$" kustomization.yaml || {
+            echo "::error file=$PWD/kustomization.yaml::CAPY_CLI_SHA256 of $VERSION is $CHECKSUM"
+            failed=1
+          }
+          [[ $USED == "$image" ]] || {
+            echo "::error file=$PWD/prepull.yaml::The image for $VERSION is $image"
+            failed=1
+          }
+          exit $failed
+
+  publish:
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.image.outputs.version }}
+      CHECKSUM: ${{ needs.image.outputs.checksum }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - name: Publish the release for Renovate
+        run: |
+          set -euo pipefail
+          tag=capy-dock-release
+          # Earlier releases stay listed, so that Renovate can look up the one in
+          # use. Anything newer than "latest" was withdrawn and is dropped.
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 5 -o previous.json \
+            "https://github.com/$GH_REPO/releases/download/$tag/capy-dock.json" ||
+            echo '{"releases": []}' > previous.json
+          jq --arg version "$VERSION" --arg checksum "$CHECKSUM" \
+            --arg digest "$DIGEST" '
+              def v: split(".") | map(tonumber);
+              {releases: (
+                [.releases[] | select((.version | v) < ($version | v))] +
+                [{version: $version, cliSha256: $checksum, imageDigest: $digest}]
+              )}' previous.json |
+            tee capy-dock.json
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --prerelease --latest=false \
+              --title "Current Capy dock release" \
+              --notes "Data for Renovate, rewritten by the capy-dock-release workflow."
+          gh release upload "$tag" capy-dock.json --clobber
