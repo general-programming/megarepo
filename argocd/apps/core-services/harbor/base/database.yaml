@@ -12,6 +12,8 @@ spec:
     major: 18
   instances: 2
   primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  smartShutdownTimeout: 0
   affinity:
     enablePodAntiAffinity: true
     podAntiAffinityType: required

@@ -11,3 +11,7 @@ helmCharts:
     version: 0.30.0
     releaseName: cnpg
     namespace: cnpg-system
+    valuesInline:
+      config:
+        data:
+          CLUSTERS_ROLLOUT_DELAY: "60"
