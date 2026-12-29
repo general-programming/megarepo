@@ -1,0 +1,76 @@
+---
+name: capy-dock-release
+
+# Renovate cannot read the checksum of Capy's CLI archive, so this publishes the
+# version, checksum and sandbox image digest of the current stable release in one
+# file, which renovate.json reads. See docs/capy-docks.md.
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/capy-dock-release.yaml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capy-dock-release
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Describe the current stable release
+        run: |
+          set -euo pipefail
+          base=https://downloads.capy.ai/stable/dock
+          archive=capy-dock-linux-x64.tar.gz
+          fetch() { curl --proto '=https' --tlsv1.2 -fsSL --retry 5 "$@"; }
+
+          version=$(fetch "$base/latest" | tr -d '[:space:]')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "not a stable version: $version" >&2
+            exit 1
+          }
+          fetch -o "$archive" "$base/$version/$archive"
+          fetch "$base/$version/SHA256SUMS" | grep "  $archive\$" | sha256sum -c -
+          checksum=$(sha256sum "$archive" | cut -d ' ' -f 1)
+          digest=$(docker buildx imagetools inspect \
+            "ghcr.io/scrapybara/capy-dock:$version" \
+            --format '{{json .Manifest.Digest}}' | jq -r .)
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || {
+            echo "no image digest for $version" >&2
+            exit 1
+          }
+
+          # Earlier releases stay listed, so that Renovate can look up the one in
+          # use. Anything newer than "latest" was withdrawn and is dropped.
+          fetch -o previous.json "https://github.com/$GITHUB_REPOSITORY/releases/download/capy-dock-release/capy-dock.json" ||
+            echo '{"releases": []}' > previous.json
+          jq --arg version "$version" --arg checksum "$checksum" \
+            --arg digest "$digest" '
+              def v: split(".") | map(tonumber);
+              {releases: (
+                [.releases[] | select((.version | v) < ($version | v))] +
+                [{version: $version, cliSha256: $checksum, imageDigest: $digest}]
+              )}' previous.json |
+            tee capy-dock.json
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=capy-dock-release
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --prerelease --latest=false \
+              --title "Current Capy dock release" \
+              --notes "Data for Renovate, rewritten by the capy-dock-release workflow."
+          gh release upload "$tag" capy-dock.json --clobber

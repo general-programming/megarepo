@@ -36,6 +36,18 @@ Each CLI version starts sandboxes from one exact image, so change them in one
 commit. The connector does not update itself. If Capy refuses its version, the
 pod restarts in a loop and its log says so.
 
+Renovate opens that change as the `capy dock` pull request. It cannot compute the
+checksum itself, so `.github/workflows/capy-dock-release.yaml` publishes the
+version, checksum and image digest of the stable release every 6 hours, in the
+[capy-dock-release](https://github.com/general-programming/megarepo/releases/tag/capy-dock-release)
+release. Start the workflow by hand to skip the wait. A pull request that changes
+the checksum or digest of an unchanged version means that Capy replaced a
+published file: find out why before you merge it.
+
+Before you merge, do step 2 below. Renovate does not look at `dispatch.sh`.
+
+To make the change by hand:
+
 ```sh
 v=$(curl -fsS https://downloads.capy.ai/stable/dock/latest)
 curl -fsS "https://downloads.capy.ai/stable/dock/$v/SHA256SUMS" | grep linux-x64

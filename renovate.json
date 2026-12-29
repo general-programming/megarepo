@@ -26,7 +26,46 @@
   "automerge": false,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
+  "customDatasources": {
+    "capy-dock-cli": {
+      "defaultRegistryUrlTemplate": "https://github.com/general-programming/megarepo/releases/download/capy-dock-release/capy-dock.json",
+      "transformTemplates": [
+        "{\"releases\": [releases.{\"version\": version, \"digest\": cliSha256}]}"
+      ]
+    },
+    "capy-dock-image": {
+      "defaultRegistryUrlTemplate": "https://github.com/general-programming/megarepo/releases/download/capy-dock-release/capy-dock.json",
+      "transformTemplates": [
+        "{\"releases\": [releases.{\"version\": version, \"digest\": imageDigest}]}"
+      ]
+    }
+  },
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Capy dock CLI version and archive checksum, from the capy-dock-release workflow",
+      "managerFilePatterns": [
+        "/^argocd/apps/infra/capy-docks/base/kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "CAPY_CLI_VERSION=(?<currentValue>\\S+)\\s+- CAPY_CLI_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "capy-dock-cli",
+      "datasourceTemplate": "custom.capy-dock-cli",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "Capy dock sandbox image, from the same source as the CLI so that they move together",
+      "managerFilePatterns": [
+        "/^argocd/apps/infra/capy-docks/base/prepull\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image: (?<depName>ghcr\\.io/scrapybara/capy-dock):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "custom.capy-dock-image",
+      "versioningTemplate": "semver"
+    },
     {
       "customType": "regex",
       "description": "Update *_VERSION vars in GitHub workflows tagged with a renovate comment",
@@ -61,6 +100,28 @@
     }
   ],
   "packageRules": [
+    {
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/scrapybara/capy-dock"
+      ],
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "capy-dock-cli",
+        "ghcr.io/scrapybara/capy-dock"
+      ],
+      "groupName": "capy dock",
+      "prPriority": 10,
+      "prConcurrentLimit": 0,
+      "prHourlyLimit": 0
+    },
     {
       "matchManagers": [
         "kubernetes"
