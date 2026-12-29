@@ -34,7 +34,7 @@ spec:
             description: Check the latest papers-base Job and its base backup and upload logs in nepeat-papers.
         - alert: PapersFileBackupStale
           expr: |
-            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}) or vector(0)) > 26 * 3600
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}) or vector(0)) > 8 * 3600
             and on() (
               count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
             )

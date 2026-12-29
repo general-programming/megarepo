@@ -2,7 +2,7 @@ rule_files:
   - ../sea1/alerts-papers.yaml
 evaluation_interval: 1m
 tests:
-  - name: WAL and daily backups become stale only past their deadlines and recover independently
+  - name: WAL, daily bases and six-hourly file copies become stale only past their deadlines and recover independently
     interval: 1m
     input_series:
       - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
@@ -12,7 +12,7 @@ tests:
       - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-base"}'
         values: '946593060x32 946686780x1'
       - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="papers-files"}'
-        values: '946593060x33 946686840'
+        values: '946657860x33 946686840'
       - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-papers",cronjob="other"}'
         values: '946684800+60x34'
     alert_rule_test:
