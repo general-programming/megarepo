@@ -26,9 +26,9 @@ spec:
     # allocatable memory: 637 GB for every OSD, so no cache ever shrinks.
     # Going down to 16 GiB in steps, because an OSD above a new target empties
     # its caches at once and stalls for seconds (tracker.ceph.com/issues/73353,
-    # fixed in 20.2.5). This step is 36 GiB and reaches the three largest.
+    # fixed in 20.2.5). 36 GiB is done, this step is 26 GiB.
     osd:
-      osd_memory_target: "38654705664"
+      osd_memory_target: "27917287424"
   mgr:
     # Two Rook mgrs alongside cephadm's three. mgrs are active/standby, so extra
     # ones are harmless standbys -- no quorum maths, unlike the mons.
