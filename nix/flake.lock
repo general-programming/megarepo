@@ -352,6 +352,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-openbao": {
+      "locked": {
+        "lastModified": 1798438598,
+        "narHash": "sha256-qbAXRZVJl54Pgk4ol2w2Ka0a+jkJB8TfFTIQmeBt7Vc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f4b8fa8a823ecf1d03837dc35ddc407cd65b441e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-regression": {
       "locked": {
         "lastModified": 1643052045,
@@ -477,7 +493,8 @@
         "nix-index-database": "nix-index-database",
         "nixos-facter-modules": "nixos-facter-modules",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_5"
+        "nixpkgs": "nixpkgs_5",
+        "nixpkgs-openbao": "nixpkgs-openbao"
       }
     },
     "rust-overlay": {

@@ -40,8 +40,7 @@ CERT="${CACHE_DIR}/id_ed25519-cert.pub"
 
 die() { printf 'vssh: %s\n' "$*" >&2; exit 1; }
 
-# The server is HashiCorp Vault; the bao CLI is what the devenv ships. Fall back
-# to vault on hosts that only have that.
+# The server is OpenBao. Fall back to the vault CLI on hosts that only have that.
 bao_cli() {
     if command -v bao >/dev/null 2>&1; then
         command bao "$@"
