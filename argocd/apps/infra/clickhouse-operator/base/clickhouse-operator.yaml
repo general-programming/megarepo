@@ -18045,8 +18045,6 @@ spec:
         command:
         - /manager
         env:
-        - name: ENABLE_FILTERED_CACHE
-          value: "false"
         - name: ENABLE_WEBHOOKS
           value: "true"
         - name: WATCH_NAMESPACE
