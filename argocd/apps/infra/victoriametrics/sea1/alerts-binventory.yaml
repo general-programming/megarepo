@@ -4,13 +4,28 @@ metadata:
   name: binventory-backups
   namespace: victoriametrics
 spec:
+  # BinventoryWALArchiveStale: archive_timeout closes a segment only when it holds data, so an old
+  # archive timestamp alone is normal in a quiet database. It fires when the primary closed
+  # a segment 30 minutes ago that is not archived, or when the archive is over an hour old
+  # and the metrics cannot show that nothing is waiting.
   groups:
     - name: binventory-backups
       interval: 1m
       rules:
         - alert: BinventoryWALArchiveStale
           expr: |
-            time() - (max(binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}) or vector(0)) > 3600
+            (
+              max(last_over_time(cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-binventory"}[15m] offset 30m)) - max(last_over_time(binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}[15m])) > 10
+            )
+            or
+            (
+              time() - (max(last_over_time(binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}[15m])) or vector(0)) > 3600
+              unless on() (
+                max(last_over_time(binventory_wal_archived_timestamp_seconds{namespace="nepeat-binventory"}[15m])) - max(last_over_time(cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-binventory"}[15m])) < 10
+                and on() max(min_over_time(cnpg_collector_pg_wal_archive_status{namespace="nepeat-binventory",value="ready"}[15m])) == 0
+                and on() max(min_over_time(cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-binventory",application_name="pg_receivewal"}[15m])) == 0
+              )
+            )
           labels:
             severity: critical
           annotations:

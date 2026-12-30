@@ -179,3 +179,246 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, persistentvolumeclaim: papers-db-2}
       - {eval_time: 13m, groupname: papers, alertname: PapersVolumeStatsMissing, exp_alerts: []}
+  - name: A quiet database keeps an old WAL archive without an alert, and a write after it has time to be archived
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x126 946692301x73'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x124 946692300x75'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x121 40000 0x77'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 61m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 120m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 125m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 126m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 127m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 180m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+  - name: WAL that cannot be uploaded fires within the hour of the write, also after quiet hours
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x124 946692300x75'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 120m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 154m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 155m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 180m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: WAL that cannot be uploaded in a busy database fires within the hour
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x4 946685100+60x195'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 34m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 35m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 60m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: A receiver stuck in the open segment fires before that segment is closed
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x200'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x119 40000x80'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 120m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 133m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 134m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: A disconnected receiver fires within the hour of the write
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x24 946686300x175'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x19 _x180'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 54m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 55m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 75m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: A disconnected receiver fires in a quiet database too
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x200'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x119 _x80'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 120m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 133m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 134m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: Segments that the primary cannot close cannot pass for a quiet database
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x200'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x119 1x80'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 120m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 133m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 134m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: An upload that stops halfway through a late catch-up cannot pass for a quiet database
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x40 946687260x159'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x4 946685100 946685400x194'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 41m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 101m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 102m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: A restarted archiver has a quarter of an hour, and a missing one fires after that
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x100 _x3 946684800x26 _x70'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x200'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x200'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 102m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 110m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 142m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 146m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+  - name: A primary without metrics cannot pass for a quiet database
+    interval: 1m
+    input_series:
+      - series: 'kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim="papers-db-1"}'
+        values: '1x200'
+      - series: 'papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}'
+        values: '946684800x200'
+      - series: 'cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers",pod="papers-db-1"}'
+        values: '946684800x99 _x100'
+      - series: 'cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready",pod="papers-db-1"}'
+        values: '0x99 _x100'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal",pod="papers-db-1"}'
+        values: '0x99 _x100'
+      - series: 'cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="papers-db-2",pod="papers-db-1"}'
+        values: '0x200'
+    alert_rule_test:
+      - {eval_time: 99m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - {eval_time: 112m, groupname: papers, alertname: PapersWALArchiveStale, exp_alerts: []}
+      - eval_time: 116m
+        groupname: papers
+        alertname: PapersWALArchiveStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
