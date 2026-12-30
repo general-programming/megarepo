@@ -50,3 +50,31 @@ tests:
         alertname: OpenBaoSnapshotStale
         exp_alerts:
           - exp_labels: {severity: critical, job: openbao-nodes}
+  - name: A break-glass login fires for an hour, a restart of the server does not
+    interval: 1m
+    input_series:
+      - series: 'up{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '1x200'
+      - series: 'openbao_break_glass_logins_total{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '0x20 1x100 0x80'
+    alert_rule_test:
+      - {eval_time: 20m, groupname: openbao, alertname: OpenBaoBreakGlassUsed, exp_alerts: []}
+      - eval_time: 22m
+        groupname: openbao
+        alertname: OpenBaoBreakGlassUsed
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: sea1-vault-0}
+      - {eval_time: 90m, groupname: openbao, alertname: OpenBaoBreakGlassUsed, exp_alerts: []}
+      - {eval_time: 140m, groupname: openbao, alertname: OpenBaoBreakGlassUsed, exp_alerts: []}
+      - {eval_time: 140m, groupname: openbao, alertname: OpenBaoBreakGlassUnwatched, exp_alerts: []}
+  - name: A node that does not count logins is reported
+    interval: 1m
+    input_series:
+      - series: 'up{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '1x90'
+    alert_rule_test:
+      - eval_time: 80m
+        groupname: openbao
+        alertname: OpenBaoBreakGlassUnwatched
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: sea1-vault-0}

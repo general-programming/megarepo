@@ -37,6 +37,7 @@ in
   imports = [
     ../vault-agent.nix
     ./snapshot.nix
+    ./break-glass.nix
   ];
 
   options.vaultServer = {

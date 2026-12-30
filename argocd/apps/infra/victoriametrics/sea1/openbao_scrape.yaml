@@ -1,5 +1,6 @@
 # Snapshot age of both OpenBao nodes, from node_exporter's textfile collector
-# (nix/modules/vault-server/snapshot.nix). Only that metric is kept.
+# (nix/modules/vault-server), and logins of the break-glass account. Only those
+# metrics are kept.
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMScrapeConfig
 metadata:
@@ -18,4 +19,4 @@ spec:
   metricRelabelConfigs:
     - action: keep
       sourceLabels: [__name__]
-      regex: openbao_snapshot_.*
+      regex: openbao_(snapshot|break_glass)_.*

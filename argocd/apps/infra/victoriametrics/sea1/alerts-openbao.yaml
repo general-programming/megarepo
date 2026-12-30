@@ -28,3 +28,26 @@ spec:
           annotations:
             summary: "No OpenBao snapshot in two days on {{ $labels.instance }}"
             description: "The newest raft snapshot on this node is older than two days, or its age is unknown. Check `systemctl status openbao-snapshot` on the node and docs/nix/vault-server.md."
+
+        # Fires for an hour after each login, so that nobody uses the account
+        # without the owner noticing.
+        - alert: OpenBaoBreakGlassUsed
+          expr: |
+            sum by (instance) (increase(openbao_break_glass_logins_total{job="openbao-nodes"}[1h])) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Someone used the OpenBao break-glass account ({{ $labels.instance }})"
+            description: "The account has full rights and is only for when authentik is down. If that was not you, change its password and revoke its tokens: `bao token revoke -mode=path auth/userpass`."
+
+        - alert: OpenBaoBreakGlassUnwatched
+          expr: |
+            max by (instance) (up{job="openbao-nodes"}) == 1
+              unless on (instance)
+            openbao_break_glass_logins_total{job="openbao-nodes"}
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Break-glass logins on {{ $labels.instance }} are not being counted"
+            description: "OpenBaoBreakGlassUsed cannot fire. Check `systemctl status openbao-break-glass-watch` on the node."

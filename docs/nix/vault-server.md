@@ -40,8 +40,23 @@ AppRole and Kubernetes logins, which do not involve authentik.
 ### When authentik is down
 
 Tokens already issued keep working (768h), and so do all machine logins. For a
-new admin token without authentik, someone needs root on a node (their own SSH
-key, not `vssh`, which needs a token) and three of the five recovery shares:
+new admin token, use the break-glass account; its password is in the owner's
+password manager:
+
+```sh
+bao login -method=userpass username=break-glass   # asks for the password, token lasts 1h
+```
+
+Every login raises the alert `OpenBaoBreakGlassUsed`. To set or change the
+password, copy a random one, save it in the password manager, then:
+
+```sh
+openssl rand -base64 33 | tr -d '\n' | pbcopy
+pbpaste | bao write auth/userpass/users/break-glass password=- token_policies=superadmin token_ttl=1h token_max_ttl=1h
+```
+
+Without that password it takes root on a node (your own SSH key, not `vssh`,
+which needs a token) and three of the five recovery shares:
 
 ```sh
 A=https://127.0.0.1:8210/v1/sys/generate-root   # loopback only; :8200 refuses this
