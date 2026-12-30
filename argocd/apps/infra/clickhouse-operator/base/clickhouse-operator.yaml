@@ -15437,7 +15437,7 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.annotations['olm.targetNamespaces']
-        image: ghcr.io/clickhouse/clickhouse-operator:v0.0.8
+        image: ghcr.io/clickhouse/clickhouse-operator:v0.0.10
         livenessProbe:
           httpGet:
             path: /healthz
