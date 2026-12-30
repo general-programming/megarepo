@@ -6,6 +6,7 @@ resources:
   - nepeat-binventory.yaml
   - nepeat-papers.yaml
   - nepeat-wiki.yaml
+  - slop.yaml
   - znc.yaml
 patches:
   - path: patch_traefik_psa.yaml

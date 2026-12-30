@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# slop — publish a folder of static files at https://<name>.slop.owo.me.
+#
+#   slop publish <folder> <name>   # new site or new version; prints the URL
+#   slop remove <name>
+#
+# The machine has to be on the tailnet. The token comes from SLOP_TOKEN, or else
+# from secret/app/slop in OpenBao with your own login. See docs/slop-pages.md.
+#
+# Env knobs:
+#   SLOP_TOKEN       the publish token
+#   SLOP_PUBLISH_URL another server (default: https://publish.slop.owo.me)
+
+set -euo pipefail
+
+URL="${SLOP_PUBLISH_URL:-https://publish.slop.owo.me}"
+
+die() { printf 'slop: %s\n' "$*" >&2; exit 1; }
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+
+check_name() {
+    [[ "$1" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "bad name '$1': use a-z, 0-9 and dashes"
+    [ "$1" != publish ] || die "'publish' is taken"
+}
+
+# Sends the token on stdin, so that it never shows up in the process list.
+send() {
+    local token
+    token="${SLOP_TOKEN:-$(bao kv get -mount=secret -field=PUBLISH_TOKEN app/slop)}" || die "no token: set SLOP_TOKEN or run 'bao login'"
+    printf 'header = "Authorization: Bearer %s"\n' "$token" |
+        curl --silent --show-error --fail-with-body --config - "$@" || die "the server refused"
+}
+
+case "${1:-}" in
+    publish)
+        [ $# -eq 3 ] || { usage >&2; exit 2; }
+        check_name "$3"
+        [ -f "$2/index.html" ] || die "no index.html in '$2'"
+        archive="$(mktemp)"
+        trap 'rm -f "$archive"' EXIT
+        COPYFILE_DISABLE=1 tar --exclude=.git -czf "$archive" -C "$2" .
+        send -X PUT -H 'Content-Type: application/x-tar+gzip' --data-binary "@$archive" "$URL/$3" >&2
+        echo "https://$3.slop.owo.me"
+        ;;
+    remove)
+        [ $# -eq 2 ] || { usage >&2; exit 2; }
+        check_name "$2"
+        send -X DELETE "$URL/$2" >&2
+        ;;
+    -h|--help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac

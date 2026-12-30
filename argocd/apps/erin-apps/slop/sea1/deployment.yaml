@@ -1,0 +1,135 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: slop
+  template:
+    metadata:
+      labels:
+        app: slop
+      annotations:
+        # Restarts on a renewed certificate or a new token.
+        reloader.stakater.com/auto: "true"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: git-pages
+          image: codeberg.org/git-pages/git-pages:0.9.1@sha256:bbcdd603ef3d3dc66aa254479b255674e51286921c02e9f6569dc188f8756594
+          command: [git-pages, -no-config]
+          env:
+            # No authorization of its own; the Caddyfile has it.
+            - name: PAGES_INSECURE
+              value: "1"
+            - name: PAGES_SERVER_PAGES
+              value: tcp/127.0.0.1:3000
+            - name: PAGES_SERVER_CADDY
+              value: "-"
+            - name: PAGES_SERVER_METRICS
+              value: tcp/127.0.0.1:3002
+            - name: PAGES_STORAGE_TYPE
+              value: s3
+            - name: PAGES_STORAGE_S3_ENDPOINT
+              value: rook-ceph-rgw-shared.ceph.svc:7480
+            - name: PAGES_STORAGE_S3_INSECURE
+              value: "true"
+            - name: PAGES_STORAGE_S3_REGION
+              value: us-east-1
+            - name: PAGES_STORAGE_S3_BUCKET
+              value: slop
+            - name: PAGES_STORAGE_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: slop-bucket
+                  key: AWS_ACCESS_KEY_ID
+            - name: PAGES_STORAGE_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: slop-bucket
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: PAGES_STORAGE_S3_BLOB_CACHE_MAX_SIZE
+              value: 64MB
+            - name: PAGES_LIMITS_MAX_SITE_SIZE
+              value: 64MB
+            # Keeps every published version, for a restore.
+            - name: PAGES_AUDIT_COLLECT
+              value: "true"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+        - name: caddy
+          image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+          command: [caddy, run, --config, /etc/caddy/Caddyfile]
+          env:
+            - name: PUBLISH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: slop-publish
+                  key: PUBLISH_TOKEN
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: http
+              containerPort: 8080
+            - name: health
+              containerPort: 8081
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /etc/caddy
+              readOnly: true
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            - name: caddy-data
+              mountPath: /data
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: slop-caddy
+        - name: tls
+          secret:
+            secretName: slop-tls
+        - name: caddy-data
+          emptyDir:
+            sizeLimit: 16Mi
