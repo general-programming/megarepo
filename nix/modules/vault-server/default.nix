@@ -36,6 +36,7 @@ in
 {
   imports = [
     ../vault-agent.nix
+    ./snapshot.nix
   ];
 
   options.vaultServer = {

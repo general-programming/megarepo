@@ -1,0 +1,21 @@
+# Snapshot age of both OpenBao nodes, from node_exporter's textfile collector
+# (nix/modules/vault-server/snapshot.nix). Only that metric is kept.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMScrapeConfig
+metadata:
+  name: openbao-nodes
+spec:
+  scrapeInterval: 60s
+  staticConfigs:
+    - targets: ["10.3.2.24:9100"]
+      labels:
+        job: openbao-nodes
+        instance: sea1-vault-0
+    - targets: ["10.3.0.24:9100"]
+      labels:
+        job: openbao-nodes
+        instance: sea420-vault-0
+  metricRelabelConfigs:
+    - action: keep
+      sourceLabels: [__name__]
+      regex: openbao_snapshot_.*

@@ -97,6 +97,19 @@ provision-vault machine target tls_key_file seal_file tailscale_key_file:
         --extra-files "$tmp" \
         root@{{target}}
 
+# Seed the AppRole of the daily raft snapshot on an OpenBao node.
+snapshot-key machine target="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v vault >/dev/null && VAULT_CMD=vault || VAULT_CMD=bao
+    host="{{target}}"
+    [ -n "$host" ] || host="{{machine}}.generalprogramming.org"
+    dir=/var/lib/openbao-snapshot-approle
+    "$VAULT_CMD" read -field=role_id auth/approle/role/openbao-snapshot/role-id \
+        | ssh "root@$host" "umask 077; install -d -m 0700 $dir; cat > $dir/role_id"
+    "$VAULT_CMD" write -f -field=secret_id auth/approle/role/openbao-snapshot/secret-id \
+        | ssh "root@$host" "umask 077; cat > $dir/secret_id; systemctl start openbao-snapshot"
+
 # Build a per-host installer ISO (host network config + SSH keys baked in)
 # and upload it to the cluster-shared cephfs ISO storage, replacing any
 # previous installer for that host.

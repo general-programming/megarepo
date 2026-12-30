@@ -54,6 +54,27 @@ python3 -c 'import base64,sys; e,o=sys.argv[1:]; print("".join(chr(a^ord(b)) for
 token.
 Revoke that token afterwards (`bao token revoke -self`).
 
+## Snapshots
+
+Each node takes a raft snapshot every night (`openbao-snapshot.timer`) and
+keeps the last 14 in `/var/lib/openbao-snapshots`. Its AppRole,
+`openbao-snapshot`, can take a snapshot and nothing else; a new node gets the
+credentials with `just snapshot-key <machine>`. The alert `OpenBaoSnapshotStale`
+fires when a node's newest snapshot is older than two days.
+
+Both copies sit on the nodes themselves, so they cover a bad write or a lost
+node, not the loss of both.
+
+A snapshot opens only with the seal key it was taken under, the `autounseal`
+key on oci-app-arm64-1. The recovery shares do not replace that key. To restore
+one into this cluster:
+
+```sh
+bao operator raft snapshot restore <file>   # -force into a freshly initialized server with the same seal
+```
+
+Everything written after the snapshot is gone afterwards, tokens included.
+
 ## Going back to HashiCorp Vault
 
 `/var/lib/vault` still holds Vault's storage as it was at the cutover, and

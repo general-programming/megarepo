@@ -10,6 +10,7 @@ resources:
   - vmalert.yaml
   - ingress-vmalert.yaml
   - sea1_scrape.yaml
+  - openbao_scrape.yaml
   - consul-sd-secret.yaml
   - alerts-kubevirt.yaml
   - alerts-ceph-deadman.yaml
@@ -19,3 +20,4 @@ resources:
   - alerts-ssd-missing.yaml
   - alerts-binventory.yaml
   - alerts-papers.yaml
+  - alerts-openbao.yaml
