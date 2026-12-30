@@ -6,13 +6,30 @@ metadata:
 spec:
   # A missing metric counts only once the database has existed for half an hour, and
   # for 30 days after its volumes are gone. Before the launch nothing fires.
+  # PapersWALArchiveStale: archive_timeout closes a segment only when it holds data, so an old
+  # archive timestamp alone is normal in a quiet database. It fires when the primary closed
+  # a segment 30 minutes ago that is not archived, or when the archive is over an hour old
+  # and the metrics cannot show that nothing is waiting.
   groups:
     - name: papers
       interval: 1m
       rules:
         - alert: PapersWALArchiveStale
           expr: |
-            time() - (max(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}) or vector(0)) > 3600
+            (
+              (
+                max(last_over_time(cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers"}[15m] offset 30m)) - max(last_over_time(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}[15m])) > 10
+              )
+              or
+              (
+                time() - (max(last_over_time(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}[15m])) or vector(0)) > 3600
+                unless on() (
+                  max(last_over_time(papers_wal_archived_timestamp_seconds{namespace="nepeat-papers"}[15m])) - max(last_over_time(cnpg_pg_stat_archiver_last_archived_time{namespace="nepeat-papers"}[15m])) < 10
+                  and on() max(min_over_time(cnpg_collector_pg_wal_archive_status{namespace="nepeat-papers",value="ready"}[15m])) == 0
+                  and on() max(min_over_time(cnpg_pg_stat_replication_write_diff_bytes{namespace="nepeat-papers",application_name="pg_receivewal"}[15m])) == 0
+                )
+              )
+            )
             and on() (
               count(last_over_time(kube_persistentvolumeclaim_info{namespace="nepeat-papers",persistentvolumeclaim=~"papers-db-[0-9]+"}[30d] offset 30m)) > 0
             )
