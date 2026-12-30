@@ -45,3 +45,13 @@ vault write auth/kubernetes-sea1/role/vso-nepeat-wiki \
     token_policies=vso-sea1-nepeat-wiki \
     token_ttl=1h \
     token_max_ttl=1h
+
+vault policy write vso-sea1-slop policy-vso-sea1-slop.hcl
+
+vault write auth/kubernetes-sea1/role/vso-slop \
+    bound_service_account_names=slop-vault \
+    bound_service_account_namespaces=slop \
+    audience=vault \
+    token_policies=vso-sea1-slop \
+    token_ttl=1h \
+    token_max_ttl=1h

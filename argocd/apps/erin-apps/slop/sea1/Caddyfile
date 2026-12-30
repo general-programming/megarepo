@@ -1,0 +1,71 @@
+# git-pages has no token of its own, so it listens on loopback only and Caddy
+# decides who may write. Writes go to publish.slop.owo.me/<name> and nowhere
+# else; every other name is read-only.
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# HTTP/3 would need UDP through the proxy.
+		protocols h1 h2
+	}
+}
+
+(site) {
+	rewrite * /
+	reverse_proxy 127.0.0.1:3000 {
+		header_up Host {re.site.1}.slop.owo.me
+		header_up -Authorization
+	}
+}
+
+https://publish.slop.owo.me:8443 {
+	tls /tls/tls.crt /tls/tls.key
+
+	@publish {
+		method PUT
+		path_regexp site ^/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$
+		not path /publish
+		header Authorization "Bearer {$PUBLISH_TOKEN}"
+		header Content-Type application/x-tar+gzip
+	}
+	@remove {
+		method DELETE
+		path_regexp site ^/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$
+		header Authorization "Bearer {$PUBLISH_TOKEN}"
+	}
+	handle @publish {
+		import site
+	}
+	handle @remove {
+		import site
+	}
+	handle {
+		respond "Wrong token, name or method. See docs/slop-pages.md in megarepo." 403
+	}
+}
+
+https://*.slop.owo.me:8443 {
+	tls /tls/tls.crt /tls/tls.key
+
+	@write not method GET HEAD
+	respond @write 405
+	respond /.git-pages/* 404
+
+	reverse_proxy 127.0.0.1:3000 {
+		# git-pages lets every website read the pages. These are for the tailnet.
+		header_down -Access-Control-Allow-Origin
+		# Revalidate each time, so that an update shows on the next load.
+		header_down Cache-Control .* no-cache
+	}
+}
+
+http://*.slop.owo.me:8080 {
+	redir https://{host}{uri}
+}
+
+# For the kubelet: both processes run.
+http://:8081 {
+	rewrite * /metrics
+	reverse_proxy 127.0.0.1:3002
+}

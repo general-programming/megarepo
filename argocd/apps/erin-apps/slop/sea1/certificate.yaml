@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: slop
+spec:
+  secretName: slop-tls
+  dnsNames:
+    - "*.slop.owo.me"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-genprog

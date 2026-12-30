@@ -1,0 +1,24 @@
+# Tailnet only. The Tailscale operator writes the proxy's tailnet address into the
+# status, and ExternalDNS publishes that address. Without this record the name
+# would match *.owo.me and lead to Cloudflare.
+apiVersion: v1
+kind: Service
+metadata:
+  name: slop
+  annotations:
+    tailscale.com/hostname: slop
+    external-dns.alpha.kubernetes.io/hostname: "*.slop.owo.me"
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app: slop
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,11 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: slop-bucket
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  bucketName: slop
+  storageClassName: ceph-bucket
+  additionalConfig:
+    maxSize: 20Gi
