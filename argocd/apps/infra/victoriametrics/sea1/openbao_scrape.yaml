@@ -5,7 +5,7 @@ kind: VMScrapeConfig
 metadata:
   name: openbao-nodes
 spec:
-  scrapeInterval: 60s
+  scrape_interval: 60s
   staticConfigs:
     - targets: ["10.3.2.24:9100"]
       labels:
