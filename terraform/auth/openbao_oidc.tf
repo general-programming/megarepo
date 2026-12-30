@@ -1,7 +1,8 @@
 # Human sign-in to OpenBao through authentik. See docs/nix/vault-server.md.
 #
-#   bao login -method=oidc                  # browser on the same machine
-#   bao login -method=oidc role=headless    # browser anywhere that reaches OpenBao
+#   bao login -method=oidc    # browser on the same machine
+#   bao login -method=oidc role=headless callbackmode=direct skip_browser=true
+#                             # browser anywhere that reaches OpenBao
 #
 # Rights come from authentik groups, one external identity group each. Being
 # signed in to authentik is not enough: a role refuses anyone outside them.

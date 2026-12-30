@@ -21,6 +21,8 @@ only that name and audience and grants policy `k8s-read`
 - **App from nepeat/nepeat:** no `vso-auth`. Give it its own ServiceAccount,
   VaultAuth, role and policy, limited to its path; copy `nepeat-binventory`
   (`argocd/apps/infra/vault/sea1/`, `infrastructure/vault/setup.sh`).
+- **Never set `namespace` in a VaultAuth or VaultStaticSecret spec.** The server
+  is OpenBao, which has real namespaces and answers `404 namespace not found`.
 - **New KV prefix:** anything outside `app/`, `apps/` or `shared/` is denied
   until the policy file is extended and re-applied with
   `bao policy write k8s-read infrastructure/vault/policy-k8s-read.hcl`.
