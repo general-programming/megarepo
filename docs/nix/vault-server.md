@@ -20,11 +20,11 @@ never restart or reboot both together.
 | Raft peers | LAN addresses, `retry_join` verified against the pinned bundle |
 | Seal | transit, stanza in the seeded `/var/lib/openbao/seal.hcl`; the provider is only reachable over the tailnet |
 | Package | flake input `nixpkgs-openbao`, separate from the fleet's nixpkgs: `nix flake update nixpkgs-openbao`, merge, then restart one node at a time |
-| LDAP login | not part of OpenBao since 2.7: plugin `nix/pkgs/openbao-auth-ldap.nix` |
+| LDAP login | not part of OpenBao since 2.7: plugin `nix/pkgs/openbao-auth-ldap.nix`, version and hashes in that file. The mount follows the installed version (`terraform/auth/openbao_ldap.tf`) |
 
 ## Signing in
 
-People sign in through authentik (`terraform/auth/openbao_oidc.tf`):
+**authentik is the normal way in** (`terraform/auth/openbao_oidc.tf`):
 
 ```sh
 bao login -method=oidc   # browser on this machine
@@ -37,22 +37,74 @@ gives the policies `access-cluster-secrets`, `admins` and `ops`; `superadmins`
 gives `superadmin`. Anyone outside both groups is refused. Machines keep
 AppRole and Kubernetes logins, which do not involve authentik.
 
+LDAP is the second way in, for good, and gives the same rights through the
+FreeIPA groups `admins` and `superadmins`.
+
 ### When authentik is down
 
 Tokens already issued keep working (768h), and so do all machine logins. For a
-new admin token without authentik, someone needs root on a node (their own SSH
-key, not `vssh`, which needs a token) and three of the five recovery shares:
+new one, sign in with the FreeIPA password. FreeIPA (`sea1-ipa`) does not need
+authentik, but it also runs on sea1:
 
 ```sh
-A=https://127.0.0.1:8210/v1/sys/generate-root   # loopback only; :8200 refuses this
-curl -s --cacert $VAULT_CACERT -X PUT $A/attempt -d '{}'    # note nonce and otp
-read -rs K; curl -s --cacert $VAULT_CACERT -X PUT $A/update -d @- <<<"{\"nonce\":\"<nonce>\",\"key\":\"$K\"}"   # once per share
-python3 -c 'import base64,sys; e,o=sys.argv[1:]; print("".join(chr(a^ord(b)) for a,b in zip(base64.b64decode(e+"=="),o)))' <encoded_root_token> <otp>
+bao login -method=ldap username=erin   # the `bao` from nepeat/nepeat; `vault-login erin` in this devenv
 ```
 
-`bao operator generate-root` cannot do this: it asks an endpoint that needs a
-token.
-Revoke that token afterwards (`bao token revoke -self`).
+In a browser: https://10.3.2.24:8200/ui/, Other, method LDAP.
+
+### When FreeIPA is down too
+
+This makes a root token from three of the five recovery shares. Log in as root
+on a node with your own SSH key (`ssh root@10.3.2.24`; `vssh` needs a token),
+paste the whole block, then enter one share after the other. Nothing you enter
+is shown, and neither is the token.
+
+```sh
+root_token() {
+  local url=https://127.0.0.1:8210/v1/sys/generate-root   # loopback only; :8200 refuses this
+  local reply nonce otp share sealed i byte token=
+  api() { curl -sS --cacert "$VAULT_CACERT" "$@"; }
+  reply=$(api -X PUT -d '{}' $url/attempt)
+  nonce=$(printf %s "$reply" | jq -r '.nonce // empty')
+  otp=$(printf %s "$reply" | jq -r '.otp // empty')
+  if [ -z "$otp" ]; then
+    echo "not started: $reply"
+    echo "to drop an unfinished attempt: curl --cacert \$VAULT_CACERT -X DELETE $url/attempt"
+    return 1
+  fi
+  while :; do
+    read -rsp "recovery share: " share </dev/tty; echo
+    reply=$(printf %s "$share" | tr -d '[:space:]' \
+      | jq -Rc --arg n "$nonce" '{nonce: $n, key: .}' | api -X PUT -d @- $url/update)
+    if [ "$(printf %s "$reply" | jq -r 'has("errors")')" = true ]; then
+      printf %s "$reply" | jq -r '.errors[]'
+      case $reply in *"already been provided"*|*"valid hex"*) echo "try another"; continue ;; esac
+      api -X DELETE $url/attempt
+      echo "stopped, nothing was made"
+      return 1
+    fi
+    printf %s "$reply" | jq -r '"\(.progress) of \(.required)"'
+    [ "$(printf %s "$reply" | jq -r .complete)" = true ] && break
+  done
+  sealed=$(printf %s "$reply" | jq -r .encoded_root_token)
+  while [ $((${#sealed} % 4)) -ne 0 ]; do sealed+==; done
+  i=0
+  for byte in $(printf %s "$sealed" | base64 -d | od -An -v -tu1); do
+    printf -v byte '\\x%02x' $((byte ^ $(printf %d "'${otp:i:1}")))
+    printf -v byte "$byte"; token+=$byte; i=$((i + 1))
+  done
+  export VAULT_TOKEN=$token
+  echo "signed in here as: $(bao token lookup -field=policies)"
+}
+root_token
+```
+
+It ends with `signed in here as: [root]`, and `bao` in that shell has full
+rights. When you are done, or if you only wanted to test the shares:
+
+```sh
+bao token revoke -self && unset VAULT_TOKEN
+```
 
 ## Snapshots
 
@@ -172,9 +224,24 @@ same rules apply:
 - Followers first. Once a newer node has been leader, an older one must never
   lead again, so stop the old nodes for good rather than stepping down to them.
 - Do not `step-down` during an upgrade; shut the active node down cleanly.
-- Read the release notes for every version in between. A plugin that leaves the
-  binary (LDAP did in 2.7) needs a package, and its mount needs
-  `bao auth tune -plugin-version=...` before it answers.
+- Read the release notes for every version in between.
+- LDAP is a separate plugin, and a mount that names a version the server does
+  not have answers `permission denied` with no other sign. The mount is set to
+  `latest` for that reason; never tune it to a fixed version. The flake check
+  `openbao-ldap-plugin` starts the pinned OpenBao with the pinned plugin, so a
+  pair that does not work fails in CI.
+- To update the plugin, change `version` and both hashes in
+  `nix/pkgs/openbao-auth-ldap.nix`. Releases: openbao/openbao-plugins, tags
+  `auth-ldap-v*`.
+- After each restarted node, ask LDAP through that node. The user does not exist
+  on purpose:
+
+  ```sh
+  curl -s --cacert $BAO_CACERT -d '{"password":"x"}' https://<node>:8200/v1/auth/ldap/login/no-such-user
+  ```
+
+  Good: `ldap operation failed: failed to bind as user`. `permission denied`
+  means the plugin did not load; a connection error means FreeIPA is down.
 - A policy with a key that OpenBao does not know fails as a whole, and every
   token that carries it gets errors. Vault's `subscribe_event_types` was one.
 

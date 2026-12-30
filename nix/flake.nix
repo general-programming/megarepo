@@ -113,6 +113,41 @@
             # The old server is the way back; it must never start by itself.
             assert units.vault.wantedBy == [ ];
             pkgs.runCommand "check-openbao-no-restart" { } "touch $out";
+
+          # OpenBao without a matching plugin starts fine and only the LDAP login
+          # is gone. Ask the pinned pair for a login: reaching for the LDAP server
+          # is the good answer, since the build has none.
+          openbao-ldap-plugin =
+            let
+              pkgs = nixpkgs.legacyPackages.${system};
+              cfg = self.nixosConfigurations.sea1-vault-0.config.services.openbao;
+              ldap = nixpkgs.lib.findFirst (p: p.pluginName == "ldap") (throw "no ldap plugin") cfg.plugins;
+              config = (pkgs.formats.json { }).generate "openbao.json" {
+                inherit (cfg.settings) plugin;
+                plugin_directory = "/build/plugins";
+              };
+            in
+            pkgs.runCommand "check-openbao-ldap-plugin"
+              {
+                nativeBuildInputs = [
+                  cfg.package
+                  pkgs.curl
+                ];
+              }
+              ''
+                export HOME=/build BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN=root
+                install -D ${nixpkgs.lib.getExe ldap} /build/plugins/${ldap.meta.mainProgram}
+                bao server -dev -dev-root-token-id=root -config=${config} > log 2>&1 &
+                for _ in $(seq 60); do bao status > /dev/null 2>&1 && break; sleep 1; done
+                bao auth enable -plugin-version=latest ldap
+                bao write auth/ldap/config url=ldap://127.0.0.1:1 userdn=dc=example
+                answer=$(curl -s -d '{"password":"x"}' $BAO_ADDR/v1/auth/ldap/login/nobody)
+                echo "$answer"
+                case $answer in
+                  *"error connecting to host"*) touch $out ;;
+                  *) cat log; exit 1 ;;
+                esac
+              '';
         }
       );
 
