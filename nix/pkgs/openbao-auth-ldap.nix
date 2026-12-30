@@ -1,5 +1,7 @@
-# LDAP auth plugin for OpenBao. 2.7 dropped it from the binary and nixpkgs does
-# not package it yet.
+# LDAP auth plugin for OpenBao, the way in when authentik is down. 2.7 dropped it
+# from the binary and nixpkgs does not package it yet. `hash` and `vendorHash`
+# pin the source; the server runs the result straight from the Nix store.
+# Updating: docs/nix/vault-server.md.
 {
   fetchFromGitHub,
   mkOpenbaoPlugin,
