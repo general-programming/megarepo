@@ -39,7 +39,7 @@ for cluster in sea1; do
     done
 done
 
-curl -fsS "$VAULT_ADDR/v1/identity/oidc/.well-known/openid-configuration" \
+curl -fsS ${VAULT_CACERT:+--cacert "$VAULT_CACERT"} "$VAULT_ADDR/v1/identity/oidc/.well-known/openid-configuration" \
     | grep -F "\"issuer\":\"$ISSUER/v1/identity/oidc\"" >/dev/null \
     || { echo "discovery document does not advertise $ISSUER/v1/identity/oidc" >&2; exit 1; }
 echo "vkube issuer, key and roles in place"

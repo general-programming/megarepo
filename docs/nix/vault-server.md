@@ -27,8 +27,9 @@ never restart or reboot both together.
 People sign in through authentik (`terraform/auth/openbao_oidc.tf`):
 
 ```sh
-bao login -method=oidc                 # browser on this machine
-bao login -method=oidc role=headless   # open the printed link in any browser that reaches OpenBao
+bao login -method=oidc   # browser on this machine
+# no browser here: open the printed link anywhere that reaches 10.3.2.24
+bao login -method=oidc role=headless callbackmode=direct skip_browser=true
 ```
 
 In a browser: https://10.3.2.24:8200/ui/, method OIDC. authentik group `admins`
@@ -60,7 +61,8 @@ Revoke that token afterwards (`bao token revoke -self`).
 own copy in `/var/lib/openbao`. To go back:
 
 1. Export what was written since the cutover, while OpenBao still runs:
-   `infrastructure/vault/kv-replay.py export <cutover time, UTC> /dev/shm/replay.json`.
+   `infrastructure/vault/kv-replay.py export 2026-12-30T03:05:30Z /dev/shm/replay.json`
+   (the time of the cutover).
    The file holds secret values; keep it on tmpfs and delete it afterwards.
 2. On both nodes `systemctl stop openbao`, then on both `systemctl start vault`.
    Never run the two servers at the same time.
@@ -69,7 +71,8 @@ own copy in `/var/lib/openbao`. To go back:
 
 The replay covers KV only. Policies and roles come back with `setup.sh` and
 Terraform; certificates issued in between stay valid but are missing from
-Vault's list; tokens issued by OpenBao stop working and clients log in again.
+Vault's list; tokens issued by OpenBao stop working and clients log in again. Restart
+`vault-secrets-operator-controller-manager` on sea1, which caches its login.
 
 ## Certificates
 
@@ -165,6 +168,9 @@ then the other.
 
 - The raft snapshot is the only backup of `sops/keys/firstkey`, which is not
   exportable and decrypts the repo's sops files, Talos secrets included.
+- OpenBao has real namespaces. A client that sends one, which Vault's community
+  edition ignored, gets `404 namespace not found`. Everything here is in the
+  root namespace, so never set one.
 - `gpTailscale` cannot be used here: it gets its key from Vault, and Vault
   needs the tailnet to unseal.
 - The seeded files are planted as root by nixos-anywhere; the unit hands them
