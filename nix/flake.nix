@@ -2,6 +2,10 @@
   inputs = {
       nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+      # OpenBao alone, so a security release does not have to wait for (or drag
+      # in) a fleet-wide nixpkgs bump. Only the Vault nodes evaluate it.
+      nixpkgs-openbao.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
       lix = {
         url = "git+https://git@git.lix.systems/lix-project/lix";
       };
@@ -98,15 +102,17 @@
             '';
 
           # A two-voter raft has no spare: an activation that restarted
-          # Vault on both nodes would seal the cluster.
-          vault-no-restart =
+          # OpenBao on both nodes would stop the cluster.
+          openbao-no-restart =
             let
               pkgs = nixpkgs.legacyPackages.${system};
-              unit = self.nixosConfigurations.sea1-vault-0.config.systemd.services.vault;
+              units = self.nixosConfigurations.sea1-vault-0.config.systemd.services;
             in
-            assert !unit.restartIfChanged;
-            assert !(unit.reloadIfChanged or false);
-            pkgs.runCommand "check-vault-no-restart" { } "touch $out";
+            assert !units.openbao.restartIfChanged;
+            assert !(units.openbao.reloadIfChanged or false);
+            # The old server is the way back; it must never start by itself.
+            assert units.vault.wantedBy == [ ];
+            pkgs.runCommand "check-openbao-no-restart" { } "touch $out";
         }
       );
 

@@ -21,8 +21,8 @@ vault write identity/oidc/key/vkube \
     verification_ttl=1h \
     allowed_client_ids=k8s-sea1
 
-ldap="$(vault auth list | awk '$1 == "ldap/" { print $3 }')"
-[ -n "$ldap" ] || { echo "no ldap/ auth mount" >&2; exit 1; }
+oidc="$(vault auth list | awk '$1 == "oidc/" { print $3 }')"
+[ -n "$oidc" ] || { echo "no oidc/ auth mount" >&2; exit 1; }
 
 for cluster in sea1; do
     for level in admin view; do
@@ -30,12 +30,12 @@ for cluster in sea1; do
             admin) group="cluster-admin" ;;
             *) group=$level ;;
         esac
-        # A missing LDAP alias renders "" and kube-apiserver rejects the token.
+        # A missing OIDC alias renders "" and kube-apiserver rejects the token.
         vault write "identity/oidc/role/k8s-$cluster-$level" \
             key=vkube \
             client_id="k8s-$cluster" \
             ttl=15m \
-            template="{\"username\": {{identity.entity.aliases.$ldap.name}}, \"groups\": [\"$group\"]}"
+            template="{\"username\": {{identity.entity.aliases.$oidc.name}}, \"groups\": [\"$group\"]}"
     done
 done
 

@@ -23,7 +23,7 @@ Roles are `view` (the default) and `admin`. Break-glass is unchanged:
 | Step | What happens |
 | --- | --- |
 | mint | `bao read identity/oidc/token/k8s-<cluster>-<role>` (policy `read`, no sudo) |
-| claims | `sub` = entity ID, `aud` = `k8s-<cluster>`, `username` = LDAP alias name, `groups` = `["cluster-admin"]` or `["view"]` |
+| claims | `sub` = entity ID, `aud` = `k8s-<cluster>`, `username` = OIDC alias name (the authentik username), `groups` = `["cluster-admin"]` or `["view"]` |
 | verify | issuer `https://vault-proxy.catgirls.dev:8200/v1/identity/oidc`, audience must be this cluster's |
 | map | user `vault:<username>`, groups `vault:<group>`, uid = `sub`; nothing may start with `system:` |
 | authorize | ClusterRoleBindings `vkube:cluster-admin` and `vkube:view` |
@@ -32,7 +32,7 @@ The level comes from the Vault role, which a Vault policy gates
 (`policy-vkube-admin.hcl`, `policy-vkube-view.hcl`). Vault group names are
 deliberately not in `groups`: a binding on one would bypass that gate.
 
-A token without an LDAP alias (approle, root) renders `username: ""`; Vault
+A token without an OIDC alias (approle, root) renders `username: ""`; Vault
 still signs it, and the claim validation rule rejects it.
 
 ## Configuration

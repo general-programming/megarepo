@@ -87,9 +87,9 @@ provision-vault machine target tls_key_file seal_file tailscale_key_file:
     [ "$(openssl pkey -in "{{tls_key_file}}" -pubout)" = "$(openssl x509 -in "$cert" -noout -pubkey)" ] \
         || { echo "{{tls_key_file}} does not match $cert" >&2; exit 1; }
 
-    install -d -m 0700 "$tmp/var/lib/vault/tls"
-    install -m 0600 "{{tls_key_file}}" "$tmp/var/lib/vault/tls/key.pem"
-    install -m 0600 "{{seal_file}}" "$tmp/var/lib/vault/seal.hcl"
+    install -d -m 0700 "$tmp/var/lib/openbao/tls"
+    install -m 0600 "{{tls_key_file}}" "$tmp/var/lib/openbao/tls/key.pem"
+    install -m 0600 "{{seal_file}}" "$tmp/var/lib/openbao/seal.hcl"
     install -m 0600 "{{tailscale_key_file}}" "$tmp/var/lib/tailscale-authkey"
 
     nix run github:nix-community/nixos-anywhere -- \
