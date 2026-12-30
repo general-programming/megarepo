@@ -1,0 +1,30 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: openbao-alerts
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: openbao
+      interval: 1m
+      rules:
+        # The lookback keeps the last known time of a node that is down, so a
+        # reboot does not fire. The second and third part cover a node that
+        # never reported a snapshot and a scrape that is gone.
+        - alert: OpenBaoSnapshotStale
+          expr: |
+            time() - max by (instance) (
+              last_over_time(openbao_snapshot_last_success_timestamp_seconds{job="openbao-nodes"}[3d])
+            ) > 2 * 86400
+            or
+            max by (instance) (up{job="openbao-nodes"})
+              unless on (instance)
+            max by (instance) (last_over_time(openbao_snapshot_last_success_timestamp_seconds{job="openbao-nodes"}[3d]))
+            or
+            absent(up{job="openbao-nodes"})
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "No OpenBao snapshot in two days on {{ $labels.instance }}"
+            description: "The newest raft snapshot on this node is older than two days, or its age is unknown. Check `systemctl status openbao-snapshot` on the node and docs/nix/vault-server.md."

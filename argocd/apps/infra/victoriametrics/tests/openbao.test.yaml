@@ -1,0 +1,52 @@
+# rule_files name VMRule manifests; run through check_rules.py, which extracts spec.groups.
+rule_files:
+  - ../sea1/alerts-openbao.yaml
+evaluation_interval: 1m
+# The clock starts at 946684800.
+tests:
+  - name: A snapshot older than two days fires per node, a fresh one clears it
+    interval: 1m
+    input_series:
+      - series: 'up{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '1x120'
+      - series: 'up{job="openbao-nodes",instance="sea420-vault-0"}'
+        values: '1x120'
+      - series: 'openbao_snapshot_last_success_timestamp_seconds{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '946512600x100 946690800x20'
+      - series: 'openbao_snapshot_last_success_timestamp_seconds{job="openbao-nodes",instance="sea420-vault-0"}'
+        values: '946684800x120'
+    alert_rule_test:
+      # Two days pass at 10m; the hour of patience ends at 71m.
+      - {eval_time: 70m, groupname: openbao, alertname: OpenBaoSnapshotStale, exp_alerts: []}
+      - eval_time: 72m
+        groupname: openbao
+        alertname: OpenBaoSnapshotStale
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: sea1-vault-0}
+      - {eval_time: 102m, groupname: openbao, alertname: OpenBaoSnapshotStale, exp_alerts: []}
+  - name: A node that is down with a recent snapshot stays quiet, one that never reported fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '1x5 0x115'
+      - series: 'openbao_snapshot_last_success_timestamp_seconds{job="openbao-nodes",instance="sea1-vault-0"}'
+        values: '946684800x5'
+      - series: 'up{job="openbao-nodes",instance="sea420-vault-0"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 90m
+        groupname: openbao
+        alertname: OpenBaoSnapshotStale
+        exp_alerts:
+          - exp_labels: {severity: critical, instance: sea420-vault-0}
+  - name: A scrape that is gone fires
+    interval: 1m
+    input_series:
+      - series: 'up{job="other"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 90m
+        groupname: openbao
+        alertname: OpenBaoSnapshotStale
+        exp_alerts:
+          - exp_labels: {severity: critical, job: openbao-nodes}
