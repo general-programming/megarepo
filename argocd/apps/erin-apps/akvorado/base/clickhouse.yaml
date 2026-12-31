@@ -46,6 +46,12 @@ spec:
     # deliberate single-replica, non-cluster deployment, so database sync buys
     # nothing.
     enableDatabaseSync: false
+    extraConfig:
+      merge_tree:
+        write_marks_for_substreams_in_compact_parts: false
+        serialization_info_version: basic
+        string_serialization_version: single_stream
+        propagate_types_serialization_versions_to_nested_types: false
     # The `default` user ships with `no_password` and `GRANT ALL ON *.*`. The
     # operator's own `operator` user is fine (sha256_password, managed via the
     # akvorado-clickhouse secret) -- it is `default`, the account akvorado
@@ -70,7 +76,7 @@ spec:
   containerTemplate:
     image:
       repository: clickhouse/clickhouse-server
-      tag: "25.3"
+      tag: "26.3.88.4@sha256:5a279ccc15d0e372e878bff5ecfc5e196ec7ede4243321d625c6f1f8df78e977"
     resources:
       requests:
         cpu: "1"
