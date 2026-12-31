@@ -43,6 +43,18 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track Akvorado's ClickHouse operator images and digests on LTS releases",
+      "managerFilePatterns": [
+        "/^argocd/apps/erin-apps/akvorado/base/clickhouse\\.yaml$/"
+      ],
+      "matchStrings": [
+        "repository: (?<depName>clickhouse/clickhouse-(?:keeper|server))\\s+tag: \"(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       "description": "Capy dock CLI version and archive checksum, from the capy-dock-release workflow",
       "managerFilePatterns": [
         "/^argocd/apps/infra/capy-docks/base/kustomization\\.yaml$/"
@@ -100,6 +112,16 @@
     }
   ],
   "packageRules": [
+    {
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "clickhouse/clickhouse-keeper",
+        "clickhouse/clickhouse-server"
+      ],
+      "allowedVersions": "/^\\d+\\.(3|8)\\.\\d+\\.\\d+$/"
+    },
     {
       "matchManagers": [
         "kubernetes"

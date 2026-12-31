@@ -9,6 +9,10 @@ metadata:
   name: akvorado
 spec:
   replicas: 1
+  containerTemplate:
+    image:
+      repository: clickhouse/clickhouse-keeper
+      tag: "26.8.81.5@sha256:3c695ddadfdcb4cf586baf5cb7b8513178667e788d20eb432d3789079f11e505"
   dataVolumeClaimSpec:
     accessModes:
       - ReadWriteOnce
