@@ -1,3 +1,11 @@
+# papers shows inventory a token of this account. It has no rights in the cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: papers-api
+  namespace: nepeat-papers
+automountServiceAccountToken: false
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
