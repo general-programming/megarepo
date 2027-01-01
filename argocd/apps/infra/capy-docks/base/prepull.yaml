@@ -26,7 +26,7 @@ spec:
         - name: image
           # The connector starts sandboxes from this one too. It is built from
           # Capy's image for the CLI version in kustomization.yaml.
-          image: ghcr.io/general-programming/megarepo/capy-dock:0.14.1@sha256:eec64f7c8d068c66b86d39e2aaf6b94d03d81666ccf766a0909a102c1e4e7434
+          image: ghcr.io/general-programming/megarepo/capy-dock:0.14.2@sha256:9ab6f05f86edd60eea92ae639a5575acd71e84a606e65071a5d2b5739f992ec1
           command: [sleep, infinity]
           resources:
             requests:
