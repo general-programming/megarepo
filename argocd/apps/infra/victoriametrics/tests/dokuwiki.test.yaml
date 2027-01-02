@@ -1,0 +1,36 @@
+rule_files:
+  - ../sea1/alerts-dokuwiki.yaml
+evaluation_interval: 1m
+tests:
+  - name: A verified nightly run clears the stale alert
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-wiki",cronjob="dokuwiki-backup"}'
+        values: '946587600x32 946686780'
+    alert_rule_test:
+      - eval_time: 30m
+        groupname: dokuwiki-backups
+        alertname: DokuWikiBackupStale
+        exp_alerts: []
+      - eval_time: 32m
+        groupname: dokuwiki-backups
+        alertname: DokuWikiBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
+      - eval_time: 33m
+        groupname: dokuwiki-backups
+        alertname: DokuWikiBackupStale
+        exp_alerts: []
+  - name: A missing CronJob cannot be masked by another workload or namespace
+    interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="elsewhere",cronjob="dokuwiki-backup"}'
+        values: '946684800+60x32'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="nepeat-wiki",cronjob="other"}'
+        values: '946684800+60x32'
+    alert_rule_test:
+      - eval_time: 32m
+        groupname: dokuwiki-backups
+        alertname: DokuWikiBackupStale
+        exp_alerts:
+          - exp_labels: {severity: critical}
