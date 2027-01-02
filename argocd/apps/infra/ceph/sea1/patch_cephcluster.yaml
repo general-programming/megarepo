@@ -130,6 +130,16 @@ spec:
     # All 35 daemons on sea1 are 20.2.1 tentacle. The 19.2.3 squid visible on
     # the hypervisors is Proxmox's host CLI package, not the cluster.
     image: quay.io/ceph/ceph:v20.2.1
+  resources:
+    osd:
+      # The request also sets osd_memory_target: Ceph reads it at start and
+      # prefers it to the value in cephConfig, so keep the two equal.
+      requests:
+        memory: 16Gi
+      # Twice the target. The target is not a hard cap: recovery and PG logs
+      # come on top of the caches, and an OSD that reaches the limit is killed.
+      limits:
+        memory: 32Gi
   healthCheck:
     daemonHealth:
       mon:
