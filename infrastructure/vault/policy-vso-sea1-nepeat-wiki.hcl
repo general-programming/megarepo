@@ -19,6 +19,14 @@ path "secret/data/app/dokuwiki/policy" {
   capabilities = ["read"]
 }
 
+path "secret/data/app/dokuwiki/backup" {
+  capabilities = ["read"]
+}
+
+path "secret/data/app/dokuwiki/crypt" {
+  capabilities = ["read"]
+}
+
 path "identity/oidc/.well-known/keys" {
   capabilities = ["read"]
 }

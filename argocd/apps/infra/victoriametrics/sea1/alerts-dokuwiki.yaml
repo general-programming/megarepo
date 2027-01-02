@@ -1,0 +1,19 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: dokuwiki-backups
+  namespace: victoriametrics
+spec:
+  groups:
+    - name: dokuwiki-backups
+      interval: 1m
+      rules:
+        - alert: DokuWikiBackupStale
+          expr: |
+            time() - (max(kube_cronjob_status_last_successful_time{namespace="nepeat-wiki",cronjob="dokuwiki-backup"}) or vector(0)) > 27 * 3600
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: DokuWiki off-site backup is stale or missing
+            description: Check the dokuwiki-backup CronJob, VSO sync and last verified R2 snapshot in nepeat-wiki. Objects expire after 32 days even when uploads fail.

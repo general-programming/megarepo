@@ -20,4 +20,5 @@ resources:
   - alerts-ssd-missing.yaml
   - alerts-binventory.yaml
   - alerts-papers.yaml
+  - alerts-dokuwiki.yaml
   - alerts-openbao.yaml
