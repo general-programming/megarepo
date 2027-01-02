@@ -324,6 +324,10 @@ in
       ];
     };
 
+    # The machine-id is a store file, so this always fails, and comin counts a
+    # failed unit as a failed deploy.
+    systemd.services.systemd-machine-id-commit.enable = false;
+
     security.pki.certificateFiles = [ trust ];
 
     networking.firewall.allowedTCPPorts = [
