@@ -12,7 +12,7 @@ spec:
   containerTemplate:
     image:
       repository: clickhouse/clickhouse-keeper
-      tag: "26.8.81.5@sha256:3c695ddadfdcb4cf586baf5cb7b8513178667e788d20eb432d3789079f11e505"
+      tag: "26.8.84.2@sha256:e7704b66bdd0705bbda32cb8bd1a447d21f9be833cda76936aea5bfaeff040ac"
   dataVolumeClaimSpec:
     accessModes:
       - ReadWriteOnce
