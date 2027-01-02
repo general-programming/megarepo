@@ -1,10 +1,10 @@
-# Wiki.js on sea1, tailnet only. The app itself is in nepeat/nepeat at
+# DokuWiki and the Wiki.js rollback on sea1, tailnet only. The app is in nepeat/nepeat at
 # argocd/sea1/wiki.
 
 resource "random_uuid" "client_secret" {
 }
 
-# Entered by hand in the wiki, which keeps its login settings in its database.
+# Mounted only by DokuWiki's proxy; the previous wiki stores this in its database.
 resource "vault_generic_secret" "oidc" {
   path = "secret/app/wiki/oidc"
   data_json = jsonencode({
@@ -31,6 +31,16 @@ resource "authentik_provider_oauth2" "wiki" {
   # Left out, authentik stores an empty list and refuses every login.
   grant_types = ["authorization_code"]
   allowed_redirect_uris = [
+    {
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "https://wiki-next.tail285d8f.ts.net/oauth2/callback"
+    },
+    {
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "https://wiki.tail285d8f.ts.net/oauth2/callback"
+    },
     {
       # The UUID is the login strategy's ID, which Wiki.js picks.
       matching_mode     = "regex",

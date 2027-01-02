@@ -1,6 +1,24 @@
-# Policy for auth/kubernetes-sea1/role/vso-nepeat-wiki: read-only on the wiki's
-# own secret. secret/app/wiki/oidc, below it, is not readable: only the person
-# who configures the wiki needs it.
+# Wiki.js rollback, DokuWiki gateway, and the two ends of the mTLS link.
 path "secret/data/app/wiki" {
+  capabilities = ["read"]
+}
+
+path "secret/data/app/wiki/oidc" {
+  capabilities = ["read"]
+}
+
+path "secret/data/app/dokuwiki/gate" {
+  capabilities = ["read"]
+}
+
+path "secret/data/app/dokuwiki/php" {
+  capabilities = ["read"]
+}
+
+path "secret/data/app/dokuwiki/policy" {
+  capabilities = ["read"]
+}
+
+path "identity/oidc/.well-known/keys" {
   capabilities = ["read"]
 }

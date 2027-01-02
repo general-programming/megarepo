@@ -7,7 +7,7 @@ metadata:
   namespace: nepeat-wiki
 automountServiceAccountToken: false
 ---
-# Reads only secret/app/wiki; see infrastructure/vault/setup.sh.
+# See infrastructure/vault/policy-vso-sea1-nepeat-wiki.hcl.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultAuth
 metadata:
@@ -22,3 +22,24 @@ spec:
     serviceAccount: wiki
     audiences:
       - vault
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultDynamicSecret
+metadata:
+  name: dokuwiki-verification
+  namespace: nepeat-wiki
+spec:
+  vaultAuthRef: wiki
+  mount: identity
+  path: oidc/.well-known/keys
+  requestHTTPMethod: GET
+  refreshAfter: 1h
+  destination:
+    name: dokuwiki-verification
+    create: true
+    transformation:
+      excludeRaw: true
+      excludes: [".*"]
+      templates:
+        jwks:
+          text: '{{ .Secrets | mustToJson }}'
