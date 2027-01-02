@@ -24,6 +24,8 @@ resource "authentik_provider_oauth2" "matrix" {
   invalidation_flow  = data.authentik_flow.invalidation_flow.id
   signing_key        = data.authentik_certificate_key_pair.generated.id
   property_mappings  = data.authentik_property_mapping_provider_scope.default_scopes.ids
+  # authentik's default without the device code, see ../../authentik_brand.tf.
+  grant_types = ["authorization_code", "hybrid", "implicit", "client_credentials", "password", "refresh_token"]
   allowed_redirect_uris = [
     {
       matching_mode     = "strict",
