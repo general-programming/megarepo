@@ -30,14 +30,16 @@ resource "authentik_provider_oauth2" "sugar" {
   name               = "sugar"
   client_id          = "sugar"
   client_secret      = vault_generic_secret.oidc.data.client_secret
-  authorization_flow = data.authentik_flow.authorization_implicit_flow.id
+  authorization_flow = authentik_flow.authorization.uuid
   invalidation_flow  = data.authentik_flow.invalidation_flow.id
   signing_key        = data.authentik_certificate_key_pair.generated.id
   property_mappings  = data.authentik_property_mapping_provider_scope.default_scopes.ids
   # Left out, authentik stores an empty list and refuses every login.
-  # The iOS app signs in with the device code. Its page also needs flow_device_code
-  # on the authentik brand, and answers 404 while that is empty.
+  # The iOS app signs in with the device code, approved at /device (see ../../authentik_brand.tf).
   grant_types = ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"]
+  # Also the life of a device code. The app waits this long for everything: signing in
+  # here, the consent, and the confirmation on sugar.owo.me. The default is one minute.
+  access_code_validity = "minutes=10"
   allowed_redirect_uris = [
     {
       matching_mode     = "strict",
@@ -70,8 +72,45 @@ data "authentik_property_mapping_provider_scope" "default_scopes" {
   ]
 }
 
-data "authentik_flow" "authorization_implicit_flow" {
-  slug = "default-provider-authorization-implicit-consent"
+# Signing in on the website stays without a question. A device code always gets one,
+# because anyone can start a device sign-in and send the link around. authentik's own
+# flow with consent does not do: it remembers the answer for four weeks, and the next
+# link is then approved by opening it.
+resource "authentik_flow" "authorization" {
+  slug = "sugar-authorization"
+  name = "Authorize Sugar"
+  # Only seen above the question for a device.
+  title          = "Sign in a device to %(app)s"
+  designation    = "authorization"
+  authentication = "require_authenticated"
+}
+
+resource "authentik_stage_consent" "device" {
+  name = "sugar-device-consent"
+  mode = "always_require"
+}
+
+resource "authentik_flow_stage_binding" "device_consent" {
+  target               = authentik_flow.authorization.uuid
+  stage                = authentik_stage_consent.device.id
+  order                = 0
+  evaluate_on_plan     = true
+  re_evaluate_policies = false
+}
+
+# True, which asks, for everything that is not a sign-in on the website.
+resource "authentik_policy_expression" "not_website" {
+  name       = "sugar-not-website-sign-in"
+  expression = <<-EOF
+    return "goauthentik.io/providers/oauth2/params" not in request.context
+  EOF
+}
+
+resource "authentik_policy_binding" "device_consent_not_website" {
+  target         = authentik_flow_stage_binding.device_consent.id
+  policy         = authentik_policy_expression.not_website.id
+  order          = 0
+  failure_result = true
 }
 
 data "authentik_flow" "invalidation_flow" {
