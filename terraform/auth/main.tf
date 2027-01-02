@@ -70,3 +70,8 @@ module "authentik_app_wiki" {
   source   = "./authentik/app-wiki"
   username = "erin"
 }
+
+module "authentik_app_inventory" {
+  source   = "./authentik/app-inventory"
+  username = "erin"
+}
