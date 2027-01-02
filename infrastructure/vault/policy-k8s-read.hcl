@@ -20,3 +20,29 @@ path "secret/data/app/papers" {
 path "secret/data/app/papers/*" {
   capabilities = ["deny"]
 }
+
+# binventory's own secrets: only vso-nepeat-binventory.
+path "secret/data/app/binventory" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/binventory/*" {
+  capabilities = ["deny"]
+}
+
+# The wiki's own secrets, Wiki.js and DokuWiki: only vso-nepeat-wiki.
+path "secret/data/app/wiki" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/wiki/*" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/dokuwiki" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/dokuwiki/*" {
+  capabilities = ["deny"]
+}
