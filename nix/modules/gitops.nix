@@ -54,6 +54,8 @@
       subdir = "nix";
     };
 
+    nixpkgs.overlays = [ inputs.comin.overlays.default ];
+
     services.comin = {
       enable = config.gitops.enable;
       remotes = [

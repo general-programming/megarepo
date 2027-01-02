@@ -16,7 +16,8 @@ with history via `git subtree`.
 All commands run from this directory (or use `./nix#<machine>` from the repo root).
 
 ```bash
-# Evaluate everything
+# Evaluate every machine, then run the flake's checks
+just evaluate
 nix flake check
 
 # Build a machine without switching

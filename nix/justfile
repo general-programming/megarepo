@@ -149,6 +149,27 @@ rekey machine target="" role="nixos-core":
 
     echo "rekeyed $host"
 
+# Evaluate every machine down to its system derivation, for all architectures.
+# `nix flake check` only looks at whether a system is a derivation, so it passes
+# on a machine whose packages or units do not evaluate.
+evaluate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    machines=$(nix eval --raw .#nixosConfigurations \
+        --apply 'cfgs: builtins.concatStringsSep " " (builtins.attrNames cfgs)')
+
+    failed=()
+    for machine in $machines; do
+        echo "==> evaluating $machine"
+        nix eval --raw ".#nixosConfigurations.$machine.config.system.build.toplevel.drvPath" \
+            || failed+=("$machine")
+        echo
+    done
+    if (( ${#failed[@]} )); then
+        echo "==> failed to evaluate: ${failed[*]}" >&2
+        exit 1
+    fi
+
 # Build and push the system closures matching this builder's Nix system.
 # argocd/apps/infra/nix-cache-builder runs this in-cluster on every push to
 # main, so this is only for pushing by hand. Needs a one-time

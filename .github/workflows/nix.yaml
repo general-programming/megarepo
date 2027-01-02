@@ -39,4 +39,7 @@ jobs:
         run: nix shell --inputs-from ./nix nixpkgs#just -c bash nix/tests/build-cache.sh
 
       - name: Evaluate all nixosConfigurations
+        run: nix shell --inputs-from ./nix nixpkgs#just -c just --justfile nix/justfile evaluate
+
+      - name: Check the flake and build its checks
         run: nix flake check ./nix
