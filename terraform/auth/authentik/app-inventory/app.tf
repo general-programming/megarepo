@@ -38,7 +38,9 @@ resource "authentik_provider_oauth2" "inventory" {
   signing_key        = data.authentik_certificate_key_pair.generated.id
   property_mappings  = data.authentik_property_mapping_provider_scope.default_scopes.ids
   # Left out, authentik stores an empty list and refuses every login.
-  grant_types = ["authorization_code"]
+  # With a refresh token inventory asks every 15 minutes whether somebody may still be there.
+  # Without one a sign-in counts for 24 hours, for connected assistants too.
+  grant_types = ["authorization_code", "refresh_token"]
   allowed_redirect_uris = [
     {
       # The number of the space is at the end.
@@ -68,6 +70,7 @@ data "authentik_property_mapping_provider_scope" "default_scopes" {
     "goauthentik.io/providers/oauth2/scope-openid",
     "goauthentik.io/providers/oauth2/scope-email",
     "goauthentik.io/providers/oauth2/scope-profile",
+    "goauthentik.io/providers/oauth2/scope-offline_access",
   ]
 }
 
