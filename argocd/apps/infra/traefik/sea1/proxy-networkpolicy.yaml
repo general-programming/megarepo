@@ -151,6 +151,9 @@ spec:
         io.kubernetes.pod.namespace: nepeat-papers
         app: papers-api
     - matchLabels:
+        io.kubernetes.pod.namespace: nepeat-sugar
+        app: sugar
+    - matchLabels:
         io.kubernetes.pod.namespace: netbox
         app: netbox
     toPorts:

@@ -30,6 +30,15 @@ path "secret/data/app/binventory/*" {
   capabilities = ["deny"]
 }
 
+# Sugar's own secrets, which open health data: only vso-nepeat-sugar.
+path "secret/data/app/sugar" {
+  capabilities = ["deny"]
+}
+
+path "secret/data/app/sugar/*" {
+  capabilities = ["deny"]
+}
+
 # The wiki's own secrets, Wiki.js and DokuWiki: only vso-nepeat-wiki.
 path "secret/data/app/wiki" {
   capabilities = ["deny"]

@@ -1,0 +1,25 @@
+# Sugar's manifests live in nepeat/nepeat, whose project may not create these.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sugar
+  namespace: nepeat-sugar
+automountServiceAccountToken: false
+---
+# Not vso-auth: the k8s-read role reads other apps' secrets. This role reads
+# only secret/app/sugar; see infrastructure/vault/setup.sh.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: sugar
+  namespace: nepeat-sugar
+spec:
+  vaultConnectionRef: vault/default
+  method: kubernetes
+  mount: kubernetes-sea1
+  kubernetes:
+    role: vso-nepeat-sugar
+    serviceAccount: sugar
+    audiences:
+      - vault

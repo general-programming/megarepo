@@ -75,3 +75,8 @@ module "authentik_app_inventory" {
   source   = "./authentik/app-inventory"
   username = "erin"
 }
+
+module "authentik_app_sugar" {
+  source   = "./authentik/app-sugar"
+  username = "erin"
+}
