@@ -5,6 +5,7 @@ resources:
   - capy-docks.yaml
   - nepeat-binventory.yaml
   - nepeat-papers.yaml
+  - nepeat-sugar.yaml
   - nepeat-wiki.yaml
   - slop.yaml
   - znc.yaml
