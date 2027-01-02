@@ -187,6 +187,10 @@
         address = [ "209.251.245.111/24" ];
         routes = [
           { Gateway = "209.251.245.254"; }
+          # Fallback for the advertised default route (metric 1024), which can
+          # take minutes to return after networkd restarts. The tunnels to sea1
+          # run over IPv6, so without it the fabric and OpenBao are gone.
+          { Gateway = "fe80::1"; Metric = 2048; }
           { Destination = "10.0.0.0/8"; Type = "blackhole"; Metric = 200; }
           { Destination = "172.16.0.0/12"; Type = "blackhole"; Metric = 200; }
           { Destination = "192.168.0.0/16"; Type = "blackhole"; Metric = 200; }
