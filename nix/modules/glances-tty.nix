@@ -15,7 +15,7 @@ in
     description = "run glances on tty${toString tty}";
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      ExecStart = "${config.gpGlances.package}/bin/glances --disable-check-update";
+      ExecStart = "${config.gpGlances.package}/bin/glances";
       ExecStartPost = "+${pkgs.kbd}/bin/chvt ${toString tty}";
       # Force run as unprivileged user to prevent unauthorized access:
       DynamicUser = true;
