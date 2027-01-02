@@ -5,16 +5,20 @@
 # inventory keeps the secret encrypted in its database. A new secret here has to be
 # typed in and tested there again:
 #   issuer  https://auth.generalprogramming.org/application/o/inventory/
-#   client  bao kv get secret/app/binventory/oidc-home
+#   client  bao kv get secret/infra/authentik-inventory
 
-resource "random_uuid" "client_secret" {
+# Not a UUID, whose ID is the secret itself and is printed when it is made.
+resource "random_password" "client_secret" {
+  length  = 48
+  special = false
 }
 
+# Not below secret/app, which workloads in the clusters can read. Only the owner needs it, once.
 resource "vault_generic_secret" "oidc" {
-  path = "secret/app/binventory/oidc-home"
+  path = "secret/infra/authentik-inventory"
   data_json = jsonencode({
     client_id     = "inventory"
-    client_secret = random_uuid.client_secret.result
+    client_secret = random_password.client_secret.result
   })
 }
 
